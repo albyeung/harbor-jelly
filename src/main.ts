@@ -877,7 +877,7 @@ if (params.has('demo')) {
 if (params.has('speed')) game.speed = Number(params.get('speed'))
 const perf = params.has('perf') ? new Perf(renderer, Number(params.get('perf')), Number(params.get('perfs') ?? 8), () => ({ ...renderer.info.memory })) : null
 // For poking at the scene from the console while it is measured.
-if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline } })
+if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline, travel, travelling: () => travelling } })
 let last = performance.now()
 // The time of day at the last frame. The frame clock may stand still while the computer sleeps, but this does not.
 let seen = Date.now()
