@@ -63,3 +63,32 @@ test('a strike, a storm and a typhoon are not got rid of by closing the game, bu
   // One that came and went while the game was closed was no trouble to anyone. The next is as far off as after any other.
   expect(left(4000).typhoon).toBeGreaterThan(200)
 })
+
+const owned = (world: World) => {
+  const ship = world.game.commission(world.game.port, { name: 'ADA', hull: '#ffffff', size: 'feeder', engine: 1, fit: 'goods' })
+  ship.due = world.game.time + 5
+  return ship
+}
+
+test('one of the player\'s own ships is paid for each box once, however often the game is closed while she is worked', () => {
+  // She came in again with everything she had had aboard, and all of it was landed and paid for a second time.
+  const voyage = (every: number) => {
+    const world = new World(start(SCENARIOS.middling))
+    // With the quay to herself.
+    world.game.port.contracts = []
+    owned(world)
+    let halfway = 0
+    for (let n = 0; n < 60 && !world.game.fleet[0].voyages; n++) {
+      world.run(30)
+      if ((n + 1) % every) continue
+      if (world.game.fleet[0].handled) halfway++
+      world.reopen(0)
+    }
+    expect(world.game.fleet[0].voyages, `closed every ${every * 30} seconds`).toBe(1)
+    if (every < 100) expect(halfway, 'the game was never closed on her half-way').toBeGreaterThan(0)
+    return world.game.fleet[0].earned
+  }
+  const [once, often] = [voyage(100), voyage(3)]
+  expect(once).toBeGreaterThan(0)
+  expect(Math.abs(often - once)).toBeLessThanOrEqual(1)
+})

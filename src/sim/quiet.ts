@@ -50,8 +50,8 @@ export class Quiet {
   // Imports in the yard. Only where the gate cannot keep up do they matter: they pile up until there is no room to land any more.
   private stock: number
   private owing = 0
-  // The player's own ships that are in, and when each is done.
-  private inPort = new Map<number, number>()
+  // The player's own ships that are in, the call each is making and when she is done.
+  private inPort = new Map<number, { call: Call; done: number }>()
   // A permit has been earned.
   onPermit: () => void = () => {}
 
@@ -157,15 +157,14 @@ export class Quiet {
     const { game, port, view } = this
     for (const vessel of game.fleet) {
       if (vessel.at !== port.def.id || vessel.calling || game.time < vessel.due) continue
-      const done = this.inPort.get(vessel.id)
-      const hold = game.capacity(vessel)
-      if (done === undefined) this.inPort.set(vessel.id, game.time + view.moor + view.queue * view.turn + (vessel.aboard + hold) * view.each[vessel.fit])
-      else if (game.time >= done) {
+      const visit = this.inPort.get(vessel.id)
+      if (!visit) {
+        const call = game.hail(vessel, port)
+        this.inPort.set(vessel.id, { call, done: game.time + view.queue * view.turn + this.stay(call) })
+      } else if (game.time >= visit.done) {
         this.inPort.delete(vessel.id)
-        const earned = (vessel.aboard + hold) * game.freight(vessel, port) * port.rateFor(vessel.fit) * port.worth
-        game.earn(earned, port)
-        vessel.earned += earned
-        game.putToSea(vessel, port, hold)
+        this.freight(visit.call, 1)
+        this.leave(visit.call)
       }
     }
   }
@@ -217,21 +216,25 @@ export class Quiet {
   // the last two for their boxes as the work goes on, and all of them for what they bring as they leave.
   private freight(call: Call, share: number): void {
     if (call.contract || call.work || call.urgent) return
-    const earned = share * (call.unload + call.load) * call.fee * this.port.rateFor(call.cargo) * this.port.worth
+    const boxes = share * (call.unload + call.load)
+    const earned = boxes * call.fee * this.port.rateFor(call.cargo) * this.port.worth
     this.game.earn(earned, this.port)
     const vessel = this.game.fleet.find(({ id }) => id === call.own)
-    if (vessel) vessel.earned += earned
+    if (!vessel) return
+    vessel.earned += earned
+    vessel.handled += boxes
   }
   private leave(call: Call, held = 0): void {
     const { game, port } = this
     const onTime = game.time - call.arrivedAt <= call.window
     if (onTime && held) game.earn(Math.round(held), port)
-    if (call.urgent) return void game.settleUp(port, call, onTime)
-    const vessel = call.own === undefined ? undefined : game.fleet.find(({ id }) => id === call.own)
-    if (vessel) return void game.putToSea(vessel, port, game.capacity(vessel))
+    // The averages have the lines' ships and the yards' in them already.
     if (call.contract || call.work) return
-    const used = (game.time - call.arrivedAt) / call.window
-    if (onTime) game.earn(port.reward(call.bonus, used).sum, port)
+    const vessel = call.own === undefined ? undefined : game.fleet.find(({ id }) => id === call.own)
+    if (call.urgent) game.settleUp(port, call, onTime)
+    else if (vessel) game.putToSea(vessel, port, game.capacity(vessel))
+    else if (onTime) game.earn(port.reward(call.bonus, (game.time - call.arrivedAt) / call.window).sum, port)
+    else if (port.fineFor(call.bonus)) game.earn(-port.fineFor(call.bonus), port)
     this.judged(onTime ? 'prompt' : 'late')
   }
 

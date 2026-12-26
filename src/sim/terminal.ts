@@ -9,7 +9,7 @@ import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
+import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -34,8 +34,6 @@ import { riseOf } from './rates'
 export const ASKING = { gap: [150, 300], stands: 150, most: 2 }
 // What a ship off the timetable pays over the port's going rate, and what share of that comes as her bonus.
 const SPOT = { premium: 1.25, bonus: 0.8, fee: { goods: 1, food: 1.35, machines: 1.6 } }
-// A ship's deadline: a start, and so long for every box.
-const WINDOW = { base: 240, perBox: 4 }
 const TRAMPS = ['WANDERER', 'OSPREY', 'DRIFTWOOD', 'CORMORANT', 'SALTWIND', 'LODESTAR', 'HALCYON', 'MARLIN', 'TERN', 'BRIGHTWATER']
 const TRAMP_HULLS = [C.berry, C.navy, C.tealDeep, C.maroon, C.iron]
 // How many boxes a ship of each size brings when she comes off the timetable, least and most.
@@ -1319,7 +1317,10 @@ export class Terminal {
       this.onLoss(crane.hook, lost)
     }
     const own = this.game.fleet.find((vessel) => vessel.id === task.ship.call!.own)
-    if (own) own.earned += amount
+    if (own) {
+      own.earned += amount
+      own.handled += colors.length
+    }
     this.game.earn(amount, this.port)
     this.port.stats.boxes += colors.length
     this.moved += colors.length
@@ -1536,12 +1537,7 @@ export class Terminal {
     for (const vessel of g.fleet) {
       if (vessel.at !== port.def.id || vessel.calling || g.time < vessel.due || this.queue.length >= MAX_QUEUE) continue
       vessel.calling = true
-      const hold = g.capacity(vessel)
-      this.queue.push({
-        name: vessel.name, ship: vessel.size, hull: vessel.hull, unload: vessel.aboard, load: hold, fee: g.freight(vessel, port), bonus: 0,
-        window: WINDOW.base + WINDOW.perBox * (vessel.aboard + hold) * CARGO[vessel.fit].heft, arrivedAt: g.time, contract: null,
-        cargo: vessel.fit, own: vessel.id,
-      })
+      this.queue.push(g.hail(vessel, port))
     }
     for (const id of [...this.nextCall.keys()]) {
       if (!port.contracts.includes(id)) this.nextCall.delete(id)
@@ -1713,7 +1709,7 @@ export class Terminal {
       this.port.stats.best = Math.max(this.port.stats.best, reward.sum)
     }
     // Where the lines run to the minute, a late ship costs the port a share of the bonus she did not earn.
-    const fine = !onTime && !call.work ? Math.round((call.bonus * (this.port.def.rules?.fine ?? 0)) / 10) * 10 : 0
+    const fine = !onTime && !call.work ? this.port.fineFor(call.bonus) : 0
     if (fine) g.earn(-fine, this.port)
     const won = call.urgent ? g.settleUp(this.port, call, onTime) : 0
     if (call.contract) this.port.last[call.contract] = { used, paid: onTime ? reward.sum : -fine }
@@ -1724,7 +1720,7 @@ export class Terminal {
       delete this.port.keels[this.ships.indexOf(ship)]
     }
     if (own) {
-      this.onVoyage(ship.deck, g.putToSea(own, this.port, ship.loaded))
+      this.onVoyage(ship.deck, g.putToSea(own, this.port, g.capacity(own) - call.load + ship.loaded))
     }
     if (call.work) {
       this.port.stats.jobs++

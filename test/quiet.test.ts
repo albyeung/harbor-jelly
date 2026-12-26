@@ -4,6 +4,7 @@ import { outlook } from '../src/sim/outlook'
 import { callOf, PICTURES, Quiet } from '../src/sim/quiet'
 import { chance, reseed } from '../src/sim/random'
 import { quayLift, riseOf } from '../src/sim/rates'
+import type { Call } from '../src/sim/ship'
 import { Terminal } from '../src/sim/terminal'
 import type { Water } from '../src/water'
 import { SCENARIOS, start } from '../bench/scenarios'
@@ -248,6 +249,33 @@ test('a port looked in on every twenty seconds is credited with the ships of one
   expect(Math.abs(often.ships - never.ships)).toBeLessThanOrEqual(2)
   expect(Math.abs(often.boxes - never.boxes)).toBeLessThanOrEqual(0.02 * never.boxes)
   expect(often.wages).toBe(never.wages)
+})
+
+test('a rush job, a ship of the player\'s own and one off the timetable are judged out of sight as they are in sight', () => {
+  // They brought their money and nothing else: no stamp, no better name, no end to a run of ships on time.
+  const quietly = (call: Partial<Call>, late = false) => {
+    const game = start({ ...SCENARIOS.middling, port: 'yokohama' })
+    const port = game.port
+    port.contracts = []
+    port.reliability = 80
+    if (call.own !== undefined) game.commission(port, { name: 'ADA', hull: '#ffffff', size: 'feeder', engine: 1, fit: 'goods' }).due = 0
+    const quiet = new Quiet(game, port)
+    const full: Call = {
+      name: 'X', ship: 'feeder', hull: '#ffffff', unload: 10, load: 10, fee: 10, bonus: 1000, window: late ? 1 : 5000, arrivedAt: game.time, contract: null, cargo: 'goods', ...call,
+    }
+    if (full.urgent) port.urgent = full
+    if (call.own === undefined) quiet.enqueue(full)
+    for (let t = 0; t < 1200 && !port.stats.ships; t++) {
+      game.tick(1)
+      quiet.tick(1)
+    }
+    return { onTime: port.stats.onTime, late: port.stats.late, stamps: port.stamps, better: port.reliability > 80, ships: port.stats.ships }
+  }
+  const good = { onTime: 1, late: 0, stamps: 1, better: true, ships: 1 }
+  expect(quietly({}), 'off the timetable').toEqual(good)
+  expect(quietly({ urgent: { times: 3, pay: 100, stake: 50, what: '' }, fee: 0 }), 'a rush job').toEqual(good)
+  expect(quietly({ own: 1 }), 'of the player\'s own').toEqual(good)
+  expect(quietly({}, true)).toEqual({ onTime: 0, late: 1, stamps: 0, better: false, ships: 1 })
 })
 
 test('a typhoon is not put off by going away and coming back', () => {

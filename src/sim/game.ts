@@ -94,6 +94,8 @@ export const MAX_QUEUE = 5
 export const GATE_INTERVAL = 12
 // Seconds between paydays.
 export const PAYDAY = 60
+// How long a ship off the timetable is given to be turned round: so many seconds, and so many more for each box.
+export const WINDOW = { base: 240, perBox: 4 }
 export const GANGS_PER_YARD = 4
 // A crane keeps about this many tractors busy; more would only stand idle, and their drivers are paid all the same.
 const TRACTORS_PER_CRANE = 3
@@ -720,6 +722,8 @@ export interface Vessel extends Design {
   at: string
   due: number
   aboard: number
+  // Boxes landed and taken on so far on the call she is making. They are paid for one by one, so a game closed in the middle of it goes on from there.
+  handled: number
   // Offshore or alongside there now.
   calling: boolean
   voyages: number
@@ -1352,6 +1356,11 @@ export class Port {
     else this.stats.late++
   }
 
+  // What a line that runs to the minute takes back for a late ship: a share of the bonus she did not earn.
+  fineFor(bonus: number): number {
+    return Math.round((bonus * (this.def.rules?.fine ?? 0)) / 10) * 10
+  }
+
   // What a ship leaving does to the port's name, its run and its stamps, in sight or out of it. A late one that is let off leaves all three as
   // they were.
   judge(onTime: boolean, time: number): { pardoned: boolean; permit: boolean } {
@@ -1766,7 +1775,7 @@ export class Game {
     const vessel: Vessel = {
       ...design, name: design.name || SHIP_NAMES[this.launched % SHIP_NAMES.length],
       id: ++this.launched, home: port.def.id, away: null, at: port.def.id, due: 0,
-      aboard: this.capacity(design), calling: false, voyages: 0, earned: 0,
+      aboard: this.capacity(design), handled: 0, calling: false, voyages: 0, earned: 0,
     }
     vessel.due = this.time + this.seaTime(vessel)
     this.fleet.push(vessel)
@@ -1798,6 +1807,18 @@ export class Game {
     return Math.round(port.fee * FREIGHT * FITS[vessel.fit].freight * haul)
   }
 
+  // The call one of the player's own ships makes at a port: what is still to be landed, and then her hold filled again.
+  hail(vessel: Vessel, port: Port): Call {
+    const hold = this.capacity(vessel)
+    const handled = Math.round(vessel.handled)
+    const unload = Math.max(0, vessel.aboard - handled)
+    const load = Math.max(0, hold - Math.max(0, handled - vessel.aboard))
+    return {
+      name: vessel.name, ship: vessel.size, hull: vessel.hull, unload, load, fee: this.freight(vessel, port), bonus: 0,
+      window: WINDOW.base + WINDOW.perBox * (unload + load) * CARGO[vessel.fit].heft, arrivedAt: this.time, contract: null, cargo: vessel.fit, own: vessel.id,
+    }
+  }
+
   // Sends one of the player's own ships off again with what she has taken on, and has the voyage paid for. Returns what it cost.
   putToSea(vessel: Vessel, port: Port, loaded: number): number {
     const cost = this.voyageCost(vessel)
@@ -1808,6 +1829,7 @@ export class Game {
     vessel.aboard = vessel.away === null ? this.capacity(vessel) : loaded
     vessel.at = vessel.away !== null && port.def.id === vessel.home ? vessel.away : vessel.home
     vessel.due = this.time + this.seaTime(vessel)
+    vessel.handled = 0
     vessel.calling = false
     return cost
   }
@@ -1836,7 +1858,10 @@ export class Game {
     if (!vessel || this.tradeBlocker(vessel, home, away) !== null) return false
     vessel.home = home
     vessel.away = away
-    if (!vessel.calling && vessel.at !== home && vessel.at !== away) vessel.at = home
+    if (!vessel.calling && vessel.at !== home && vessel.at !== away) {
+      vessel.at = home
+      vessel.handled = 0
+    }
     this.save()
     return true
   }
@@ -2012,8 +2037,8 @@ export class Game {
           if (data[key] !== undefined) (game[key] as unknown) = data[key]
         }
         if (data.chance !== undefined) reseed(data.chance)
-        // A ship that was in port when the game was closed comes in again with what she had aboard.
-        game.fleet = ((data.fleet ?? []) as Vessel[]).map((vessel) => ({ ...vessel, calling: false }))
+        // A ship that was in port when the game was closed comes in again for what is left to do.
+        game.fleet = ((data.fleet ?? []) as Vessel[]).map((vessel) => ({ ...vessel, handled: vessel.handled ?? 0, calling: false }))
         // Wages were once a cut taken out of every box's fee.
         if (data.wage) game.wageLevel = 1 / data.wage
         // A save from before there were several ports holds the first port's state at the top level.
