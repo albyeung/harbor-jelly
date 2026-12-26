@@ -1180,8 +1180,8 @@ test('a save keeps the fleet and a ship on the slip', () => {
   expect(loaded.ports[0].keels[1].done).toBeGreaterThan(300)
   expect(loaded.fleet).toHaveLength(1)
   expect(loaded.fleet[0]).toMatchObject({ id: ship.id, home: 'sound', calling: false, aboard: ship.aboard })
-  // A game picked up again starts its clock afresh: she still has as long to run as she had.
-  expect(loaded.fleet[0].due).toBeCloseTo(ship.due - game.time, 0)
+  // She still has as long to run as she had.
+  expect(loaded.fleet[0].due - loaded.time).toBeCloseTo(ship.due - game.time, 0)
 })
 
 // A player who follows the port's own advice should be able to grow. This is the pacing check.

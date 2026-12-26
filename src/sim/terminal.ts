@@ -271,7 +271,7 @@ export class Terminal {
     // Only a tide ever moves it.
     water.level = 0
     const { due } = port
-    due.ask ??= ASKING.gap[1]
+    due.ask ??= game.time + ASKING.gap[1]
     // What came up while nobody was here to see it has passed by.
     if (due.rush < game.time) due.rush = 0
     // A rush job the game was closed on starts over, with her whole time to run.

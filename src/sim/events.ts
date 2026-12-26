@@ -23,21 +23,27 @@ export interface PortEvent {
 export interface Site {
   port: Port
   terminal: { enqueue: (call: Call) => void }
+  // What the port had as the decision came up, where that was before the game was last closed.
+  purse?: number
 }
 
 const FIRST = [480, 720]
 const GAP = [1800, 3600]
+const KINDS = ['storm', 'charter', 'wages', 'customs', 'hearing'] as const
 const between = ([a, b]: number[]) => a + random() * (b - a)
 
 // Rare decisions that are worth pulling the player back for. Ignoring one applies its fallback.
 export class Events {
   current: PortEvent | null = null
   expires = 0
-  private nextAt: number
   private outcome = ''
 
-  constructor(private game: Game, private sites: () => Site[], private fast: boolean) {
-    this.nextAt = fast ? 20 : between(FIRST)
+  // `sites` says where something may come up, or what there is of one port, by its name. When the next decision comes up is the game's to
+  // remember (`Game.deciding`).
+  constructor(private game: Game, private sites: (port?: string) => Site[], private fast: boolean) {
+    const { deciding } = game
+    if (fast) deciding.next = Math.min(deciding.next ?? Infinity, game.time + 20)
+    deciding.next ??= game.time + between(FIRST)
   }
 
   get lastOutcome(): string {
@@ -49,12 +55,14 @@ export class Events {
   }
 
   update(): void {
-    const now = this.game.time
+    const { time: now, deciding } = this.game
+    if (this.game.trouble && this.outcome !== this.game.trouble) this.outcome = this.game.trouble
+    if (deciding.open && !this.current) this.resume(deciding.open)
     if (this.current) {
       if (now >= this.expires) this.choose(this.current.fallback)
       return
     }
-    if (now < this.nextAt || this.game.quiet) return
+    if (now < deciding.next! || this.game.quiet) return
     // Nothing else is asked of a port in the middle of a rush job: a walkout then would cost the player their stake.
     const sites = this.sites().filter(({ port }) => !port.urgent)
     if (!sites.length) return
@@ -66,16 +74,34 @@ export class Events {
       ...(site.port.boost('teatro') > 1 ? good : []),
     ]
     const make = makers[Math.floor(random() * makers.length)]
+    this.ask(make, site)
+    this.expires = now + this.current!.deadline
+    deciding.open = { kind: KINDS.find((kind) => this[kind] === make)!, port: site.port.def.id, purse: site.port.money, until: this.expires }
+  }
+
+  private ask(make: (site: Site) => PortEvent, site: Site): void {
     this.current = make.call(this, site)
     if (site.port.boost('teatro')) this.current.choices.push(this.staged(make, site))
-    this.expires = now + this.current.deadline
+  }
+
+  // The decision the game was closed on comes up again, at the same price and with the time it had left.
+  private resume({ kind, port, purse, until }: NonNullable<Game['deciding']['open']>): void {
+    const site = this.sites(port).find((one) => one.port.def.id === port)
+    const known = KINDS.find((one) => one === kind)
+    if (!site || !known) return this.settled()
+    this.ask(this[known], { ...site, purse })
+    this.expires = until
+  }
+
+  private settled(): void {
+    this.current = null
+    this.game.deciding = { next: this.game.time + (this.fast ? 40 : between(GAP)), open: null }
   }
 
   choose(index: number): void {
     if (!this.current) return
     this.current.choices[index].run()
-    this.current = null
-    this.nextAt = this.game.time + (this.fast ? 40 : between(GAP))
+    this.settled()
     this.game.save()
   }
 
@@ -225,9 +251,9 @@ export class Events {
     }
   }
 
-  private hearing({ port }: Site): PortEvent {
+  private hearing({ port, purse = port.money }: Site): PortEvent {
     const g = this.game
-    const gift = Math.max(600, Math.round(port.money * 0.15))
+    const gift = Math.max(600, Math.round(purse * 0.15))
     return {
       port,
       title: 'Council hearing on the port',
@@ -249,9 +275,9 @@ export class Events {
     }
   }
 
-  private customs({ port }: Site): PortEvent {
+  private customs({ port, purse = port.money }: Site): PortEvent {
     const g = this.game
-    const fee = Math.max(150, Math.round(port.money * 0.08))
+    const fee = Math.max(150, Math.round(purse * 0.08))
     return {
       port,
       title: 'Customs crackdown',

@@ -35,7 +35,7 @@ export class World {
     for (const port of game.owned) this.quiet.set(port, new Quiet(game, port))
     this.staff()
     const enqueue = (port: Port) => (call: Call) => (port === game.port ? this.terminal : this.quiet.get(port))?.enqueue(call)
-    this.events = new Events(game, () => [{ port: game.port, terminal: { enqueue: enqueue(game.port) } }], this.lively)
+    this.events = new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), this.lively)
   }
 
   private staff(): void {

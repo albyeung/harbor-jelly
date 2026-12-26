@@ -1,5 +1,6 @@
 // What closing and opening the game must never do. Each of these once went wrong, or would have without anyone hearing of it.
 import { afterEach, expect, test, vi } from 'vitest'
+import { hourAt } from '../src/sim/clock'
 import { Game } from '../src/sim/game'
 import { SCENARIOS, start } from '../bench/scenarios'
 import { World } from './world'
@@ -7,23 +8,194 @@ import { World } from './world'
 const SAVE = 'harbor-jelly-save-v2'
 afterEach(() => void vi.restoreAllMocks())
 
-test('a save that cannot be read is put aside whole, and the game begins anew', () => {
-  // It was thrown away, and the game went on with whatever had been read by then.
+const GOOD = 'harbor-jelly-save-good'
+const SPOILT = 'harbor-jelly-save-spoilt'
+const everySpoilt = () => [SPOILT, ...Array.from({ length: 8 }, (_, n) => `${SPOILT}-${n + 2}`)].map((key) => localStorage.getItem(key)).filter((one) => one !== null)
+
+// A company with something to lose, and its save.
+const rich = (money = 123_456) => {
+  const game = new Game()
+  game.begun = true
+  game.ports[0].money = money
+  game.save()
+  return localStorage.getItem(SAVE)!
+}
+const changed = (text: string, change: (data: Record<string, any>) => void) => { // oxlint-disable-line typescript/no-explicit-any
+  const data = JSON.parse(text)
+  change(data)
+  return JSON.stringify(data)
+}
+// Every way a save has been known, or can be thought, to go bad. The last few are read without a murmur and are wrong all the same.
+const SPOILS: Record<string, (text: string) => string> = {
+  'cut off in the middle': (text) => text.slice(0, text.length / 2),
+  empty: () => '',
+  'nothing at all': () => 'null',
+  'no save': () => '{}',
+  'some other text': () => '\u0000\u0001 not a save',
+  'a list that is none': (text) => changed(text, (data) => (data.ports.malaga.contracts = 5)),
+  'money that is no number': (text) => changed(text, (data) => (data.ports.sound.money = null)),
+  'levels that are words': (text) => changed(text, (data) => (data.ports.sound.levels.crane = 'two')),
+  'no ports': (text) => changed(text, (data) => delete data.ports),
+}
+
+test('a save that cannot be read is put aside whole, and the last good one takes its place', () => {
   const heard = vi.spyOn(console, 'error').mockImplementation(() => {})
-  const old = new Game()
-  old.ports[0].money = 123_456
-  old.begun = true
-  old.save()
-  const whole = JSON.parse(localStorage.getItem(SAVE)!) as { ports: Record<string, object> }
-  for (const bad of ['{"company": 5, "por', JSON.stringify({ ...whole, company: 777, ports: { ...whole.ports, malaga: { contracts: 5 } } })]) {
-    localStorage.removeItem('harbor-jelly-save-spoilt')
+  for (const [name, spoil] of Object.entries(SPOILS)) {
+    localStorage.removeItem(SPOILT)
+    const bad = spoil(rich())
     localStorage.setItem(SAVE, bad)
     const game = Game.load()
-    expect(localStorage.getItem('harbor-jelly-save-spoilt')).toBe(bad)
-    expect(heard).toHaveBeenCalled()
-    expect(game.awayNote).toContain('could not be read')
-    expect([game.company, game.begun, game.ports[0].money]).toEqual([0, false, new Game().ports[0].money])
+    expect(everySpoilt(), name).toEqual([bad])
+    expect(game.ports[0].money, name).toBe(123_456)
+    expect(game.awayNote, name).toContain('could not be read')
   }
+  expect(heard).toHaveBeenCalledTimes(Object.keys(SPOILS).length)
+})
+
+test('with no good save left the game begins anew, and says so', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  for (const [name, spoil] of Object.entries(SPOILS)) {
+    localStorage.removeItem(SPOILT)
+    const bad = spoil(rich())
+    localStorage.removeItem(GOOD)
+    localStorage.setItem(SAVE, bad)
+    const game = Game.load()
+    expect(everySpoilt(), name).toEqual([bad])
+    expect([game.company, game.begun, game.ports[0].money], name).toEqual([0, false, new Game().ports[0].money])
+    expect(game.awayNote, name).toContain('nothing in it is lost')
+  }
+})
+
+test('nothing the game saves afterwards touches what was put aside, however often that happens', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const aside: string[] = []
+  const ends: string[] = []
+  for (let n = 1; n <= 4; n++) {
+    const whole = rich(1000 * n)
+    // As after an update that cannot read what the one before it wrote: neither copy is of any use to it, and both are the player's.
+    for (const key of [SAVE, GOOD]) localStorage.setItem(key, whole.slice(0, -n))
+    aside.push(whole.slice(0, -n))
+    ends.push(whole.slice(-n))
+    const world = new World(Game.load())
+    world.run(25)
+    world.save()
+    world.reopen(4000)
+    world.run(25)
+    world.save()
+    expect(everySpoilt()).toEqual(aside)
+  }
+  // Put back once the fault is mended, it is all there.
+  localStorage.setItem(SAVE, aside[2] + ends[2])
+  expect(Game.load().ports[0].money).toBe(3000)
+})
+
+test('a save that there is no room to put aside is never written over', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const bad = rich().slice(0, 500)
+  localStorage.removeItem(GOOD)
+  localStorage.setItem(SAVE, bad)
+  const write = localStorage.setItem.bind(localStorage)
+  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError') })
+  const game = Game.load()
+  full.mockRestore()
+  write('unrelated', 'there is room again')
+  game.save()
+  expect(localStorage.getItem(SAVE)).toBe(bad)
+  expect(game.trouble).toContain('no room')
+})
+
+test('a number that has become nonsense is not saved over what was good, and the player hears of it', () => {
+  const heard = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const world = new World(start(SCENARIOS.young))
+  const good = world.save()
+  const { port } = world.game
+  for (const bad of [NaN, Infinity]) {
+    port.money = bad
+    world.save()
+    world.save()
+    expect(localStorage.getItem(SAVE)).toBe(good)
+  }
+  world.step()
+  expect(world.events.lastOutcome).toContain('cannot be saved')
+  expect(heard).toHaveBeenCalledTimes(1)
+})
+
+test('the second copy follows about once an hour, and starting over takes it away', () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1e12)
+  const game = new Game()
+  game.begun = true
+  const saved = (money: number) => {
+    game.port.money = money
+    game.save()
+    return [SAVE, GOOD].map((key) => (JSON.parse(localStorage.getItem(key)!) as { ports: { sound: { money: number } } }).ports.sound.money)
+  }
+  expect(saved(1)).toEqual([1, 1])
+  now.mockReturnValue(1e12 + 1_800_000)
+  expect(saved(2)).toEqual([2, 1])
+  now.mockReturnValue(1e12 + 3_700_000)
+  expect(saved(3)).toEqual([3, 3])
+  Game.reset()
+  expect(Game.load().begun).toBe(false)
+})
+
+test('the hour, the tide and the wait for the next decision go on where they stood, however often the game is closed', () => {
+  const played = (sessions: number, away: number) => {
+    const world = new World(start({ ...SCENARIOS.young, port: 'rotterdam' }))
+    const { next } = world.game.deciding
+    let asked = 0
+    for (let n = 0; n < sessions && !asked; n++) {
+      world.run(60, () => { if (world.events.current) asked ||= world.game.time })
+      world.reopen(away)
+    }
+    return { next, asked, hour: hourAt(world.game.time), tide: world.terminal.tide, played: world.game.time }
+  }
+  // Minutes at a time, which once meant never being asked anything and never seeing the evening.
+  const often = played(20, 5)
+  expect(often.asked).toBeGreaterThan(0)
+  expect(Math.abs(often.asked - often.next!)).toBeLessThan(0.1)
+  expect(often.hour).toBeCloseTo(hourAt(often.played), 6)
+  expect(often.played % 60).toBeCloseTo(0, 3)
+  // Time away is paid for and not played: neither the day nor the wait goes on in it.
+  expect(played(20, 100_000)).toEqual(often)
+})
+
+test('a decision the game was closed on comes up again, at its price and with the time it had left', () => {
+  // Closing was a way out of it.
+  for (const kind of ['storm', 'charter', 'wages', 'customs', 'hearing']) {
+    const world = new World(start(SCENARIOS.middling))
+    const { game } = world
+    game.port.money = 100_000
+    game.deciding.open = { kind, port: 'sound', purse: 100_000, until: game.time + 60 }
+    world.run(20)
+    const { title, choices } = world.events.current!
+    world.reopen(4000)
+    world.game.port.money *= 7
+    world.step()
+    const again = world.events.current!
+    expect([again.title, again.choices.map(({ label }) => label)]).toEqual([title, choices.map(({ label }) => label)])
+    expect(world.events.expires - world.game.time).toBeCloseTo(40, 0)
+    world.run(41)
+    expect(world.events.current).toBe(null)
+    expect(world.game.deciding.next).toBeGreaterThan(world.game.time + 1700)
+    world.reopen(0)
+    world.run(1)
+    expect(world.events.current, 'answered once and for all').toBe(null)
+  }
+})
+
+test('a decision at a port the player has left comes up again there, and its ship goes there', () => {
+  const game = start(SCENARIOS.middling)
+  const [here, there] = game.ports
+  there.owned = true
+  const world = new World(game)
+  world.visit(there)
+  game.deciding.open = { kind: 'charter', port: here.def.id, purse: 0, until: game.time + 60 }
+  world.reopen(0)
+  world.step()
+  expect(world.events.current!.port).toBe(world.game.ports[0])
+  const sent = vi.spyOn(world.quiet.get(world.game.ports[0])!, 'enqueue')
+  world.events.choose(0)
+  expect(sent.mock.calls.map(([{ name }]) => name)).toEqual(['STORMPETREL'])
 })
 
 test('closing and opening neither saves the wages nor puts off what is due', () => {

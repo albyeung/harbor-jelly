@@ -15,10 +15,12 @@ changed by whoever has a reason. What the code does today is no proof that it is
 | C1 | No box is made or lost between ship, yard and gate, beyond what is on a hook or on wheels at that moment | `play`, `sim` |
 | T1 | Every second is played once: at any number of pictures, at any speed, in sight and out of it | `ledger`, `play`, `show` |
 | T2 | What is due at a port (wages, strikes, storms, typhoons, rush jobs, ships asking) is neither put off nor brought on by looking away, coming back, closing or opening | `play`, `save`, `quiet` |
+| T4 | The hour, the tide, the weather and the wait for the next decision go on where they stood when the game is opened again. A decision it was closed on comes up again at its price, with the time it had left. None of them moves on while the game is closed: time away is paid for, not played, as in the computer's sleep | `save` |
 | T3 | Nothing that happens hangs on what is drawn | `show`, `play` |
 | R1 | The same seed and the same moves come to the same, to the last cent | `play`, `rules` |
 | S1 | A company comes out of its save as it went in | `books`, `play` |
-| S2 | A save is never thrown away. One that cannot be read is put aside whole and the player is told | `save` |
+| S2 | A save is never thrown away. One that cannot be read, or that holds something impossible, is put aside whole where nothing is ever written over it. The last good one takes its place, and the player is told. With no room to put it aside nothing is saved at all | `save`, `rules` |
+| S3 | Nothing impossible is saved over something good: with a number that is none anywhere in the company, the last good save stays and the player is told | `save` |
 | P1 | Machines stand where the counts say: cranes, gangs and blocks add up, each in a place that is open and may have it | `sound` in `books` and `play` |
 | P2 | Nothing goes past its most or below its least, and nothing saved is `NaN` | `sound` |
 | P3 | Every rule of pay and judgement is written once and holds in sight and out of it alike: money, stamps, name, run, fines | `quiet`, `rules`, `forecast` |
@@ -59,10 +61,7 @@ In `docs/performance.md`. A test may hold that something is not worked out again
 
 What the game does today where it is not plain that it is meant. No test holds any of these. Ask before relying on one, and move it up when it is settled.
 
-1. **A pay raise is agreed to when nobody answers,** at every port, by a tenth, for good and without end (`Events.wages`, fallback 0). A game left
-   running meets one about every four hours. The save it was looked up in stood at 2.14 times the first wage after a few days; at that rate a finished
-   port's wages would pass its takings within weeks.
-2. **A decision can put a port in debt,** and so buy a permit on credit: the park costs $600 at least, whatever is in the purse.
-3. **God mode** still takes wages, voyages and what decisions cost, though `CLAUDE.md` says real balances are untouched.
-4. **The hour of the day, the tide and the wait for the next decision begin again** each time the game is opened (`Game.time` and `Events.nextAt` are not saved).
-   Whoever only ever opens it for a few minutes never meets a decision.
+What touches the economy (pay raises without end, ports in debt, god mode and running costs) is in `docs/economy-questions.md`, for the economic
+investigation. Nothing there is to be changed before that has come to its conclusions.
+
+- **A strike or a storm goes by while the game is closed, but not while the computer sleeps with the game open,** though both are otherwise treated alike.

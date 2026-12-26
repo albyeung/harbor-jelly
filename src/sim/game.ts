@@ -14,6 +14,10 @@ import { UNLOCK_ORDER, YARD } from './yard'
 const SAVE_KEY = 'harbor-jelly-save-v2'
 // Where a save goes that could not be read.
 const SPOILT_KEY = 'harbor-jelly-save-spoilt'
+// The last save known to be good: the one the game was opened with, and from then on one an hour.
+const GOOD_KEY = 'harbor-jelly-save-good'
+const KEEP_EVERY = 3_600_000
+const UNSAFE = 'There is no room to put your old save aside, so nothing is saved over it. What you do now will not be kept.'
 const OLD_SAVE_KEY = 'harbor-jelly-save-v1'
 const AWAY_CAP = 8 * 3600
 const AWAY_SHARE = 0.5
@@ -780,6 +784,9 @@ export const PACE = [{ within: 0.5, pays: 2, name: 'Express' }, { within: 0.75, 
 export const STREAK = { step: 0.05, most: 10 }
 
 // How long everything that runs by the clock at a port still has to go as the game is closed, in seconds. The wages count up.
+// The rare decisions (`events.ts`), as the save keeps them: when the next one is due, and the one the player has yet to answer. `purse` is what the port
+// had as it came up, which its price goes by.
+export interface Deciding { next: number | null; open: { kind: string; port: string; purse: number; until: number } | null }
 interface Clocks { wages: number; ask: number | null; rush: number; typhoon: number | null; calm: number; hold: number; storm: number; gate: number; pardon: number }
 
 interface PortSave {
@@ -1398,7 +1405,7 @@ export class Port {
     }
   }
 
-  // The game's clock starts again with each session, so what is due is saved as the time it still has to run.
+  // What is due is saved as the time it still has to run, for some of it goes by while the game is closed and the game's own clock does not.
   clocks(time: number): Clocks {
     const { due, holdUntil, stormUntil, gateSlowUntil, pardonAt } = this
     const left = (at: number) => Math.max(0, at - time)
@@ -1410,8 +1417,9 @@ export class Port {
 
   // Sets the clocks going again after so many seconds away. A strike or a storm goes by in that time as anywhere. The wages wait: what a
   // port makes while the game is closed is reckoned after them.
-  resume(clocks: Clocks, away: number): void {
-    const left = (seconds: number) => Math.max(0, seconds - away)
+  resume(clocks: Clocks, time: number, away: number): void {
+    // What has gone by is due at no time at all, which some take for "never yet".
+    const left = (seconds: number) => (seconds > away ? time + seconds - away : 0)
     const { wages, ask, rush, typhoon, calm, hold, storm, gate, pardon } = clocks
     Object.assign(this.due, { wages, ask: ask === null ? null : left(ask), rush: left(rush), typhoon: typhoon === null || typhoon <= away ? null : left(typhoon), calm: left(calm) })
     this.holdUntil = left(hold)
@@ -1457,6 +1465,30 @@ export class Port {
   }
 }
 
+// Moves a save that cannot be read to a place of its own, where nothing is ever written over it, and says whether it is safe there.
+function putAside(key: string, text: string): boolean {
+  let place = SPOILT_KEY
+  for (let n = 2; (localStorage.getItem(place) ?? text) !== text; n++) place = `${SPOILT_KEY}-${n}`
+  try {
+    localStorage.setItem(place, text)
+  } catch (error) {
+    console.error('No room to put a save aside', error)
+    return false
+  }
+  if (localStorage.getItem(place) !== text) return false
+  localStorage.removeItem(key)
+  return true
+}
+
+// Throws where something in a save is of another kind than the same thing in a company that has just begun.
+function fits(data: unknown, model: unknown, where: string): void {
+  if (data === undefined || model === null || model === undefined) return
+  const kind = (one: unknown) => (one === null ? 'nothing' : Array.isArray(one) ? 'list' : typeof one)
+  if (kind(data) !== kind(model) || (typeof data === 'number' && !Number.isFinite(data))) throw new Error(`${where} is ${kind(data)} and not ${kind(model)}`)
+  if (kind(model) !== 'object') return
+  for (const [key, value] of Object.entries(model as object)) fits((data as Record<string, unknown>)[key], value, `${where}.${key}`)
+}
+
 export class Game {
   // The company's own money: a cut of every port's takings. It founds new ports and buys nothing else.
   company = 0
@@ -1474,7 +1506,12 @@ export class Game {
   // How many times faster than life the game runs, for testing. Never saved: every session starts at 1.
   speed = 1
   awayNote = ''
+  // Why the game cannot be saved, for telling the player. Empty while it can.
+  trouble = ''
+  private keptAt = 0
+  // Seconds played since the company began. The hour of the day, the tide and the weather follow from it. It stands still while the game is closed.
   time = 0
+  deciding: Deciding = { next: null, open: null }
   persist = true
   ports = PORTS.map((def) => new Port(def))
   // The player's own ships, the keels ordered so far and the ships launched.
@@ -1997,11 +2034,40 @@ export class Game {
     if (!this.persist) return
     const { company, begun, wageLevel, quiet, sound, wide, god, active, hulls, launched, time } = this
     const ports = Object.fromEntries(this.ports.map((port) => [port.def.id, { ...port.toJSON(), clocks: port.clocks(time) }]))
-    // The clock starts again with each session, so a ship's arrival is kept as the time she still has to run.
+    // What is due is kept as the time it still has to run.
     const fleet = this.fleet.map((vessel) => ({ ...vessel, due: Math.max(0, vessel.due - time) }))
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      company, begun, wageLevel, quiet, sound, wide, god, active, ports, fleet, hulls, launched, savedAt: Date.now(), chance: chance(),
-    }))
+    const { next, open } = this.deciding
+    const deciding: Deciding = { next: next === null ? null : Math.max(0, next - time), open: open && { ...open, until: Math.max(0, open.until - time) } }
+    const wrong: string[] = []
+    const text = JSON.stringify({
+      company, begun, wageLevel, quiet, sound, wide, god, active, ports, fleet, hulls, launched, time, deciding, savedAt: Date.now(), chance: chance(),
+    }, (key, value: unknown) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) wrong.push(key)
+      return value
+    })
+    // A number that is none is written as nothing, and what the player had would be gone from the save as well. The last good one stays.
+    if (wrong.length) return this.unsaved(`${wrong.join()} is no number`)
+    try {
+      localStorage.setItem(SAVE_KEY, text)
+      if (Date.now() - this.keptAt > KEEP_EVERY) this.keep(text)
+    } catch (error) {
+      this.unsaved(error)
+    }
+  }
+
+  private unsaved(why: unknown): void {
+    if (!this.trouble) console.error('The game could not be saved', why)
+    this.trouble = 'The game cannot be saved just now. Your last good save is safe: to go on from it, close the game and open it again.'
+  }
+
+  // Keeps a save that is known to be good beside the one that is written over every few seconds.
+  private keep(text: string): void {
+    this.keptAt = Date.now()
+    try {
+      localStorage.setItem(GOOD_KEY, text)
+    } catch (error) {
+      console.warn('No room for a second copy of the save', error)
+    }
   }
 
   // The ports keep trading while the game is closed or the computer sleeps, each for itself: half their recent pace
@@ -2026,52 +2092,77 @@ export class Game {
     this.awayNote = `While you were away for ${span} your ports earned $${sum.toLocaleString()}.`
   }
 
+  // Opens the last save. One that cannot be read is put aside whole, and the last one known to be good takes its place. What could not be put
+  // aside stays where it is, and then nothing is saved over it.
   static load(): Game {
-    const game = new Game()
-    try {
-      const raw = localStorage.getItem(SAVE_KEY)
-      const old = localStorage.getItem(OLD_SAVE_KEY)
-      if (raw || old) {
-        const data = JSON.parse((raw ?? old)!)
-        for (const key of ['company', 'wageLevel', 'quiet', 'sound', 'wide', 'god', 'hulls', 'launched'] as const) {
-          if (data[key] !== undefined) (game[key] as unknown) = data[key]
-        }
-        if (data.chance !== undefined) reseed(data.chance)
-        // A ship that was in port when the game was closed comes in again for what is left to do.
-        game.fleet = ((data.fleet ?? []) as Vessel[]).map((vessel) => ({ ...vessel, handled: vessel.handled ?? 0, calling: false }))
-        // Wages were once a cut taken out of every box's fee.
-        if (data.wage) game.wageLevel = 1 / data.wage
-        // A save from before there were several ports holds the first port's state at the top level.
-        if (raw) for (const port of game.ports) port.restore(data.ports?.[port.def.id] ?? {})
-        else game.ports[0].restore(data)
-        if (!game.owned.length) game.ports[0].owned = true
-        game.active = game.ports[data.active]?.owned ? data.active : game.ports.indexOf(game.owned[0])
-        // A save from before the player could choose where to start began long ago.
-        game.begun = data.begun ?? true
-        // The ports once shared one purse and one council: what was in them goes to the port on screen.
-        for (const key of ['money', 'permits', 'stamps', 'rate'] as const) {
-          if (data[key] !== undefined) game.port[key] = data[key]
-        }
-        const away = data.savedAt ? Math.max(0, (Date.now() - data.savedAt) / 1000) : 0
-        for (const port of game.owned) {
-          const clocks = data.ports?.[port.def.id]?.clocks as Clocks | undefined
-          if (clocks) port.resume(clocks, away)
-        }
-        if (data.savedAt) game.absence(away)
-        for (const { def, refunded } of game.owned) {
-          if (refunded) game.awayNote += ` ${def.name} has a new town. $${refunded.toLocaleString()} came back for what is gone.`
-        }
+    let lost = 0
+    let safe = true
+    for (const key of [SAVE_KEY, OLD_SAVE_KEY, GOOD_KEY]) {
+      const text = localStorage.getItem(key)
+      if (text === null) continue
+      try {
+        const game = Game.read(text, key === OLD_SAVE_KEY)
+        if (key !== GOOD_KEY && !lost) game.keep(text)
+        if (lost) game.awayNote = `Your last save could not be read. The one before it is back, and the other has been put aside.${game.awayNote}`
+        game.persist = safe
+        if (!safe) game.trouble = UNSAFE
+        return game
+      } catch (error) {
+        console.error(`The saved game in ${key} could not be read`, error)
+        lost++
+        safe = putAside(key, text) && safe
       }
-    } catch (error) {
-      // Whatever went wrong, it is not the player's fault, and what they built must not be lost for it. The save is put aside whole, where a
-      // later version may still read it, and the game begins anew rather than with half of what was there.
-      console.error('The saved game could not be read. It is kept as ' + SPOILT_KEY, error)
-      const spoilt = localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_SAVE_KEY)
-      if (spoilt) localStorage.setItem(localStorage.getItem(SPOILT_KEY) ? `${SPOILT_KEY}-${Date.now()}` : SPOILT_KEY, spoilt)
-      localStorage.removeItem(SAVE_KEY)
-      const anew = new Game()
-      anew.awayNote = 'Your saved game could not be read. It has been put aside, and nothing in it is lost.'
-      return anew
+    }
+    // Whatever went wrong, the game begins anew rather than with half of what was there.
+    const anew = new Game()
+    anew.persist = safe
+    if (lost) anew.awayNote = 'Your saved game could not be read. It has been put aside, and nothing in it is lost.'
+    if (!safe) anew.trouble = UNSAFE
+    return anew
+  }
+
+  // The game that is written in a save. Throws at anything that cannot be right.
+  private static read(text: string, first: boolean): Game {
+    const game = new Game()
+    const data = JSON.parse(text)
+    // A number that has become nothing, or a list that is none, would do its harm later and be saved over what was good.
+    fits(data, { company: 0, wageLevel: 1, time: 0, ...(first ? game.port.toJSON() : { ports: {} }) }, 'save')
+    if (!first && !data.ports) throw new Error('a save without ports')
+    for (const port of game.ports) if (data.ports?.[port.def.id]) fits(data.ports[port.def.id], port.toJSON(), port.def.id)
+    for (const key of ['company', 'wageLevel', 'quiet', 'sound', 'wide', 'god', 'hulls', 'launched', 'time'] as const) {
+      if (data[key] !== undefined) (game[key] as unknown) = data[key]
+    }
+    if (data.chance !== undefined) reseed(data.chance)
+    const { deciding } = data as { deciding?: Deciding }
+    if (deciding) {
+      game.deciding = {
+        next: deciding.next === null ? null : game.time + deciding.next,
+        open: deciding.open && { ...deciding.open, until: game.time + deciding.open.until },
+      }
+    }
+    // A ship that was in port when the game was closed comes in again for what is left to do.
+    game.fleet = ((data.fleet ?? []) as Vessel[]).map((vessel) => ({ ...vessel, due: game.time + vessel.due, handled: vessel.handled ?? 0, calling: false }))
+    // Wages were once a cut taken out of every box's fee.
+    if (data.wage) game.wageLevel = 1 / data.wage
+    // A save from before there were several ports holds the first port's state at the top level.
+    if (first) game.ports[0].restore(data)
+    else for (const port of game.ports) port.restore(data.ports[port.def.id] ?? {})
+    if (!game.owned.length) game.ports[0].owned = true
+    game.active = game.ports[data.active]?.owned ? data.active : game.ports.indexOf(game.owned[0])
+    // A save from before the player could choose where to start began long ago.
+    game.begun = data.begun ?? true
+    // The ports once shared one purse and one council: what was in them goes to the port on screen.
+    for (const key of ['money', 'permits', 'stamps', 'rate'] as const) {
+      if (data[key] !== undefined) game.port[key] = data[key]
+    }
+    const away = data.savedAt ? Math.max(0, (Date.now() - data.savedAt) / 1000) : 0
+    for (const port of game.owned) {
+      const clocks = data.ports?.[port.def.id]?.clocks as Clocks | undefined
+      if (clocks) port.resume(clocks, game.time, away)
+    }
+    if (data.savedAt) game.absence(away)
+    for (const { def, refunded } of game.owned) {
+      if (refunded) game.awayNote += ` ${def.name} has a new town. $${refunded.toLocaleString()} came back for what is gone.`
     }
     return game
   }
@@ -2079,5 +2170,6 @@ export class Game {
   static reset(): void {
     localStorage.removeItem(SAVE_KEY)
     localStorage.removeItem(OLD_SAVE_KEY)
+    localStorage.removeItem(GOOD_KEY)
   }
 }

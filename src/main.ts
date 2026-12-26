@@ -193,7 +193,8 @@ scene.matrixWorldAutoUpdate = false
 // port, ?x=-6 starts the close view there.
 const fresh = params.has('fresh')
 const game = fresh ? new Game() : Game.load()
-game.persist = !fresh
+// Not switched on here: a game that could not put an unreadable save aside must not write over it (`Game.load`).
+if (fresh) game.persist = false
 // ?company=<n> fills the company's purse, and ?start shows the choice of a first harbour, which ?fresh skips.
 if (params.has('company')) game.company = Number(params.get('company'))
 if (fresh) game.begun = !params.has('start')
@@ -415,7 +416,7 @@ scene.add(city.group)
 if (params.has('typhoon')) worldOf(game.port).terminal.hasten(Number(params.get('typhoon')))
 // A ship sent to a port that the player has left since is one more on its list.
 const enqueue = (port: Port) => (call: Call) => (worldOf(port)?.terminal ?? quiet.get(port))?.enqueue(call)
-const events = new Events(game, () => [{ port: game.port, terminal: { enqueue: enqueue(game.port) } }], params.has('events'))
+const events = new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), params.has('events'))
 if (game.awayNote) events.announce(game.awayNote)
 
 let time = 0

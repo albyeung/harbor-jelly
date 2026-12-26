@@ -35,8 +35,13 @@ test('the simulation goes by the time it is given, never by the clock on the wal
 })
 
 test('nothing that goes wrong is passed over in silence', () => {
-  // `game.ts` puts a save aside that cannot be read and says so. `sharpness.ts` does without remembering what it cannot write down.
-  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'sharpness.ts': 2, 'sim/game.ts': 1 })
+  // `game.ts` puts a save aside that cannot be read, and tells the player when there is no room for it or for a new one. `sharpness.ts` does without remembering what it cannot write down.
+  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'sharpness.ts': 2, 'sim/game.ts': 4 })
+})
+
+test('saving is switched on nowhere but where a save is read', () => {
+  // `Game.load` leaves it off when an unreadable save could not be put aside. Whoever switched it on after that would have it written over.
+  expect(found(/\.persist\s*=(?!=|\s*false)/g)).toEqual({ 'sim/game.ts': 2 })
 })
 
 test('money moves in `sim/game.ts` alone, where it is counted', () => {
