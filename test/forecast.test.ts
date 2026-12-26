@@ -13,7 +13,7 @@ const STEP = 0.05
 const WARMING = 900
 const COUNTED = 1800
 
-function compared(setup: Setup): { boxes: number; pays: number } | null {
+function compared(setup: Setup, counted = COUNTED): { boxes: number; pays: number } | null {
   const game = founded({ ...setup, others: [], ships: [] })
   const { port } = game
   port.reliability = 100
@@ -43,11 +43,11 @@ function compared(setup: Setup): { boxes: number; pays: number } | null {
   }
   const views: Outlook[] = []
   for (let k = 0; k < 3; k++) {
-    run(COUNTED / 3)
+    run(counted / 3)
     views.push(outlook(game, port, terminal.yard.count('import')))
   }
-  const [moved, made] = [(port.stats.boxes - boxes) / COUNTED, (port.stats.earned - earned - kept) / COUNTED]
-  // A few ships in half an hour are no average, least of all where each may be fined thousands.
+  const [moved, made] = [(port.stats.boxes - boxes) / counted, (port.stats.earned - earned - kept) / counted]
+  // A few ships are no average, least of all where each may be fined thousands.
   if (left() - gone < 6 || moved < 0.05 || made <= 0) return null
   const mean = (of: (view: Outlook) => number) => views.reduce((sum, view) => sum + of(view) / views.length, 0)
   return { boxes: mean((view) => view.boxes) / moved, pays: mean((view) => view.pays) / made }
@@ -69,6 +69,16 @@ test('the averages stay near what a port really does, whatever has been built', 
     }
   }
 }, patience)
+
+// Docks, ferries and the navy once found room at a crowded port every time, and brought in twice what the whole port really makes. Ports made up by
+// chance do not always show it: so few ships leave such a port that half an hour of it is no average, hence the hour and a half.
+test('other yards at a port with too many ships are not worth more out of sight than in it', () => {
+  for (const yards of [['navy', 'navy', 'navy'], ['repair', 'repair', 'repair'], ['ferry', 'repair', 'navy']] as Setup['yards'][]) {
+    const near = compared({ port: 'sound', built: { crane: 0.2, dredge: 0.5 }, town: 0, yards, lines: 12, cash: 900, permits: 7, ships: [], others: [], seed: 1 }, 5400)
+    expect(near?.pays, yards.join()).toBeGreaterThan(0.6)
+    expect(near?.pays, yards.join()).toBeLessThan(1.35)
+  }
+})
 
 test('what a box is worth on average is what the boxes there are come to', async () => {
   await fc.assert(fc.property(setups(), (setup) => {
