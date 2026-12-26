@@ -34,6 +34,12 @@ test('the simulation goes by the time it is given, never by the clock on the wal
   ])
 })
 
+test('money moves in `sim/game.ts` alone, where it is counted', () => {
+  // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins.
+  expect(Object.keys(found(/\.(money|company)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'sim/game.ts'])
+  expect(Object.keys(found(/stats\.(earned|share|wages)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['sim/game.ts'])
+})
+
 test('every system is moved on by the one loop in `main.ts`, not by a timer of its own', () => {
   // What runs over and over by itself goes on when nobody looks, and is paid for all day long.
   expect(found(/setInterval\(|setAnimationLoop\(/g)).toEqual({

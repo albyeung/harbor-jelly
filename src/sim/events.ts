@@ -159,7 +159,7 @@ export class Events {
             port.holdUntil = port.stormUntil = g.time + 20
             if (random() < 0.35) {
               const repair = Math.max(200, Math.round(port.money * 0.12))
-              port.money -= repair
+              g.spend(repair, port)
               this.outcome = `A gust caught a boom. Repairs cost $${repair.toLocaleString()}.`
             } else {
               this.outcome = 'The storm passed without damage.'
@@ -239,7 +239,7 @@ export class Events {
           label: `Fund the park for $${gift.toLocaleString()}`,
           hint: 'One permit, straight away.',
           run: () => {
-            port.money -= gift
+            g.spend(gift, port)
             port.permits++
             this.outcome = 'The park is funded. The council has issued a permit.'
           },
@@ -263,7 +263,7 @@ export class Events {
           label: `Pay $${fee.toLocaleString()}`,
           hint: 'The gate keeps its normal pace.',
           run: () => {
-            port.money -= fee
+            g.spend(fee, port)
             this.outcome = 'Extra inspectors are on site. The gate is unaffected.'
           },
         },

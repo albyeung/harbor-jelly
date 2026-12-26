@@ -1861,6 +1861,12 @@ export class Game {
     port.stats.share += share
   }
 
+  // Money that has to be paid at a port and buys nothing that was priced: repairs, a donation, an inspection. It is no part of what the port
+  // makes, so it is not taken for a slower pace. It is owed whatever is in the purse, and in god mode too.
+  spend(amount: number, port: Port): void {
+    port.money -= amount
+  }
+
   // Puts up the stake for a rush job. Returns false if the port has not the cash for it. God mode stakes nothing,
   // so nothing comes back.
   wager(port: Port, call: Call): boolean {
