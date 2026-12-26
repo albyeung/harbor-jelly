@@ -55,6 +55,18 @@ test('models share the paints there are: `PAINT` through `mat()` and `fuse()`, a
   ])
 })
 
+test('every function, class and file that `CLAUDE.md` sends you to is there', () => {
+  const guide = Object.values(import.meta.glob<string>('../CLAUDE.md', { query: '?raw', import: 'default', eager: true }))[0]
+  const words = new Set(Object.values(TEXTS).join('\n').match(/\w+/g))
+  const gone = [...guide.matchAll(/`([^`\n]+)`/g)].map(([, name]) => name).filter((name) => {
+    const file = name.match(/^(?:src\/)?([\w/]+\.ts)$/)?.[1]
+    if (file) return !SOURCES.some((one) => one === file || one.endsWith(`/${file}`)) && !file.startsWith('test/') && !file.startsWith('bench/')
+    const member = name.match(/^[A-Z]\w*\.(\w+)$/)?.[1] ?? name.match(/^([a-z]\w*)\(\)$/)?.[1]
+    return member !== undefined && !words.has(member)
+  })
+  expect(gone).toEqual([])
+})
+
 // Everything the player can decide about a port that its takings may follow from, one at a time.
 function decisions(port: Port, game: Game): Record<string, () => void> {
   const all: Record<string, () => void> = {}

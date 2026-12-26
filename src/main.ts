@@ -45,6 +45,9 @@ const FRAME = 1 / 30
 // The game itself always goes on in steps of this length, in sight or out of it, at any speed and however many pictures a machine manages. So
 // from one save, with the same things bought at the same steps, it plays out the same.
 const STEP = FRAME
+// Seconds between two pictures while the view stands still. The game keeps its own time (`Ledger`), so this may be anything. `?pictures=<n>` tries
+// another number of them a second.
+const PICTURE = 1 / (Number(new URLSearchParams(location.search).get('pictures')) || 30)
 // Running fast: the milliseconds of each frame it may take, and between saves.
 const BUDGET = 36
 const SAVE_GAP = 2000
@@ -1014,7 +1017,7 @@ if (params.has('fps')) {
 renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
   // Thirty pictures a second is plenty for ships and cranes, but not for the whole view going by.
-  if (elapsed < (moving ? FRAME / 2 : FRAME) - 0.002 || document.hidden) return
+  if (elapsed < (moving ? FRAME / 2 : PICTURE) - 0.002 || document.hidden) return
   last = now
   const began = performance.now()
   perf?.begin()

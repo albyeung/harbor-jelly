@@ -84,6 +84,8 @@ async function measure(name) {
 }
 
 app.whenReady().then(async () => {
+  // `name=value` is a dev switch for all of them, as `pictures=20`.
+  for (const [key, value] of process.argv.filter((one) => /^\w+=/.test(one)).map((one) => one.split('='))) for (const one of Object.values(SCENARIOS)) one[key] = value
   const asked = process.argv.slice(2).filter((one) => one in SCENARIOS)
   for (const name of asked.length ? asked : ['young', 'finished', 'hidden']) await measure(name)
   app.exit(0)

@@ -5,6 +5,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - `npm start` builds and opens the strip window. `npm run dev` runs it in a browser.
 - `npm test` runs the simulation without a window (`test/`): on-time service, no seizing up, box conservation,
   save and load, and a player who follows the port's advice for three hours. Run it after any change to `src/sim/`.
+- `npm run bench` times the simulation and prints a fingerprint of what came of it; `npm run bench:app` measures the game in its window (`docs/performance.md`).
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
 - `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
   changing, adding or reordering a design there.
@@ -21,6 +22,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   `perf=<seconds>` (once that long has gone by, log one `PERF` line: frame rate, time per frame in the game and on the graphics
   chip, calls, triangles and memory, over `perfs=<seconds>`; also puts `window.harbor` there to poke at), `gpu=low|high` (which
   of a laptop's two graphics chips), `sharp=<share>` (holds the sharpness; without it a slow chip lowers it and spoils the comparison),
+  `pictures=<n>` (that many a second while the view stands still, in place of 30),
   `fps=<seconds>` (log the work per frame, once that long has gone by: a full town takes some 15 s to go up), `permits=<n>`, `pick=<kind>:<n>` (as if that thing were clicked: `berth:0`,
   `site:1`, `block:9`, `plot:3`, `tractors`, `gate`, `channel`). `hover` also takes a place: `hover=crane@0`.
   `god` starts in god mode. `zoom=<n>` brings the close view n times nearer, for looking at models (use it with
@@ -44,11 +46,10 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - What is on screen is the real simulation state: every box, ship, crane, tractor and truck. Never fake activity.
 - The port is a chain: berth, quay cranes, yard, gate. Throughput is set by the slowest link, and the player's job is to find and fix it.
 - The advice line must name the link that is really slow. A player who only follows it has to be able to grow
-  the port; the four-hour test checks that.
-- Three things pay for building (`Price` in `game.ts`). Cash buys everything. Permits, kept by each port, are
+  the port; a test plays three hours that way.
+- Two things pay for building (`Price` in `game.ts`). Cash buys everything. Permits, kept by each port, are
   earned as stamps from ships that leave on time and are needed for anything that changes the footprint: berths,
-  dredging, the outer yard blocks. Someone to work it is needed for anything with people on it:
-  quay cranes, tractors, yard blocks, gate lanes, yard gangs.
+  dredging, the outer yard blocks.
 - Every port keeps its own cash, permits and income (`Port.money`, `Port.permits`, `Port.rate`), and pays for what is
   built there. The company takes `COMPANY_SHARE` of every port's takings into `Game.company`, which founds new ports
   and buys nothing else. So the fiftieth port is as much work as the first: never let one port's cash reach another.
@@ -139,7 +140,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   reads the estimate: the terms are due a second look. Measure again before changing them.
 - A stretch of quay is a yard, and a yard does one thing at a time (`Port.yards`): it is a container berth, or
   one of the `WORKS` in `game.ts`: a shipyard, a repair dock, a naval base or a ferry terminal. The first berth
-  is always a container berth. Other yards have gangs (`Port.gangs`, the `fitter` trade) instead of cranes, and
+  is always a container berth. Other yards have gangs (`Port.gangs`) instead of cranes, and
   their ships bring work (`Call.work`, seconds of one gang's labour) instead of boxes. They share the channel,
   the queue offshore, the tugs, the on-time bonus and the stamps with everything else. A yard can be turned over
   to another use when it is empty; what stood on it is sold with it.
@@ -220,6 +221,68 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - The advice never depends on those levers: a player who ignores them must still be able to grow the port.
 - Routine trouble only costs money and reliability. Only rare decisions with real stakes (`src/sim/events.ts`) interrupt the player, each with a deadline and a safe fallback.
 
+## How to build things so that they stay cheap
+
+The game runs all day beside other work and is meant to grow for years: fifty ports, each with a look of its own. So what matters is not how
+fast today's version is but that whatever is added next is cheap without anyone thinking of it. Do it the way below and it is. What was
+measured, what was tried and turned down, and what to look at again later is in `docs/performance.md`. `test/rules.test.ts` holds the code
+to whatever here a machine can check.
+
+### The rules
+
+1. **Work something out as often as it can change, and no oftener.** The game goes in steps of a thirtieth of a second (`STEP` in `main.ts`), what is only
+   seen once for each picture, the panel four times a second, the averages of a resting port once a minute, prices and rights when asked.
+   Say in the code why a thing runs as often as it does.
+2. **Keep an answer until what it was worked out from changes, and let the cause say so.** For a port that is `Port.makeup`: keep the text beside the
+   answer and compare (`Terminal.known`). For what is drawn, let what changes it leave a mark that the drawing takes away
+   (`Yard.dirty`, `Ship.stale`, `City.state`). Never ask whoever writes the next feature to remember to call something.
+   Do not keep what costs little: `Terminal.configure` looks everything over at every step for 2% of the simulation, and can never be out of date.
+3. **What happens does not hang on what is drawn.** `Terminal.update` works out the port, `Terminal.show` puts it where it has got to. Nothing in `update` may read a
+   pose, a wave or the camera, and nothing in `show` may change what happens. (A vehicle's place is kept in its `group.position`; that is where it is, not a pose.) `test/show.test.ts` plays ports with
+   and without pictures and wants the same to the last cent.
+4. **Time is never lost and never made.** The `Ledger` (`sim/ledger.ts`) is owed what the clock shows and paid in whole steps, seen or unseen, so the number of
+   pictures can be changed at will. From two minutes on it is an absence (`Game.absence`). What is due at a port at some moment is
+   in `Port.due`, never in `Terminal` or `Quiet`: both are thrown away whenever the player comes or goes.
+5. **A rule of the game is written once, on `Port` or `Game`,** and asked by the port in sight (`Terminal`), the one out of sight (`Quiet`), the averages
+   (`outlook`) and the panel alike. See the table. If two of them would each need the same sum, it belongs on `Port`.
+6. **Exact where it is seen, averages where it is not.** What the player watches is simulated and seeded (`sim/random.ts`). What they do not is worked out by law
+   (`outlook.ts`, `rates.ts`), never by running a port unseen. The most the game may ever ask of a computer is one finished port.
+7. **Looks are shared.** Geometry from `kit.ts` through `fuse()`, one paint (`PAINT`) for all, made once and cloned. A paint of its own is the
+   exception and has to be put on the list in the test, with a stand-in in `rehearsal.ts`.
+8. **Everything has an owner that lets go of it.** Whoever makes a thing gives it back: `Terminal.dispose` for a port at work, `strip()` for its scenery, `discard()` for a
+   model. What outlives a port (paints, the models that are cloned) is made once for the whole program and never per port.
+9. **One loop.** No timers and no `requestAnimationFrame` of your own: be moved on by `update`, `show`, `scenery` or the panel's `refresh`, which rest when they should.
+10. **It has company.** Judge by what it takes all day (`core`, memory, the graphics chip), not by the fastest frame. Doing without is better than doing it
+    faster, and nothing that is out of sight should be drawn at all.
+11. **Measure before and after anything big,** and write down what came of it, also when it came to nothing.
+12. **No more machinery than the thing needs.** No system for one user, no cleverness for a gain nobody measured. A foundation is worth it when the next
+    feature gets it for free.
+
+### What to use
+
+| To add | Use | Do not |
+|---|---|---|
+| A building, a tree, anything that stands | a builder in `models/` or `malaga/` with the helpers of `kit.ts`, then `fuse()`, handed out as clones; `trim()` once it stands. Small parts through `slight()`, lamps with `bulb()` and `gleam()`. In a town: a `lot` in `town.ts`, or a design in the `catalog.ts` with a light model (`detail`) | a material for its colour, geometry made per port, parts added one by one to the scene |
+| A machine or vehicle | a class in `sim/` whose `update(dt)` only works out and whose `show()` only places; its speeds and distances in `sim/motion.ts` and its time for a job in `sim/rates.ts`, so that averages follow; its model in a `Crowd`'s group | speeds written anywhere else, a pose read back in `update` |
+| Something that moves for the eye | `Terminal.show`, `scenery()` in `main.ts` or the `update` of what owns it, by the seconds it is given (`played` if it goes with the game's time); on the graphics chip where many do the same (`people.ts`) | a timer, a fixed amount per picture, anything new made while it runs |
+| An upgrade | a line in `UPGRADES`, `GOODS`, `TOWN` or `LEVELS`; what must come before in `Port.needs`; its effect in `Terminal.configure` (or a getter on `Port`) **and** in `outlook.ts`; a folder in `FOLDERS`; its blueprint in `Terminal.preview` | a price or a condition in the panel |
+| A boost, a tax, a new way to be paid | a getter or method on `Port`: `rateFor` (each box), `reward` (leaving in time), `judge` and `turnAway` (name, run, stamps), `worth` and `worthOf` (contents), `vigour` (pace), `thrift` (prices), `payable` (wages). Money only moves through `Game.earn` and `Game.pay` | the same sum in `Terminal` and again in `Quiet` |
+| Something the player decides about a port | a field on `Port`, in `toJSON` and `restore`, and in `Port.makeup` if takings follow from it | keeping it in `Terminal` |
+| Something that comes round by the clock | a moment in `Port.due`; whatever each half of the game does about it | a countdown in `Terminal` or `Quiet` |
+| A ship or a parcel with something still owing on it | carried in `Moored` through `Terminal.leave`, `Quiet` and `Terminal.take`, and settled by whoever has it as she leaves | dropping it as the player looks away |
+| A port | an entry in `PORTS`, rules in `Rules` kept by `Terminal` and `outlook` both, a look (`harbor.ts`) or an `Art` | anything that runs while the port is out of sight, beyond `Quiet.tick` |
+| Something in the panel | markup built once, then text and classes patched in `refresh()`; a `row` for cards | rebuilding what is there, a number worked out by the panel itself |
+| Something flying over the picture | `Fx`, painted once and only moved | text or size painted afresh as it goes |
+
+### Before a new feature is done
+
+- [ ] Whoever looks away and comes back, over and over, gains nothing and loses nothing by it.
+- [ ] It is felt out of sight, or stands in `test/rules.test.ts` with its reason.
+- [ ] It comes out the same at 5 pictures a second as at 30 (`pictures=5`), at 50 times the speed, and after saving and loading.
+- [ ] At rest it does nothing. What it makes is let go of: `npm run bench:app switching` ends where it was halfway.
+- [ ] `npm test` passes. Where nothing was meant to change, `npm run bench` prints the same fingerprints.
+- [ ] If it is big, or on screen all the time: `npm run bench:app` before and after, in turns, with the numbers in `docs/performance.md`.
+
 ## Layout
 
 - `src/sim/` is the game: `terminal.ts` runs one port, `game.ts` holds the company's money and a `Port` for each terminal (cash, permits, levels, contracts, reliability, record) plus the save, `events.ts` the rare decisions, plus `ship.ts` (seven size classes from `layout.ts`, `SIZES`; ask `afloat` and `deepest` which a channel takes), `crane.ts` (quay cranes), `gantry.ts` (yard cranes, one lift at a time per block), `vehicles.ts`, `yard.ts`.
@@ -258,8 +321,8 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   port can earn or lose has to be put in `outlook.ts` as well, or it stops when the player looks away.
   `PORTS` in `game.ts` lists the ports, their lines, their rules and their scenery look (`harbor.ts`).
   The hour of the day is the simulation's (`src/sim/clock.ts`): trucks keep to it.
-- Chance in the simulation comes only from `src/sim/random.ts`, never `Math.random`, so a seeded run repeats exactly. The game goes on in steps
-  of one length (`STEP` in `main.ts`), in sight or out of it, and where the dice stand is saved. Nothing the simulation waits for may hang on
+- Chance in the simulation comes only from `src/sim/random.ts`, never `Math.random`, so a seeded run repeats exactly. Where the dice
+  stand is saved. Nothing the simulation waits for may hang on
   what is only drawn: cranes work to still water (`Ship.topPos`) and merely draw themselves on the waves (`Ship.bob`).
 - The land ends at the back in one straight line, `LAND_Z0`: the town, the terrace behind the yard (`src/terrace.ts`) and the goods yard all
   reach it. A town's own measures lie `TOWN_BACK` further back than the world's, which is why saved places (`Thing.at`) still hold.
@@ -354,28 +417,53 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 
 ## Speed
 
-The game runs all day beside other work, so it has to be cheap. It aims at 30 pictures a second, and 60 while the view is dragged.
-On a 2018 laptop's built-in graphics (Intel UHD 630), Málaga with everything built keeps 30 at the sharpness the game picks for it.
-Measure with `perf=` at `town=8&levels=max&goods=8`, on both chips, before and after adding anything big. The work in JavaScript
-is not the whole of it: read the `gpu` figure too.
+How to add things is above; this is how what is there works. It aims at 30 pictures a second, and 60 while the view is dragged. On a 2018
+laptop's built-in graphics (Intel UHD 630), Málaga with everything built keeps 30 at the sharpness the game picks for it.
 
-- `fuse()` gives every painted model one shared material (`PAINT`), so what has the same geometry can be drawn in one go. Never give a
-  model a material of its own for its colour. `fuse(model, n)` cuts a long one into lengths of `n`, so that what is out of view is skipped.
-  A fused model is a `Model`, which the pointer tries part by part.
+**What is drawn**
+
+- `fuse()` gives every painted model one shared material (`PAINT`), so what has the same geometry can be drawn in one go.
+  `fuse(model, n)` cuts a long one into lengths of `n`, so that what is out of view is skipped. A fused model is a `Model`, which the pointer tries part by part.
+- Most of the cost on weak graphics is the number of triangles, and a solid part is drawn three times: for the picture, its shadow and the
+  contact shading. Rails, rungs, stripes and the like go through `slight()` and are drawn once. Trees in rows at the back are
+  `'middling'`, and people in the light models of the town are `plain`. Ropes and wires are one stretched unit cylinder (`strand`).
 - The camera slides and zooms but never turns, so no back or underside is ever seen. `trim()` (`src/trim.ts`) leaves those triangles out of
   every solid thing once it stands where it belongs, and `front()` does it for a bare shape. What turns round (`turns`) loses only its
   underside; booms, cats and people keep everything. The whole list stays in `geometry.userData.whole`: ask `wholeOf()` in `kit.ts` for it
   wherever a shape has to be closed (picking, outlines, the ground map). Shadows are thrown by the lit faces for the same reason.
 - `Crowd` (`src/crowd.ts`) draws every tractor, truck, crane and box on the move in three goes, whatever their shapes: solid parts,
-  slight parts, boxes. The originals stay in the scene on the layer `STAND_IN`, which only the pointer sees. A model that is `PAINT` and
-  moves needs nothing more than to be in a crowd's group.
+  slight parts, boxes. The originals stay in the scene on the layer `STAND_IN`, which only the pointer sees.
 - `PAINT` and `CRATE` are `steady` (`src/steady.ts`): a model in them is sent to the chip again only when it has moved. So whatever value
   such a paint uses has to be written at the corners or be `sharedly`, or it will lag behind. The haze and the lamps are.
 - Light on matte paint is worked out by `src/matte.ts`, not by three.js, whose own shaders are over half as long again. Only the water, which mirrors,
-  still has that. The first pass of the contact shading only finds out which way things face, and lights nothing.
+  still has that; it looks through itself once (no transmission), and the net of light is a small baked texture.
+- Boxes are on screen by the hundred. Their paint (`src/models/crate.ts`) is ribs and one pale band, worked out at the corners, on purpose:
+  the user asked for far less detail there. Put none back.
+- Layers: 0 solid things, `AIR` things with no body, `STAND_IN` as above, `SMALL` small things that throw no shadow and that contact shading
+  skips. A new camera or raycaster has to be told which of them it sees.
+- A `ClippingGroup` that cuts gives everything in it paints of its own, one set for each group. So it is `enabled` only while there is something to cut.
+- Sharpness follows the machine (`src/sharpness.ts`): 1, 0.8 or 0.65, lowered after three slow spells of four seconds and tried again within a
+  minute, and remembered. There is no setting for it. When the game gets much lighter or heavier give `KEPT` a new name, or players keep
+  what was judged before.
+
+**One picture**
+
+- The loop in `main.ts` pays the `Ledger` in steps, then `scenery()`, then `draw()`. A dozen steps or less behind, the game catches up in full
+  sight; further behind it does so by `rush()`, as it does unseen or racing, for so many milliseconds a picture. `still()` then
+  leaves the water alone and has the machines looked over only four times a second (`Terminal.hasty`).
+- `draw()` works out where everything stands once. Shadows and contact shading take turns and are kept for `STALE`
+  milliseconds; while the view moves the last shading is slid along with it (`slid`), and is left off wherever something else stood when
+  it was made (`apart`). When time races shadows are drawn every time. The first pass of the shading only finds out which way things face.
+  `ao()` is set up once and kept (`crevices`): three.js would build its long shader anew for every kind of paint.
+- When nobody can see the strip (hidden, covered, under a full-screen program) no pictures are drawn, and `unseen()` plays the game on from a clock of its own.
+- What flies over the picture is moved on by `Fx.frame`, once for each picture, and the cash changes eight times a second (`COUNTER`).
+  Anything there that grows or fades all day long is painted once and only moved (`will-change: transform`, `opacity`).
+
+**Opening, and going from port to port**
+
 - New kinds of paint are got ready behind the scenes (`src/ready.ts`) and a model is left out until its paint is there. When three.js was left to
   wait for them, opening the game beside other work could hang the graphics process until the system killed it. If that happens all
-  the same, the game saves and opens itself afresh (`onDeviceLost` in `main.ts`). So keep the number of materials down, and test a new one cold.
+  the same, the game saves and opens itself afresh (`onDeviceLost`). So keep the number of materials down, and test a new one cold.
 - After `ahead()` in `main.ts` every shader comes late, six under way at a time, so a picture that is made once and kept (the room light)
   has to be made before it. The sheet between ports lifts when the paint is there or after a few seconds (`owed`). The first start
   after a change to the shaders is slower than the rest: judge speed on the second. Paints are never thrown away once made.
@@ -384,40 +472,10 @@ is not the whole of it: read the `gpu` figure too.
   (remembered in `localStorage` as `harbor-jelly-lately`), the whole town (`City.hasten`), and then `prime()`, which draws one picture with
   everything in it, hidden or not (`drawAll`), so that all of it is on the chip and every paint is made. What is not about yet has a
   stand-in there (`src/rehearsal.ts`): anything new that turns up only later in play, and wears a paint of its own, needs one too.
-  Measured with ten ports: some 90 paints used to come after the opening, now one or none; the next port takes 0.8 s and not 8.
-- A `ClippingGroup` that cuts gives everything in it paints of its own, one set for each group. So it is `enabled` only while there is something to cut.
-- `ao()` is set up once and kept (`crevices` in `main.ts`): three.js would build its long shader anew for every kind of paint.
-- Boxes are on screen by the hundred. Their paint (`src/models/crate.ts`) is ribs and one pale band, worked out at the corners, on purpose:
-  the user asked for far less detail there. Put none back.
-- Layers: 0 solid things, `AIR` things with no body, `STAND_IN` as above, `SMALL` small things that throw no shadow and that contact shading
-  skips. A new camera or raycaster has to be told which of them it sees.
-- `draw()` in `main.ts` works out where everything stands once a frame. Shadows and contact shading take turns and are kept for `STALE`
-  milliseconds; while the view moves the last shading is slid along with it (`slid`), and is left off wherever something else stood when it was made (`apart`). When time races shadows are drawn every time, and `still()` leaves out what is only for the eye.
-- Measured with ten finished ports, Málaga on screen: the page took 64% of a core and 660 MB with every port simulated, and takes 55% and 410 MB
-  now. 49 resting ports take 0.4% of a core between them. Whatever a `Terminal` makes for itself has to go in `Terminal.dispose`.
 - Only the port on screen and the last one visited have their scenery up (`DRESSED`, `dress()` and `strip()` in `main.ts`); `World.harbor`
   is null for the others, and Málaga's town comes down with it (`City.leave`). Nothing the simulation needs may live there. The country
   round a port is kept a little longer (`REMEMBERED`). Going back takes up to a second or so, and the sheet that slides across waits for it.
-- When nobody can see the strip (hidden, covered, under a full-screen program) no pictures are drawn, and `unseen()` in `main.ts` plays the
-  game on in the same steps to a clock of its own. So nothing the game depends on may hang on a frame being drawn.
-- Most of the cost on weak graphics is the number of triangles, and a solid part is drawn three times: for the picture, its shadow and the
-  contact shading. Rails, rungs, stripes and the like go through `slight()` in `kit.ts` and are drawn once. Trees in rows at the back are
-  `'middling'`, and people in the light models of the town are `plain`.
-- Taking a model out of the scene frees nothing: the renderer holds on to it. Let go of it with `discard()` in `kit.ts`.
-- The water looks through itself once (no transmission) and the net of light is a small baked texture. The far shore's town is drawn
-  only when the view reaches it.
-- Sharpness follows the machine (`src/sharpness.ts`): 1, 0.8 or 0.65, lowered after three slow spells of four seconds and tried again within a
-  minute, and remembered. There is no setting for it. It once went down to 1/2 and stayed there, which looked hazy close up. When the game
-  gets much lighter or heavier give `KEPT` a new name, or players keep what was judged before.
-- What moves over the picture (coins, amounts, the bump of the cash counter) is moved on by `Fx.frame`, once for each picture of the port, and the
-  cash changes eight times a second (`COUNTER`). Anything there that grows or fades all day long has to be painted once and only moved
-  (`will-change: transform`, `opacity`): the amounts were painted afresh at every size they passed through. All that together took a full port from
-  68% of a core to 57%, where having no coins at all takes 56%.
-- Where those 57 go, measured in turns on a quiet machine: 20 for drawing the port, 9 for passes with nothing in them (most of it the contact
-  shading, 6, and the shadows, 3), 5 for handing the picture over, 16 for the game, the scenery and the interface, 9 with the loop standing still.
-  Two things that looked like waste were not: sending five in six of all the values to the chip less often saved under 3, and
-  waking for thirty pictures a second in place of sixty saved nothing.
-- Ropes and wires are one stretched unit cylinder (`strand`). Never build geometry, a material or an `Intl.NumberFormat` in a frame.
+- Taking a model out of the scene frees nothing: the renderer holds on to it until `discard()`.
 
 ## Visual style (mandatory)
 
