@@ -1514,7 +1514,7 @@ test('time away never pays more than a full quay could have earned', () => {
 
 // Ports opened after the game had been closed were once dead: whoever worked them had gone missing from the save. Now there is nobody to
 // lose, but whatever a save holds, a port has to work from the first minute.
-const reopened = (prepare: (game: Game) => void, edit: (save: any) => void = () => {}): Game => {
+const reopened = (prepare: (game: Game) => void, edit: (save: { ports: Record<string, object> }) => void = () => {}): Game => {
   const before = new Game()
   prepare(before)
   before.save()
