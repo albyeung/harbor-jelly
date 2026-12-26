@@ -30,7 +30,7 @@ In sight nothing was won: the work moved from the one half to the other. The gai
 
 - 24 trips round four ports leave as many geometries, textures, targets and elements behind as 12 do. Nothing leaks.
 - Fifty resting ports take 0.006 ms a step between them, and one `outlook` 1.9 ms, once a minute for each.
-- Fewer pictures, finished Málaga: 30 a second 60% of a core, 20 a second 50%, 15 a second 41%. Not taken up: it is for the user to say what still looks good.
+- Fewer pictures, finished Málaga: 30 a second 60% of a core, 20 a second 50%, 15 a second 41%. Left at 30 (see below).
 
 ## Implement now (done on `foundations`)
 
@@ -43,18 +43,34 @@ In sight nothing was won: the work moved from the one half to the other. The gai
   stands still (`matrixAutoUpdate` off for whole branches) at some five times as many.
 - **Kinds of paint.** 17 files make some. Each costs time at opening and a set of draw calls.
 - **Triangles.** 2.5 million a picture at a finished Málaga, and the 380 calls that draw them. The next port with a town of its own should not need more.
-- **Memory.** About 700 MB for page and graphics together with one port, 1.05 GB after going round four.
-- **Arranging a port by hand** (`Port.homes`, `Port.first`) is not felt by the averages. In sight it can raise takings by over half, so a port
-  arranged well rests at less than it earns. Putting it into `outlook.ts` changes what players earn, so it was left for the user to decide.
 - **Being there just as ships leave.** Bonuses are paid at the end of a stay in sight and evenly out of sight. Whoever switched to the second could be there for
   every departure and have the average besides. In 30 minutes of switching every 45 or 20 seconds takings went up 7% and down 5%, which is chance;
   nobody has tried to do it on purpose.
 
+## Known to be untrue out of sight
+
+A port out of sight should bring in what it would in sight. In these two things it does not yet:
+
+- **Berths kept for a line** (`Port.homes`) and
+- **first call on tractors for a berth** (`Port.first`).
+
+`outlook.ts` knows neither, so a port arranged by hand rests at what it would bring in left alone. In sight, in a stretched port, arranging it raised
+takings by over half; that much of it may be missing. To put it right the laws have to deal lines out to berths and tractors to cranes, be compared with
+ports that are really run, as the other laws were, and the two be taken off the list in `test/rules.test.ts`. It changes what players earn
+while they look elsewhere, so it is a change to the game and not only to its insides.
+
 ## Leave until the game is grown up
+
+- **Memory: the first thing to go for.** About 700 MB for page and graphics process together with one port, and about 1 GB once four have been visited.
+  It levels off there and does not leak, but it is a lot for something that stays open all day. Not yet looked into: how it divides between
+  geometry, textures, paints and what the browser takes for itself. Begin with that, then with how much scenery is kept (`DRESSED`, `REMEMBERED`).
+- **As many pictures as are worth it** (adaptive rendering). It stays at 30 a second; the user decided so on 2026-12-26. Since the `Ledger`, the game
+  comes out the same at any number, so it could be fewer when nobody is at the computer, when it runs on its battery or is busy, or when hardly
+  anything moves, and 30 again at the first touch. Worth 10 in 100 of a core at 20 and 20 at 15. `PICTURE` in `main.ts` is the one place to change and
+  `pictures=<n>` tries it. How it looks has to be judged by eye first.
 
 - Recording draw calls (`BundleGroup`): perhaps 6 in 100 of a core at the very best, and at odds with leaving out what is not in view, with `steady` and with paints that come late.
 - Packed arrays in place of objects for vehicles and boxes, and moving the simulation to a worker: it takes 2% of a core.
-- Fewer pictures by itself when nothing much moves, or when the machine is busy. The ledger has made it safe; how it looks has to be tried first.
 
 ## Tried or looked into, and turned down
 

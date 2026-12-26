@@ -504,7 +504,7 @@ function scenery(dt: number, played = dt): void {
     here.water.disturb(x, 0.1 + Math.random() * 0.95, (Math.random() - 0.5) * size, 0.2)
   }
   here.water.update(dt)
-  here.terminal.show(dt, played)
+  here.terminal.show(dt)
   here.water.dredge(here.terminal.depth)
   harbor.dredge(here.terminal.depth)
   harbor.far.visible = overlooks(BANK.shore, 0.4)

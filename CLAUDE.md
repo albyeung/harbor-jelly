@@ -312,6 +312,8 @@ to whatever here a machine can check.
   ordinary ports run without a window: half come within 5% of what the port really takes, 134 within 20%. Of 59 lopsided ones (one thing
   at its most or least), which were not used for the fitting, 55 come within 20% and the worst is 28% off. Ports on the edge of having too
   many ships are the hardest. `test/quiet.test.ts` compares some of each.
+- Two things are not true yet out of sight: berths kept for a line (`Port.homes`) and first call on tractors (`Port.first`) are not in the averages, so
+  a port arranged by hand rests at less than it earns in sight (`docs/performance.md`).
 - Behind a gate that is too slow nothing seems wrong until the yard is full of imports. A resting port therefore keeps count of them (`Quiet.stock`).
 - A port opens on one of four likely pictures (`Quiet.picture`), built by calculation from the same outlook and a seed, never captured from a
   running port. For one round of ships after it is left, a port keeps a list of who lies where and how long they have to go (`Quiet.follow`), and

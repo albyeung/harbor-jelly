@@ -190,9 +190,9 @@ export class Ship {
   private flags: THREE.Group | null = null
   private clock = 0
   private pose = { x: OFF_WEST, z: LANE_Z }
-  // Where she was a step ago, and at the last picture, or null if she has not been in one since she came.
+  // Where she was a step ago, and whether she has been in a picture since she came.
   private last = { x: 0, z: 0 }
-  private shown: { x: number; z: number } | null = null
+  private shown = false
   private pace = 0
   // The boxes on her deck are not as they were last drawn.
   private stale = false
@@ -550,7 +550,7 @@ export class Ship {
   private arrive(anew = true): void {
     this.last.x = this.pose.x
     this.last.z = this.pose.z
-    if (anew) this.shown = null
+    if (anew) this.shown = false
   }
 
   // Puts her on the water where she has got to, once for each picture. Nothing she does may hang on what is set here.
@@ -580,12 +580,13 @@ export class Ship {
     this.group.position.set(x, this.tilt.heave * afloat + this.lifted, z)
     this.group.rotation.set(this.tilt.roll * afloat, 0, this.tilt.pitch * afloat, 'YXZ')
 
-    const way = this.shown ? Math.hypot(x - this.shown.x, z - this.shown.z) : 0
-    if (way > 0.0003) {
+    // Her wake goes by her pace and not by how far she has come since the last picture, which is a leap when many steps go by in one.
+    if (this.shown && this.pace > 0.01) {
+      const way = this.pace * dt
       this.water.disturb(x + half, z, 0.22 * way, 0.14)
       this.water.disturb(x - half, z, -0.22 * way, 0.14)
     }
-    this.shown = { x, z }
+    this.shown = true
     this.group.updateMatrixWorld(true)
 
     const fast = this.stage === 'work' && !this.call?.work?.built

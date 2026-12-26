@@ -225,6 +225,7 @@ export class Terminal {
   readonly roadside = new THREE.ClippingGroup()
   private smoke = new Smoke()
   private puffClock = 0
+  private shownAt = -Infinity
   private busy = 0
   // Berth-seconds used and boxes moved lately, both fading, so their ratio is the going pace per box.
   private berthTime = 0
@@ -1393,11 +1394,13 @@ export class Terminal {
     for (const gantry of this.gantries.values()) this.lost.yardCranes += Math.max(0, gantry.pending - 1) * dt
   }
 
-  // A call at a yard for work: the vessel, what the work pays, and a deadline to turn her round by.
-  // Puts everything in the port where it has got to, once for each picture: `dt` seconds after the last one, in which the game went on by
-  // `played`. Whatever is only there to be looked at belongs here and not in `update`, which has to come out the same if this is never
-  // called. A port that nobody sees, or that is many steps behind, is then spared all of it.
-  show(dt: number, played = dt): void {
+  // Puts everything in the port where it has got to, once for each picture, `dt` seconds after the last one. Whatever is only there to be
+  // looked at belongs here and not in `update`, which has to come out the same if this is never called. A port that nobody sees, or that is
+  // many steps behind, is then spared all of it.
+  show(dt: number): void {
+    // What the machines of a yard have had time for. In the first picture of a port they are where they should be.
+    const played = this.game.time - this.shownAt
+    this.shownAt = this.game.time
     for (const ship of this.ships) ship.show(dt)
     // The spreaders ride the waves with the ships under them.
     for (const crane of this.cranes) crane.show()
@@ -1439,6 +1442,7 @@ export class Terminal {
     this.showPreview()
   }
 
+  // A call at a yard for work: the vessel, what the work pays, and a deadline to turn her round by.
   private jobCall(works: Works, job: Job, gangs: number, built: boolean): Call {
     const { names } = WORKS[works]
     return workCall(works, job, gangs, built, names[Math.floor(this.roll() * names.length)], this.game.time)
