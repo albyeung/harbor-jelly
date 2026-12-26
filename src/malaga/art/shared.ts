@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { BLOCK, SEABED, ball, fuse, mat, rand } from '../../kit'
 import { BANK } from '../../seabed'
 import { COAST } from '../../shore'
-import { cut, move, ring, type Point } from './inlay'
+import { move, ring, type Point } from './inlay'
 
 export const WEST = BLOCK.x0
 export const EAST = BLOCK.x1

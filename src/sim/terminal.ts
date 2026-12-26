@@ -15,7 +15,7 @@ import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
 import {
   APRON_Z, BAY_Z, BERTH_X, CLASSES, GATE_STOP_X, GATE_X, GROUND_Y, LANE_EAST, LANE_WEST, LANE_Z, ROAD,
-  SIZES, TOWN_IN_Z, TRUCK_SPAWN_X, TUG_QUAY, afloat, deckOf, deepest, type ClassId,
+  SIZES, TOWN_IN_Z, TRUCK_SPAWN_X, TUG_QUAY, afloat, deepest, type ClassId,
 } from './layout'
 import { shipBody } from '../models/ships'
 import { LIFT, yardFixture, type Fixture } from '../models/vessels'
@@ -120,8 +120,6 @@ const MOVED_TO = 1.15
 const MAST = { x: 1.45, z: -0.022 }
 // Which generation of machine a level has reached, by the levels at which each new one comes in.
 const tierOf = (level: number, from: readonly number[]) => from.filter((first) => level >= first).length
-// How high the first quay cranes carry a box, and the least air under what they carry over the boxes on deck.
-const FIRST_CRANES = { carry: 0.66, air: 0.03 }
 // Berth-seconds a box at a port with the first machines all bought. A quicker port is asked for quicker rush jobs.
 const RUSH_PACE = 4
 // How far the water stands above and below its mean at high and low tide.

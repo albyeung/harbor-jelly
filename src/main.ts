@@ -7,7 +7,7 @@ import { buildHarbor, countryOf, type Harbor } from './harbor'
 import { Loading } from './loading'
 import { fleetOf, movers, walkingCat } from './rehearsal'
 import { artOf, type Art } from './malaga/art'
-import { BLOCK, TERMINAL_X0, TERMINAL_X1, discard, smooth } from './kit'
+import { BLOCK, TERMINAL_X0, TERMINAL_X1, discard } from './kit'
 import { Life } from './life'
 import { Events } from './sim/events'
 import { WARES, type WareId } from './sim/wares'
@@ -1014,7 +1014,7 @@ if (params.has('fps')) {
   setTimeout(sample, Math.max(0.5, Number(params.get('fps'))) * 1000)
 }
 
-renderer.setAnimationLoop((now) => {
+void renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
   // Thirty pictures a second is plenty for ships and cranes, but not for the whole view going by.
   if (elapsed < (moving ? FRAME / 2 : PICTURE) - 0.002 || document.hidden) return

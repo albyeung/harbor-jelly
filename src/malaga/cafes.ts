@@ -1,4 +1,4 @@
-import { ball, bar, bulb, chip, cone, cyl, hull, prism, rand, rbox } from '../kit'
+import { ball, bar, bulb, chip, cone, cyl, hull, prism, rbox } from '../kit'
 import { C } from '../style'
 import type { Design } from './homes'
 import {

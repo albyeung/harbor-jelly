@@ -1,0 +1,84 @@
+{
+  // What a machine can hold the code to: who may know of whom, and the mistakes nobody makes on purpose. Nothing here is about style.
+  // Each rule has to have caught something, or to guard a rule in `CLAUDE.md`. See `docs/verification.md`.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["dist", "dist-portraits", "release", "test/playtest", "test/playtest.test.ts"],
+  "rules": {
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-var": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-implied-eval": "error",
+    // `tsc` finds what is never used, and finds it right.
+    "no-unused-vars": "off",
+    "no-unused-private-class-members": "off",
+    // A matter of taste, or not a mistake in this code.
+    "no-unused-expressions": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/unbound-method": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/only-throw-error": "error"
+  },
+  "overrides": [
+    {
+      // The game knows nothing of the page it is shown on.
+      "files": ["src/sim/**/*.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", { "patterns": [
+          { "group": ["../*", "!../kit", "!../style", "!../trim", "!../models", "!../water"], "message": "`src/sim/` may use the kit, the colours and the models, and nothing of the page, the scenery or the sound." },
+          { "group": ["../water"], "allowTypeImports": true, "message": "The simulation is handed its water; it may only know the type." }
+        ] }],
+        "no-restricted-globals": ["error",
+          { "name": "window", "message": "The simulation has no window." },
+          { "name": "navigator", "message": "The simulation has no window." },
+          { "name": "requestAnimationFrame", "message": "There is one loop, in `main.ts`." },
+          { "name": "setTimeout", "message": "Put what is due in `Port.due`." },
+          { "name": "setInterval", "message": "Put what is due in `Port.due`." }
+        ]
+      }
+    },
+    {
+      // The rules, the money and the averages are numbers alone. They may take a length or a speed from the file of a machine, but no shape, and
+      // nothing of a port at work. So they can be tried hundreds of times a second.
+      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout}.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", {
+          "paths": [
+            { "name": "three", "message": "This part of the simulation is numbers alone." },
+            { "name": "three/webgpu", "message": "This part of the simulation is numbers alone." },
+            { "name": "three/tsl", "message": "This part of the simulation is numbers alone." }
+          ],
+          "patterns": [
+            { "group": ["../*", "!../kit", "!../style"], "message": "This part of the simulation is numbers alone: only the sizes in the kit and the colours." },
+            { "group": ["./terminal", "./boxes", "./ghost", "./tug", "./dredger"], "allowTypeImports": true, "message": "The rules may not lean on a port at work. What both need belongs on `Port` or `Game`." }
+          ]
+        }]
+      }
+    },
+    {
+      // A model shows what it is told. It takes lists and sizes from the game, never its state.
+      "files": ["src/models/**/*.ts", "src/malaga/**/*.ts", "src/kit.ts", "src/style.ts", "src/trim.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", { "patterns": [
+          { "group": ["**/sim/{terminal,quiet,outlook,ship,crane,gantry,vehicles,events,ledger,random}", "**/ui", "**/main", "**/fx", "**/city"], "message": "A model shows what it is told, and asks nothing of the game at work." }
+        ] }]
+      }
+    },
+    {
+      // Electron says so itself when one of these fails, and there is nobody to tell.
+      "files": ["electron/**", "bench/*.cjs"], "env": { "node": true },
+      "rules": { "typescript/no-floating-promises": "off", "typescript/no-misused-promises": "off", "typescript/no-implied-eval": "off" }
+    }
+  ]
+}

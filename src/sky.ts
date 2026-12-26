@@ -239,9 +239,8 @@ export class Sky {
     const lamps = mix(ground, color(C.windowGlow), this.dusk.mul(air.y))
     this.clay = steady(solid(mix(lamps, paper, air.x.mul(float(1).sub(this.dusk.mul(air.y).mul(0.8)))), this.distance))
 
-    // A sweet: clear at the heart, deeper at the rim, with one soft light on it.
+    // One soft light, as on a sweet.
     const shine = smoothstep(0.9, 0.985, skin.dot(positionViewDirection.add(vec3(-0.45, 0.62, 0)).normalize()))
-    const jelly = tint.mul(mix(float(0.84), float(1.1), facing.pow(1.4))).add(vec3(1, 0.93, 0.8).mul(shine.mul(0.34)))
     // The sun burns from within: white-hot at the heart, and the light comes through its jelly and out into the petals, which are
     // brightest in the middle where a solid thing would be, with next to no shine on top. The fire swells and sinks very slowly.
     const out = positionLocal.xy.length()

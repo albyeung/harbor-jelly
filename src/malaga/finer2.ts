@@ -4,7 +4,7 @@ import { ball, bar, bulb, chip, glow, pane, rand, rbox } from '../kit'
 import { C } from '../style'
 import type { Design } from './homes'
 import {
-  arcade, balustrade, bead, bit, blooms, column, crown, cupola, curve, cypress, feather, figure, flag, hedge, lanternOf, lathe, made, oval, pierced, plate, raceme, rail, scroll, sheet, steps, tree, trimmed, tile, tube, urn,
+  arcade, balustrade, bead, bit, blooms, column, crown, cupola, curve, cypress, feather, figure, flag, hedge, lanternOf, lathe, made, pierced, plate, raceme, rail, scroll, sheet, steps, tree, trimmed, tile, tube, urn,
   type P2, type P3,
 } from './fine'
 import { at, azulejos, body, disc, farolillo, group, lamplight, person, string, type Model, type Paint } from './parts'

@@ -29,7 +29,7 @@ const GLANCE = 0.04
 const SHEEN = 0.033
 
 class Matte extends THREE.LightingModel {
-  direct(light: unknown): void {
+  override direct(light: unknown): void {
     const { lightDirection, lightColor, reflectedLight } = light as Light
     const lit = lightColor.mul(normalView.dot(lightDirection).clamp()).toVar()
     reflectedLight.directDiffuse.addAssign(lit.mul(diffuseColor.rgb).mul((1 - GLANCE) / Math.PI))
@@ -41,7 +41,7 @@ class Matte extends THREE.LightingModel {
       lit.mul(a.mul(a).mul(GLANCE / Math.PI / 4)).div(spread.mul(spread).mul(max(along.mul(along), 0.1)).mul(roughness.add(0.5))),
     )
   }
-  indirect(builder: unknown): void {
+  override indirect(builder: unknown): void {
     const { irradiance, ambientOcclusion, reflectedLight } = (builder as Around).context
     const around = room()
     reflectedLight.indirectDiffuse.addAssign(irradiance.div(Math.PI).add(around).mul(diffuseColor.rgb).mul(ambientOcclusion).mul(1 - GLANCE))
@@ -67,7 +67,7 @@ standard.setupLightingModel = function (builder) {
 const facing = (builder: Builder) => builder.renderer.getMRT() !== null
 standard.setupVariants = function (builder) {
   if (facing(builder)) return
-  if (mirrors(this)) return setupVariants.call(this, builder)
+  if (mirrors(this)) return void setupVariants.call(this, builder)
   roughness.assign(max(this.roughnessNode ? float(this.roughnessNode as Num) : materialRoughness, 0.045))
 }
 const { setupLighting, setupAmbientOcclusion, setupOutput } = every

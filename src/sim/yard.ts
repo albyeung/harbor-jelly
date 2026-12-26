@@ -1,9 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { BOX } from '../kit'
 import { Stock } from './boxes'
-import { FINISH } from '../style'
 import { BERTH_X, GROUND_Y } from './layout'
-import { random } from './random'
 
 export const YARD = {
   rows: 8, rowZ0: -0.865, rowPitch: 0.088,

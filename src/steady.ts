@@ -37,7 +37,7 @@ export const unsettle = (): void => void epoch++
 const versions = ({ geometry, object }: Drawn): number => {
   let sum = geometry.id * 1e6 + (object.instanceMatrix?.version ?? 0)
   // A crowd counts its own changes (`crowd.ts`).
-  if ((object as unknown as THREE.BatchedMesh).isBatchedMesh) return sum + object.userData.version
+  if ((object as unknown as THREE.BatchedMesh).isBatchedMesh) return sum + (object.userData.version as number)
   // Lists that are rewritten, such as the colours of the boxes in the yard.
   if (object.isInstancedMesh) for (const name in geometry.attributes) sum += (geometry.attributes[name] as THREE.BufferAttribute).version ?? 0
   return sum

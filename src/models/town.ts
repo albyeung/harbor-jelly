@@ -1,7 +1,7 @@
 import { trim } from '../trim'
 import * as THREE from 'three/webgpu'
 import {
-  BLOCK, FOOT, QUAY_TOP, QUAY_Z, SEABED, TERMINAL_X1, TOWN_BACK, TOWN_FRONT, TOWN_Z0,
+  BLOCK, QUAY_TOP, TERMINAL_X1, TOWN_BACK, TOWN_FRONT, TOWN_Z0,
   ball, bar, bulb, chip, cone, cyl, fuse, glow, hull, mat, pane, prism, rand, rbox, slab, discard,
 } from '../kit'
 import { Beam, gleam } from '../gleam'

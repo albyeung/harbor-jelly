@@ -1,4 +1,3 @@
-import * as THREE from 'three/webgpu'
 import { SEABED } from '../../kit'
 import { DIG } from '../../seabed'
 import { BAY, FERIA as F, FERIA_DAY } from '../../style'
