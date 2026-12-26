@@ -21,6 +21,8 @@ const SCENARIOS = {
   hidden: { ...DAY, ...FULL },
   // Going round the ports, over and over: what is left behind each time?
   switching: { ...DAY, ...FULL, ports: '2' },
+  // What each port that is visited adds to the memory taken, and whether it levels off: some two minutes.
+  memory: { ...DAY, ...FULL, ports: '2' },
 }
 const SETTLE = 7000
 const WATCH = 8
@@ -31,6 +33,7 @@ const used = (pids) => execFileSync('ps', ['-o', 'time=', '-p', pids.join(',')])
 
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'harbor-bench-')))
 app.on('window-all-closed', () => {})
+if (process.argv.includes('memory')) app.commandLine.appendSwitch('js-flags', '--expose-gc')
 if (process.env.BENCH_GPU !== 'low') app.commandLine.appendSwitch('force_high_performance_gpu')
 
 async function measure(name) {
@@ -41,7 +44,7 @@ async function measure(name) {
     if (message.startsWith('PERF ')) perf = JSON.parse(message.slice(5))
     if (level === 'error') console.log(`  error: ${message.slice(0, 200)}`)
   })
-  const query = { fresh: '1', sharp: '1', perf: name === 'switching' ? '9999' : String(SETTLE / 1000), perfs: String(WATCH), ...SCENARIOS[name] }
+  const query = { fresh: '1', sharp: '1', perf: name === 'switching' || name === 'memory' ? '9999' : String(SETTLE / 1000), perfs: String(WATCH), ...SCENARIOS[name] }
   const began = Date.now()
   await win.loadFile(path.join(process.env.BENCH_DIST ?? path.join(__dirname, '../dist'), 'index.html'), { query })
   while (await run("!!document.getElementById('load')")) await wait(50)
@@ -49,16 +52,40 @@ async function measure(name) {
   const pids = app.getAppMetrics().filter(({ type }) => type === 'GPU' || type === 'Tab').map(({ pid }) => pid)
   const memory = () => Math.round(app.getAppMetrics().filter(({ pid }) => pids.includes(pid)).reduce((sum, { memory: m }) => sum + m.workingSetSize, 0) / 1024)
   const line = { opened }
+  const go = (to) => run(`new Promise((done) => {
+    const { game } = harbor.ui, t = performance.now(), to = ${to}
+    harbor.travel(to)
+    const look = () => (game.active === to && !harbor.travelling() ? done(performance.now() - t) : setTimeout(look, 20))
+    look()
+  })`)
+  if (name === 'memory') {
+    const each = (type) => Math.round(app.getAppMetrics().filter((one) => one.type === type && pids.includes(one.pid)).reduce((sum, { memory: m }) => sum + m.workingSetSize, 0) / 1024)
+    const row = async (what) => {
+      await wait(1500)
+      const [heap, geometries, textures] = await run('(gc(), [Math.round(performance.memory.usedJSHeapSize / 2 ** 20), harbor.renderer.info.memory.geometries, harbor.renderer.info.memory.textures])')
+      console.log(`  ${what.padEnd(26)} page ${String(each('Tab')).padStart(4)} MB (of it objects ${String(heap).padStart(3)})  graphics ${String(each('GPU')).padStart(4)} MB  geometries ${geometries}  textures ${textures}`)
+    }
+    const first = await run('harbor.ui.game.active')
+    const names = String(await run('harbor.ui.game.ports.map((port) => port.def.id).join()')).split(',')
+    const others = names.map((id, k) => ({ id, k })).filter(({ k }) => k !== first)
+    await wait(SETTLE)
+    await row('one port seen')
+    for (const [n, { id, k }] of others.entries()) {
+      await go(k)
+      await row(`${n + 2} seen, now ${id}`)
+    }
+    for (const round of [2, 3]) {
+      for (const k of [first, ...others.map((one) => one.k)]) await go(k)
+      await row(`after round ${round}`)
+    }
+    win.destroy()
+    return
+  }
   if (name === 'switching') {
     const held = () => run('(() => { const m = harbor.renderer.info.memory; return [m.geometries, m.textures, m.renderTargets, harbor.worlds.length, document.querySelectorAll("*").length] })()')
     const times = []
     for (let k = 0; k < 24; k++) {
-      times.push(await run(`new Promise((done) => {
-        const { game, hooks } = harbor.ui, t = performance.now(), to = (game.active + 1) % 4
-        harbor.travel(to)
-        const look = () => (game.active === to && !harbor.travelling() ? done(performance.now() - t) : setTimeout(look, 20))
-        look()
-      })`))
+      times.push(await go('(game.active + 1) % 4'))
       if (k === 11) line.after12 = [...await held(), memory()]
     }
     line.after24 = [...await held(), memory()]

@@ -10,6 +10,7 @@ the same 2018 laptop (Intel i9-8950HK, Radeon Pro 560X and UHD 630) unless it sa
 - `npm run bench:app [scenario…] [switch=value…]`: the game in its window, one at a time, some 20 s each: `young`, `finished`, `whole`, `close`, `ports`,
   `hidden`, `switching`. `core` is the page and the graphics process together, in hundredths of one core. `kept` is the share of the time that the game
   has played, and has to be 1. `BENCH_GPU=low` takes the weaker chip.
+- `npm run bench:accuracy`: how near hidden ports come to themselves. `npm run bench:memory`: what each port adds to the memory taken.
 - `BENCH_DIST=<folder>` measures another build. **Compare two builds only in turns (old, new, new, old) within the same few minutes**: the same build read 52 and
   61 an hour apart, as the machine got warm. A difference under 3 is noise.
 - `hidden` only tells the page that it is hidden; the system still wakes it for pictures, so in truth it takes less.
@@ -28,7 +29,7 @@ the same 2018 laptop (Intel i9-8950HK, Radeon Pro 560X and UHD 630) unless it sa
 
 In sight nothing was won: the work moved from the one half to the other. The gain is where there is no picture, or fewer.
 
-- 24 trips round four ports leave as many geometries, textures, targets and elements behind as 12 do. Nothing leaks.
+- 24 trips round four ports leave as many geometries, textures, targets and elements behind as 12 do. (With more than five ports a little is left behind: see Memory.)
 - Fifty resting ports take 0.006 ms a step between them, and one `outlook` 1.9 ms, once a minute for each.
 - Fewer pictures, finished Málaga: 30 a second 60% of a core, 20 a second 50%, 15 a second 41%. Left at 30 (see below).
 
@@ -47,6 +48,29 @@ In sight nothing was won: the work moved from the one half to the other. The gai
   every departure and have the average besides. In 30 minutes of switching every 45 or 20 seconds takings went up 7% and down 5%, which is chance;
   nobody has tried to do it on purpose.
 
+## Ports that earn otherwise out of sight (open)
+
+**Unresolved, and left so on purpose on 2026-12-26: no calibration now.** Most ports bring in nearly the same seen or not, and some do not. `npm run bench:accuracy`
+measures it at 71 frozen ports (`bench/accuracy.json`), beside what it was when they were chosen. The same code gives the same numbers to the last digit, so
+any change in them is the doing of whoever changed something. How many times its real takings a port would have out of sight:
+
+| | money within 5% / within a fifth | money, range | boxes within 5% / within a fifth | boxes, range |
+|---|---|---|---|---|
+| 60 ports as chance made them up | 18 / 49 | 0.29 to 1.44 | 27 / 58 | 0.69 to 1.18 |
+| the 7 hardest | 0 / 1 | 0.29 to 1.44 | 1 / 5 | 0.69 to 1.18 |
+| 4 arranged by hand | 2 / 3 | 0.94 to 1.29 | 1 / 4 | 1.04 to 1.11 |
+
+- Boxes are nearly right almost everywhere. **It is the money that is off, and so it is mostly about who leaves in time:** the bonuses hang on it, and near the
+  limit a little more or less waiting tips every ship of a line one way.
+- **Too little:** ports with somewhat too many ships (Portland, 0.29; Sound with three docks, 0.56). The averages have the queue full all the time. The real one comes and goes.
+- **Too much:** 1.44 at Amber and 1.35 at Rotterdam, not looked into.
+- **When a yard fills up** behind too slow a gate the averages fall in one step, at the count they take for full (620 in the case looked at); the port itself slides there and holds 670.
+  Before and after they agree (18.5 against 18 to 20 boxes a minute, then 4.9 against 5.0).
+- It measures `outlook` with every box at its average worth, which is what `Quiet` pays by. Luck with dear boxes is left out.
+
+To improve on it: change `outlook.ts`, run it, and look at `typical` first; `hard` alone is easily bent to fit. `BENCH_KEEP=bench/accuracy.json` writes the new numbers down as the ones to beat.
+What may never get worse is held by `test/forecast.test.ts`.
+
 ## Known to be untrue out of sight
 
 A port out of sight should bring in what it would in sight. In these two things it does not yet:
@@ -61,6 +85,20 @@ while they look elsewhere, so it is a change to the game and not only to its ins
 
 ## Leave until the game is grown up
 
+- **Memory, measured** (2026-12-26, `npm run bench:memory`; in the window with every port of ten owned and Málaga finished, on the Radeon):
+
+  | | |
+  |---|---|
+  | A resting port | 6 KB, and 1.2 KB in the save. Fifty are nothing |
+  | A finished port at work, without its window | 7 MB; 8.2 after 40 minutes, 9.0 after 160. It slows down but was not seen to stop |
+  | One port seen | page 488 MB (objects 159), graphics 189 MB |
+  | Each port more that is seen for the first time | 200 MB for the second, then 0 to 35 MB |
+  | All ten seen / after a second / a third round | page 792 / 939 / 992 MB, graphics 195 / 199 / 199 MB, objects 159 throughout |
+
+  So it grows with what has been drawn, not with what is owned or played. **It does not quite level off:** from the sixth port on, each visit leaves two or so very
+  small textures behind (52 after ten ports, 91 after thirty visits; none with four ports, which is why `switching` never showed it). They are those of a `Crowd`:
+  `dismiss` in `main.ts` gives back all of a port's crowds but the first, and nobody gives that back when the port is let go of altogether in `show`. Whether the
+  page's own growth comes from that has not been looked into. Not mended here: no further optimisation was wanted.
 - **Memory: the first thing to go for.** About 700 MB for page and graphics process together with one port, and about 1 GB once four have been visited.
   It levels off there and does not leak, but it is a lot for something that stays open all day. Not yet looked into: how it divides between
   geometry, textures, paints and what the browser takes for itself. Begin with that, then with how much scenery is kept (`DRESSED`, `REMEMBERED`).
