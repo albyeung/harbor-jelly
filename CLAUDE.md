@@ -11,7 +11,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - `npm run shot` builds and saves a screenshot to `shot.png` after 7 seconds, using a throwaway save.
 - Dev switches go in the URL query, or in `HARBOR_QUERY` for Electron (for example `HARBOR_QUERY="fresh=1&ff=600" npm run shot`):
   `fresh` ignores and never writes the save, `ff=<seconds>` fast-forwards and logs a `STATS` line, `speed=<n>` (as Speed in the settings),
-  `money=<n>` (the port on screen), `company=<n>`, `start` (the choice of a first harbour), `levels=max`, `events` (an event every 40 s), `panel=build|goods|town|crew|ships|port`
+  `money=<n>` (the port on screen), `company=<n>`, `start` (the choice of a first harbour), `levels=max`, `events` (an event every 40 s), `panel=build|goods|town|ships|port`
   (`panel=build/yard` for one of its folders),
   `hover=<upgrade id>` (pins a build card and its blueprint), `press=<css selector>` (clicks it after 5 s;
   several selectors parted by `;` are clicked in turn, half a second apart),
@@ -112,18 +112,12 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - A new port's price (`Game.portPrice`) goes up with the number of ports the company has. The first few are cheap;
   after that it keeps step with the ports paying for it, so the wait for the next one never shrinks to nothing.
 - A new player picks a harbour marked `start` in `PORTS` (`Game.begin`). Famous harbours are never marked.
-- Every machine is a post held by a named worker (`src/sim/crew.ts`, `Port.workers`). A worker has a skill of one
-  to three stars in each trade, a grade the player raises once they have put in the time, and a pay level;
-  `pace()` turns those into how fast their machine goes, and `wage()` into what they cost a minute. A machine with
-  nobody on it finishes what it has in hand and takes no more. Someone new comes asking for work every few
-  minutes (`Port.applicants`); buying a machine takes on the applicant best at its trade, so a player who never
-  opens the Crew tab still grows, and one who does can hire for skill, promote, set pay and move people.
-- A port gets its first five hands when it opens (`Port.mustered`, `restaff`), not before. Every port is in the save, owned or not, so
-  one with nobody in it that has never moved a box is one that has not opened yet. It was once taken for staffed: ports picked or
-  bought after the game had been closed opened dead. Test anything about a new port after a save and a load too.
-- Ordinary hands on fair pay are the baseline every other number is balanced for. Better crews are worth their
-  pay only in a port asked for more ships than ordinary hands can turn round; a test holds that.
-- Running a port costs money: everyone on the payroll is paid each minute (`WAGE`), working or not.
+- Every machine comes with its worker: there is nobody to hire, promote or move, and nothing but cash and permits is ever asked for.
+  There were once named crews, taken out on 2026-12-26 because looking after them was a chore. What promotion used to add to a
+  machine's speed (up to 22%) went into the speed upgrades (`STEP`, from 15% to 20% a level, yard cranes from 20% to 25%), so that a
+  finished port is as fast as it was with foremen on everything. Old saves still hold `workers` and the like: `Port.restore` leaves them out.
+- Running a port costs money: `WAGE` a minute for each of `Port.machines`, working or not (`Game.payroll`).
+- Homes in a town of its own designs keep more of the port's pace up while the player is away (`Port.unwatched`): half without, 71% with all.
 - Each line carries a cargo (`CARGO`): dry goods, chilled food that trucks collect within minutes, or machinery
   that cranes handle slowly. A port has more lines on offer than it has room for, on purpose: which to sign, and
   how often each sails (`Port.sailings`), is the player's choice. Ships off the timetable also ask to call
@@ -187,9 +181,9 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   `Game.lacks` and `Game.pay` are the only two places that need to know.
 - The settings' Speed (`Game.speed`, 1 to 500 times) is for testing and is never saved. `rush()` in `main.ts`
   repeats the ordinary small step of the simulation, never a longer one, and leaves out coins, wakes, chimes and
-  notifications (`Terminal.hasty` also looks the roster over only four times a second); the chip shows the speed really reached. It plays on the real save unless `fresh=1` is given.
+  notifications (`Terminal.hasty` also looks the machines over only four times a second); the chip shows the speed really reached. It plays on the real save unless `fresh=1` is given.
 - Environmental limits (an emissions cap) are planned but not built.
-- Everything is done in one panel at the left (`#side`), opened by the six tabs beside it and sorted into folders
+- Everything is done in one panel at the left (`#side`), opened by the five tabs beside it and sorted into folders
   (`FOLDERS` in `ui.ts`, which also says what each folder sells). A new upgrade needs a folder to be sold in.
   Clicking something in the port (`Terminal.pick` finds it, `UI.pick` says where it leads) opens its folder at that
   place. A berth has folders of its own: its cranes or gangs, how it is run, and what it can be turned into. In a tab's own
@@ -201,7 +195,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   carries the count of what is still to come. A new kind of row has to be found by the `row` getter to get this.
 - The advice has no line of its own on screen. `UI.advice` finds the folder that holds the answer, which gets a red
   dot, shows the words, and is where its tab opens. When the answer is in no link of the chain, `Diagnosis.act`
-  says whether it lies in hiring, in the lines, or in waiting. Keep every text of `Terminal.diagnosis` under some
+  says whether it lies in the lines or in waiting. Keep every text of `Terminal.diagnosis` under some
   90 letters, or the panel cuts it off.
 - Places are real: a quay crane belongs to the berth it was bought for (`Port.cranes`), and yard blocks are
   opened one by one (`Port.blocks`). `Port.levels` keeps the totals; `Port.settle()` reconciles the two.

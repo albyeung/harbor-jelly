@@ -31,7 +31,7 @@ export interface CityState {
 // Every level opens styles, and does a little more of the kind's one job. Everything starts at the first level, which
 // does nothing yet. Early levels cost pocket money, and the last about a day's takings.
 export const LEVELS: Record<LevelKind, { name: string; one: string; job: string; max: number; first: number; step: number }> = {
-  homes: { name: 'Homes', one: 'home', job: 'Better workers come asking for jobs', max: 8, first: 1200, step: 4.3 },
+  homes: { name: 'Homes', one: 'home', job: 'The port earns more while you are away', max: 8, first: 1200, step: 4.3 },
   cafes: { name: 'Cafés', one: 'café', job: 'Everyone in the port works a little faster', max: 5, first: 1500, step: 9 },
   gardens: { name: 'Gardens', one: 'garden', job: 'A late ship costs you less trust', max: 5, first: 800, step: 9.2 },
   boats: { name: 'Boats', one: 'boat', job: 'Rush jobs turn up more often', max: 5, first: 1500, step: 8.7 },
@@ -40,10 +40,10 @@ export const LEVELS: Record<LevelKind, { name: string; one: string; job: string;
 }
 export const LEVEL_KINDS = Object.keys(LEVELS) as LevelKind[]
 
-// What each level past the first does: the chance that someone asking for work is a star better at everything, the pace
-// of every hand, the share of lost trust that is spared, how much oftener rush jobs come, the pace of the night
+// What each level past the first does: the share of its pace the port keeps up while the player is away, the pace of
+// everyone at work, the share of lost trust that is spared, how much oftener rush jobs come, the pace of the night
 // shift, and how much oftener ships ask to call.
-export const JOB = { homes: 0.1, cafes: 0.02, gardens: 0.12, boats: 0.12, lamps: 0.04, promenade: 0.15 }
+export const JOB = { homes: 0.03, cafes: 0.02, gardens: 0.12, boats: 0.12, lamps: 0.04, promenade: 0.15 }
 
 // What each level past the first adds to what ships pay. A whole town comes to about what the other ports' towns do.
 export const CITY_PAYS = 0.02

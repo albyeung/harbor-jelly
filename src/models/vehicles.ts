@@ -2,7 +2,6 @@ import { trim } from '../trim'
 import * as THREE from 'three/webgpu'
 import { gleam } from '../gleam'
 import { ball, bar, bulb, chip, cyl, fuse, hull, pane, prism, rbox, torus } from '../kit'
-import { figure } from './people'
 import { C } from '../style'
 
 // Every road vehicle faces +x and carries its box on a bed centred at x = -0.02, with its top at y = 0.04.
@@ -176,17 +175,6 @@ export function barrier(): THREE.Group {
     barrierModel.add(lift)
   }
   return barrierModel.clone(true)
-}
-
-let dockerModel: THREE.Group | null = null
-
-// A docker in a hard hat.
-export function docker(): THREE.Group {
-  if (!dockerModel) {
-    const g = new THREE.Group().add(figure({ clothes: 'worker', skin: C.skinTan, top: C.navy, low: C.slate, hair: C.timberDark }, 0.055, 0.3))
-    dockerModel = fuse(g)
-  }
-  return dockerModel.clone(true)
 }
 
 let tugModel: THREE.Group | null = null

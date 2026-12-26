@@ -113,7 +113,6 @@ export class Quiet {
       this.view = outlook(game, port, this.stock)
       this.reckoned = game.time
     }
-    port.train(dt)
     port.trade.clock += dt
     this.payClock += dt
     if (this.payClock >= PAYDAY) {
@@ -126,7 +125,6 @@ export class Quiet {
     this.stock = view.piling > 0 ? Math.min(view.space, this.stock + view.piling * dt) : view.imports
     port.yardImports = Math.round(this.stock)
     game.earn(view.pays * dt, port)
-    for (const worker of port.workers) if (worker.post) port.credit(worker, view.busy * dt)
     carry.boxes += view.boxes * dt
     const boxes = Math.floor(carry.boxes)
     carry.boxes -= boxes
@@ -302,7 +300,7 @@ export class Quiet {
       const def = WORKS[works]
       const job = def.every ? def.jobs[Math.floor(roll() * def.jobs.length)] : def.jobs[port.products[berth] ?? 0] ?? def.jobs[0]
       const done = 0.05 + 0.85 * roll()
-      const call = workCall(works, job, Math.max(1, port.crew('fitter', berth).length), !def.every, def.names[Math.floor(roll() * def.names.length)], game.time)
+      const call = workCall(works, job, port.gangs[berth], !def.every, def.names[Math.floor(roll() * def.names.length)], game.time)
       scene.ships.push({ berth, done, call: { ...call, arrivedAt: game.time - done * this.stay(call) } })
     }
     return scene

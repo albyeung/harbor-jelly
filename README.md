@@ -37,7 +37,6 @@ Find the slow link and improve it. A red dot marks the tab that can help, and th
 | **Build** | Berths, cranes, tractors, yard blocks, gate lanes and docks |
 | **Goods** | Better-paid goods, and a market for risky ones |
 | **Town** | The town beside the port; ships pay more as it grows |
-| **Crew** | Hiring, promoting, paying and moving your workers |
 | **Ships** | Which shipping lines call, and how often |
 | **Port** | Opening new harbours, what is causing delays, and your record |
 

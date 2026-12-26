@@ -75,17 +75,10 @@ test('each part of the town does its job', () => {
   bare.score(false)
   expect(port.reliability).toBeGreaterThan(bare.reliability)
   expect(port.reliability).toBeLessThan(70)
-  const stars = (one: Port) => {
-    one.applicants = []
-    for (let k = 0; k < 400; k++) {
-      one.train(1e6)
-      if (one.applicants.length > 2) one.applicants.shift()
-      sums.push(Object.values(one.applicants.at(-1)!.skill).reduce((sum, n) => sum + n, 0))
-    }
-    return sums.splice(0).reduce((sum, n) => sum + n, 0)
-  }
-  const sums: number[] = []
-  expect(stars(port)).toBeGreaterThan(stars(bare) * 1.1)
+  // Homes keep the port going while the player is away, though never at its full pace.
+  expect(bare.unwatched).toBe(0.5)
+  expect(port.unwatched).toBeGreaterThan(0.6)
+  expect(port.unwatched).toBeLessThan(0.8)
 })
 
 test('each sight does what its card says', () => {

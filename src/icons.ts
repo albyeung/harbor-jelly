@@ -167,7 +167,7 @@ export const CHECK = svg(
 export const CLOSE = svg(
   `<path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`, 12)
 
-// The two things besides cash that building can take: a council permit and a trained crew.
+// The one thing besides cash that building can take: a council permit.
 export const SEAL = svg(
   `<path d="M5 10.4L3.4 15.4l2.9-1.3 1.5 2.3 1.3-5z" ${fill('maroon')}/><path d="M11 10.4l1.6 5-2.9-1.3-1.5 2.3-1.3-5z" ${fill('maroon')}/>`
   + `<circle cx="8" cy="6.6" r="5.6" ${fill('signalRed')}/><circle cx="8" cy="6.6" r="3" fill="none" stroke="var(--c-tile)" stroke-width="1.3"/>`, 16)
@@ -175,16 +175,10 @@ export const SEAL = svg(
 export const FLAG = svg(
   rect(2.6, 1.2, 1.7, 14, 0.8, 'timberDark') + `<path d="M4.3 2.2h9.5q1 0 .5.9L12.6 6l1.7 2.9q.5.9-.5.9H4.3z" ${fill('signalBlue')}/>`
   + `<circle cx="8" cy="6" r="1.8" ${fill('white')}/>`, 16)
-export const HAT = svg(
-  `<path d="M2.8 10.4a5.2 5.2 0 0110.4 0z" ${fill('signalYellow')}/>` + rect(6.9, 4.2, 2.2, 6.2, 1.1, 'amber')
-  + rect(1.2, 10, 13.6, 2.6, 1.3, 'amber'), 16)
 // A run of ships on time: the gold pennant a berth flies in the world.
 export const PENNANT = svg(
   rect(3, 1.6, 1.8, 13, 0.9, 'ink')
   + `<path d="M5.6 2.6l8.6 3.3-8.6 3.3z" ${fill('signalYellow')} stroke="var(--c-coinEdge)" stroke-width="1" stroke-linejoin="round"/>`, 16)
-
-// The trades, as the machine each one works.
-export const TRADE_ICONS = { crane: svg(crane), tractor: svg(tractor), yard: svg(gantry), gate: ICONS.gate, fitter: ICONS.gang }
 
 // What a stretch of quay can be given over to besides containers.
 const sea = line('M2 27.4q3.5-2.4 7 0t7 0 7 0 7 0', 'teal', 2.2)
@@ -228,13 +222,6 @@ export const CARGO_ICONS = {
     + line('M8 2.2v1.4M8 10.4v1M3.3 7h1.3M11.4 7h1.3M4.7 3.7l.9.9M10.4 9.4l.9.9M11.3 3.7l-.9.9M5.6 9.4l-.9.9', 'amber', 1.6), 16),
 }
 
-// A hard hat in the colour of a grade: yellow for a hand, orange for a skilled hand, blue for a leading
-// hand and white for a foreman.
-const HATS: [Tone, Tone][] = [['signalYellow', 'amber'], ['orange', 'coinEdge'], ['signalBlue', 'navy'], ['white', 'inkSoft']]
-export const hat = (grade: number) => svg(
-  `<path d="M2.8 10.4a5.2 5.2 0 0110.4 0z" ${fill(HATS[grade][0])} stroke="var(--c-${HATS[grade][1]})" stroke-width=".7"/>`
-  + rect(6.9, 4.2, 2.2, 6.2, 1.1, HATS[grade][1]) + rect(1.2, 10, 13.6, 2.6, 1.3, HATS[grade][1]), 16)
-
 export const HAMMER = svg(
   line('M7 28L19 13', 'timber', 4)
   + `<path d="M12 6.5l13 10.6 3-3.6q1-1.3-.3-2.4L18.5 3.7q-1.4-1-2.6.2z" ${fill('slate')} stroke="var(--c-slate)" stroke-width="1.5" stroke-linejoin="round"/>`)
@@ -243,8 +230,6 @@ export const NEXT = svg(
 export const SLIDERS = svg(
   line('M4 9h24M4 16h24M4 23h24', 'slate', 2.6) + `<circle cx="20" cy="9" r="4" ${fill('signalRed')}/><circle cx="10" cy="16" r="4" ${fill('signalYellow')}/>`
   + `<circle cx="22" cy="23" r="4" ${fill('signalBlue')}/>`)
-export const UP = svg(
-  `<path d="M6 9.6V2.8M2.9 5.6L6 2.4l3.1 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`, 12)
 export const SWAP = svg(
   `<path d="M2 4.2h7.6M7.4 2l2.4 2.2-2.4 2.2M10 8h-7.6M4.6 5.8L2.2 8l2.4 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`, 12)
 export const PLUS = svg(

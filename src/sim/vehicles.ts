@@ -343,8 +343,6 @@ export type CarrierState = 'idle' | 'toApron' | 'atApron' | 'toStack' | 'handlin
 export class Carrier extends Vehicle {
   state: CarrierState = 'idle'
   job: CarrierJob | null = null
-  // Someone is at the wheel. Without a driver it finishes its run and is given no more.
-  manned = true
   private tier = 0
 
   constructor(tier = 0) {

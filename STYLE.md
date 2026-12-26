@@ -160,10 +160,8 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
   ever written in gold.
 - **Choices** (`.pick`) are flat pills: tile when off, ink with white lettering when on. A line's pill carries a
   dot in its hull colour.
-- **Permits and crews** each have one token, used wherever they appear: a red council seal and a yellow hard
-  hat. Permits follow the cash on a price button, and one the player lacks turns red. A hat stands on a card's
-  picture only when there is nobody to work the thing. In the world a waiting crew is a docker in a hard hat
-  outside the terminal office.
+- **Permits** have one token, used wherever they appear: a red council seal. They follow the cash on a price button, and one the
+  player lacks turns red.
 - **Chain colours.** Berth `signalBlue`, Cranes `signalRed`, Yard `amber`, Gate `green`: on the level
   marks of a card. The town is no link of the chain and is `berry`. The goods yard is `violet`, other yards `navy`.
 - **Dots** lead the player and are the only marks on tabs and folders: red on the folder that would mend the
@@ -172,7 +170,7 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
 - **Blueprint blue** (`blueprint` outline, `blueprintFill` body) means "not built yet": the outline of the card
   under the pointer and the same thing drawn in the world. Use it for nothing else.
 - **Icons** are small pictures built from the same blocks and colour tokens as the world. No line icons.
-- **Six tabs and one panel.** The tabs stand down the left edge and are all there is while the port runs itself. A
+- **Five tabs and one panel.** The tabs stand down the left edge and are all there is while the port runs itself. A
   tab opens the panel beside them, 300 px wide, with its things sorted into folders along the top. A folder holds a
   few cards, three to a view. Nothing lies along the bottom of the strip.
 - **The picture is the card.** A card shows what it is as a picture 48 px across, its name in one line, its level as
@@ -187,9 +185,6 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
   the cards. There are no info buttons.
 - **Quiet corners.** Only the cash is always on show. Any other chip comes out with the tab it belongs to
   (`data-with`), or when it means trouble, and permits also when a stamp lands.
-- **People are hard hats.** A worker is a hat in the colour of their grade (yellow hand, orange skilled hand,
-  blue leading hand, white foreman) over three pips for their skill at the post they hold. A dashed tile is
-  someone asking for work or a post with nobody on it; a gold arrow means ready for promotion.
 - **A ship is her side plate**, as long as her class, with what she carries as a small picture beside it.
 - **A rush job is `orange`**: the rim of its card and of its chip, and the stopwatch. The chip is in the
   status row only while there is one, first as the offer and then as the time left. The ship herself flies three

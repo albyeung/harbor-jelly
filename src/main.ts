@@ -384,7 +384,7 @@ const before = fresh ? [] : (localStorage.getItem(LATELY) ?? '').split(',')
 const recent = (port: Port) => (before.includes(port.def.id) ? before.indexOf(port.def.id) : before.length)
 
 for (const [k, port] of game.owned.entries()) {
-  if (k === 0) await loading.next('Calling in the crews', 0.08)
+  if (k === 0) await loading.next('Starting up the machines', 0.08)
   hush(port)
 }
 {

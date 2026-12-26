@@ -112,23 +112,23 @@ svg { display: block; width: 100%; height: 100%; }
 #cash.bump { animation: hop 0.28s; }
 #cash.bump::after { animation: flare 0.28s; }
 #cash.jackpot { animation: jackpot 0.55s; }
-#permits.spent, #crews.spent, #run.spent, #company.spent { animation: spent 0.4s; }
+#permits.spent, #run.spent, #company.spent { animation: spent 0.4s; }
 /* The run of ships on time, and what it adds to the next bonus. */
 #run { gap: 5px; padding: 0 10px 0 7px; }
 #run small { font: 800 10.5px/1 var(--font); color: var(--c-green); }
 #run small:empty { display: none; }
-/* Permits and crews: the things besides cash that building can take. */
+/* Permits: the one thing besides cash that building can take. */
 .token { flex: none; width: 15px; height: 15px; }
-#permits, #crews, #company { gap: 6px; padding: 0 10px 0 8px; }
+#permits, #company { gap: 6px; padding: 0 10px 0 8px; }
 .stamps { display: flex; gap: 1.5px; }
 .stamps i { width: 4px; height: 10px; border-radius: 2px; background: var(--well); }
 .stamps i.on { background: var(--c-signalRed); }
 #cash.spent { animation: spent 0.4s; }
 
-/* The rail: six tabs down the left edge, all that is there while the port runs itself. The grip above them moves the strip. */
+/* The rail: five tabs down the left edge, all that is there while the port runs itself. The grip above them moves the strip. */
 #rail {
   position: fixed; left: 8px; top: 8px; bottom: 8px; z-index: 6; width: 52px; box-sizing: border-box; padding: 0 3px 3px;
-  display: grid; grid-template-rows: 9px repeat(6, minmax(0, 1fr)); gap: 1px; border-radius: 14px;
+  display: grid; grid-template-rows: 9px repeat(5, minmax(0, 1fr)); gap: 1px; border-radius: 14px;
 }
 .grip { -webkit-app-region: drag; justify-self: center; align-self: stretch; width: 34px; }
 .grip::before { content: ''; display: block; width: 16px; height: 3px; margin: 4px auto 0; border-radius: 2px; background: var(--well); }
@@ -234,7 +234,6 @@ svg { display: block; width: 100%; height: 100%; }
 .pips b { font-weight: 800; }
 .pips b.up { color: var(--c-green); }
 .pips b.down { color: var(--c-signalRed); }
-.needs { position: absolute; right: 7px; top: 6px; width: 18px; }
 .card:is([data-state='max'], [data-state='locked']) .icon { opacity: 0.5; filter: saturate(0.3); }
 .card[data-state='max'] .btn { background: none; box-shadow: none; color: var(--c-green); }
 .btn.slim { padding: 0 6px; }
@@ -347,65 +346,6 @@ svg { display: block; width: 100%; height: 100%; }
 #rush { gap: 6px; padding: 0 11px 0 8px; border: 0; box-shadow: 0 0 0 2px var(--c-orange), 0 4px 10px var(--shade); }
 #rush small { font: 800 10.5px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--c-inkSoft); }
 #rush.bump { animation: bump 0.28s; }
-
-/* Crew. Everyone at the open folder's posts, and under them whoever is picked out: grade by the colour of the hat,
-   time served towards the next, a skill in each trade, pay, and what can be done. */
-:is(#side, #city):has(section[data-tab=crew].on) .says { display: none; }
-.who {
-  flex: none; box-sizing: border-box; height: 98px; display: grid; align-content: space-between; padding: 7px 9px 9px; border-radius: 12px;
-  background: var(--c-tile); box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.who .row { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.face { flex: none; width: 30px; height: 30px; }
-.called { flex: 1; min-width: 0; display: grid; }
-.called b { font: 800 12px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.called small { font: 700 9.5px/1.2 var(--font); color: var(--c-inkSoft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wage { font: 900 13px/1 var(--font); font-variant-numeric: tabular-nums; }
-.who .skills { justify-content: space-between; }
-.skill { display: grid; grid-template-columns: 20px repeat(3, 6px); align-items: center; gap: 2px; padding: 1px 3px; border-radius: 6px; }
-.skill svg { width: 20px; height: 20px; }
-.skill i, .stars i { height: 4px; border-radius: 2px; background: var(--well); }
-.skill i.on, .stars i.on { background: var(--c-amber); }
-.skill.mine { background: var(--well); }
-.exp { width: 92px; height: 4px; margin-top: 3px; border-radius: 4px; background: var(--well); overflow: hidden; }
-.exp i { display: block; height: 100%; border-radius: 4px; background: var(--c-signalBlue); transition: width 0.5s; }
-.pays { display: flex; gap: 3px; margin-right: auto; }
-.paid {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0; height: 20px; padding: 0 5px; border: 0;
-  border-radius: 8px; background: var(--c-enamel); box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.paid .coin { width: 8px; height: 8px; box-shadow: 0 0 0 1px var(--c-coinEdge); }
-.paid:hover { background: var(--well); }
-.paid[aria-pressed='true'] { background: var(--c-ink); box-shadow: none; }
-.who .btn { height: 20px; padding: 0 7px; font-size: 10.5px; gap: 3px; }
-.who .btn[aria-pressed='true'] { --face: var(--c-ink); color: var(--c-white); }
-.who[data-kind='none'] :is(.skills, .row:last-child) { visibility: hidden; }
-.who[data-kind='asking'] :is(.pays, [data-do=promote], [data-do=swap]) { display: none; }
-.who[data-kind='hand'] [data-do=hire] { display: none; }
-.who[data-kind='asking'] [data-do=hire] { margin-left: auto; }
-.roster { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; margin: 0 -11px; padding: 0 11px; overflow: auto hidden; scrollbar-width: none; }
-.gang { flex: none; display: grid; gap: 4px; }
-.gang small { font: 800 10px/1 var(--font); color: var(--c-inkSoft); }
-.gang p { margin: 0; font: 700 12px/1.4 var(--font); color: var(--c-inkSoft); }
-.tiles { display: flex; gap: 4px; }
-.hand {
-  position: relative; width: 38px; height: 46px; padding: 0; border: 0; border-radius: 9px; display: grid;
-  justify-items: center; align-content: center; gap: 2px; background: var(--c-tile); box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.hand svg { width: 26px; height: 26px; }
-.hand:hover { background: var(--well); }
-.stars { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; }
-.hand.on { box-shadow: inset 0 0 0 2.5px var(--c-ink); }
-.hand.asking, .hand.empty { background: none; box-shadow: none; outline: 1.5px dashed var(--c-inkSoft); outline-offset: -2px; }
-.hand.empty svg { width: 24px; height: 24px; opacity: 0.3; filter: saturate(0); }
-.hand.nope { animation: nope 0.3s; }
-.ready {
-  display: none; position: absolute; right: -3px; top: -3px; box-sizing: border-box; width: 14px; height: 14px; padding: 2.5px;
-  border-radius: 50%; background: var(--c-signalYellow); box-shadow: 0 0 0 1.2px var(--c-coinEdge);
-}
-.ready svg { width: 100%; height: 100%; }
-.hand.promotable .ready { display: block; }
-.swapping .hand:not(.on) { box-shadow: inset 0 0 0 2px var(--c-signalYellow); outline: none; }
 
 /* Port: where time is lost, and the record so far. */
 .delays.on { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 0 16px; }

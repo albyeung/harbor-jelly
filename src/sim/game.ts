@@ -7,7 +7,6 @@ import { DAY, hourAt } from './clock'
 import { PLAIN } from '../kit'
 import { DROPS, WARES, WARES_AT_ONCE, WARE_SHARE, market, newTrade, wareIn, wareOf, type Dealings, type Ware, type WareId, type Way } from './wares'
 import { C } from '../style'
-import { GRADES, PAY, WAGE, applicant, hand, promotable, samePost, wage, type Post, type Trade, type Worker } from './crew'
 import { BERTH_X, CLASSES, SIZES, deepest, type ClassId } from './layout'
 import type { Call } from './ship'
 import { UNLOCK_ORDER, YARD } from './yard'
@@ -22,10 +21,8 @@ export const SPEEDS = [1, 10, 50, 100, 500]
 // The council stamps the port's record for every ship that leaves on time. This many stamps make a permit.
 export const STAMPS_PER_PERMIT = 10
 const STAMPS_LOST = 2
-// Someone new comes looking for work every few minutes, until this many are waiting in the hall.
-export const CREW_POOL = 3
-export const TRAIN_TIME = 240
-export { WAGE }
+// Dollars a minute for whoever works a machine, before any pay deals. Every machine comes with its worker.
+export const WAGE = 5
 
 // The company's cut of everything a port takes in. It goes into a purse of its own, which founds new ports.
 export const COMPANY_SHARE = 0.05
@@ -41,12 +38,10 @@ const FOUNDING_STEP = 30_000_000
 // its own (Shanghai and its typhoons) can sit at one berth, too late with its ships to earn the permits for another.
 export const FOUNDING_PERMITS = 2
 
-// What a purchase takes: the port's own cash, council permits for anything that changes the port's footprint,
-// and someone to work it for anything that needs a hand: an applicant, or a hand with no machine.
+// What a purchase takes: the port's own cash, and council permits for anything that changes the port's footprint.
 export interface Price {
   cash: number
   permits: number
-  crews: number
 }
 
 export type UpgradeId =
@@ -74,7 +69,6 @@ export interface Upgrade {
   max: number
   cost: (level: number) => number
   permits?: (level: number) => number
-  crew?: boolean
 }
 
 // The share of its full price that each of an upgrade's first levels goes for, so that a new port has something
@@ -87,7 +81,7 @@ const FULL_PRICE: UpgradeId[] = [
 ]
 
 // How much faster than the first machines each level makes them go, as a share.
-export const STEP = { crane: 0.15, tractor: 0.15, yard: 0.2, tug: 0.25, truck: 0.15, tools: 0.15 }
+export const STEP = { crane: 0.2, tractor: 0.2, yard: 0.25, tug: 0.25, truck: 0.2, tools: 0.2 }
 // Most ladders come in two parts. The first levels build a young port; the later ones are for a full quay with good
 // boxes crossing it, and start again at the price given, so that each is worth some hours of what such a port takes.
 const ladder = (first: number, step: number, turn: number, later: number, on: number) =>
@@ -99,7 +93,7 @@ export const GATE_INTERVAL = 12
 // Seconds between paydays.
 export const PAYDAY = 60
 export const GANGS_PER_YARD = 4
-// A crane keeps about this many tractors busy; more would only stand idle on the payroll.
+// A crane keeps about this many tractors busy; more would only stand idle, and their drivers are paid all the same.
 const TRACTORS_PER_CRANE = 3
 const START_BLOCKS = 2
 // What it costs to run a quay crane along the rails to the next berth.
@@ -109,10 +103,6 @@ export const CRANE_MOVE = 500
 export interface Offer {
   id: UpgradeId
   at?: number
-}
-// The trade of whoever works each kind of machine. A berth is built with a crane.
-const TRADE_OF: Partial<Record<UpgradeId, Trade>> = {
-  berth: 'crane', crane: 'crane', carrier: 'tractor', yardBlock: 'yard', gate: 'gate', gang: 'fitter',
 }
 
 // What a stretch of quay is given over to. A yard does one thing at a time: it is a container berth, or one
@@ -232,7 +222,7 @@ const faster = (what: string, step: number) => (n: number) => `${what} ${100 + s
 export const UPGRADES: Upgrade[] = [
   {
     id: 'berth', stage: 'Berth', name: 'Container berth', max: BERTH_X.length - 1, cost: (n) => 6000 * 3.2 ** n,
-    permits: (n) => 2 + 2 * n, crew: true,
+    permits: (n) => 2 + 2 * n,
     effect: () => 'One more ship at once',
     desc: 'Works one more ship at once. Comes with its first crane.',
     delta: (n) => `Berths ${n + 1} → ${n + 2}`,
@@ -252,27 +242,25 @@ export const UPGRADES: Upgrade[] = [
   },
   {
     id: 'gang', stage: 'Berth', name: 'Yard gang', max: (GANGS_PER_YARD - 1) * (BERTH_X.length - 1), cost: (n) => 700 * 1.5 ** n,
-    crew: true,
     effect: () => 'One more gang',
     desc: 'A dock works as fast as its gangs. Up to four each.',
     delta: () => 'One more gang at the yard',
   },
   {
     id: 'tools', stage: 'Berth', name: 'Power tools', max: 10, cost: (n) => 3000 * 2.8 ** n,
-    effect: () => 'Gangs 15% faster',
+    effect: () => 'Gangs 20% faster',
     desc: 'Every yard gang works faster.',
     delta: faster('Gang speed', STEP.tools * 100),
   },
   {
     id: 'crane', stage: 'Cranes', name: 'Quay crane', max: CRANES_PER_BERTH * BERTH_X.length - 1, cost: (n) => 800 * 1.5 ** n,
-    crew: true,
     effect: () => 'One more crane',
     desc: 'Works a berth\'s ships faster. Up to three each.',
     delta: (n) => `Quay cranes ${n + 1} → ${n + 2}`,
   },
   {
     id: 'craneSpeed', stage: 'Cranes', name: 'Crane drives', max: 15, cost: ladder(400, 1.8, 5, 150_000, 2.4),
-    effect: () => 'Cranes 15% faster',
+    effect: () => 'Cranes 20% faster',
     desc: 'Every quay crane lifts faster.',
     delta: faster('Crane speed', STEP.crane * 100),
   },
@@ -285,14 +273,13 @@ export const UPGRADES: Upgrade[] = [
   },
   {
     id: 'carrier', stage: 'Yard', name: 'Yard tractor', max: 23, cost: (n) => 300 * 1.25 ** n,
-    crew: true,
     effect: () => 'One more tractor',
     desc: 'Carries boxes between the cranes and the stacks.',
     delta: (n) => `Tractors ${n + 1} → ${n + 2}`,
   },
   {
     id: 'carrierSpeed', stage: 'Yard', name: 'Tractor engines', max: 15, cost: ladder(350, 1.8, 5, 150_000, 2.4),
-    effect: () => 'Drive 15% faster',
+    effect: () => 'Drive 20% faster',
     desc: 'Every tractor drives faster.',
     delta: faster('Tractor speed', STEP.tractor * 100),
   },
@@ -312,7 +299,7 @@ export const UPGRADES: Upgrade[] = [
   {
     id: 'yardBlock', stage: 'Yard', name: 'Yard block', max: 10, cost: (n) => 500 * 1.45 ** n,
     // The first six blocks are land the port already has leave to use.
-    permits: (n) => (n >= 4 ? 1 : 0), crew: true,
+    permits: (n) => (n >= 4 ? 1 : 0),
     effect: () => 'More stack space',
     desc: 'More ground for stacks, with its own yard crane.',
     delta: (n) => `Yard blocks ${n + 2} → ${n + 3}`,
@@ -325,7 +312,7 @@ export const UPGRADES: Upgrade[] = [
   },
   {
     id: 'yardCrane', stage: 'Yard', name: 'Yard crane drives', max: 14, cost: ladder(450, 1.8, 4, 150_000, 2.4),
-    effect: () => 'Lifts 20% faster',
+    effect: () => 'Lifts 25% faster',
     desc: 'Every yard crane lifts faster.',
     delta: faster('Yard crane speed', STEP.yard * 100),
   },
@@ -338,14 +325,13 @@ export const UPGRADES: Upgrade[] = [
   },
   {
     id: 'gate', stage: 'Gate', name: 'Gate lane', max: 5, cost: (n) => 450 * 1.9 ** n,
-    crew: true,
     effect: () => 'More trucks',
     desc: 'More trucks take imports away and bring exports in.',
     delta: (n) => `Gate lanes ${n + 1} → ${n + 2}`,
   },
   {
     id: 'truckSpeed', stage: 'Gate', name: 'Faster trucks', max: 12, cost: ladder(2000, 2.2, 3, 60_000, 2.7),
-    effect: () => 'Trucks 15% faster',
+    effect: () => 'Trucks 20% faster',
     desc: 'Trucks drive faster and are through the gate sooner.',
     delta: faster('Truck speed', STEP.truck * 100),
   },
@@ -807,13 +793,7 @@ interface PortSave {
   stats: Port['stats']
   yardImports: number
   yardExports: number
-  // Saves from before the port had people by name kept only a count of crews waiting.
-  crews?: number
-  workers: Worker[]
-  applicants: Worker[]
-  serial: number
   sailings: Record<string, number>
-  training: number
   cranes: number[]
   blocks: number[]
   urgent: Call | null
@@ -863,16 +843,8 @@ export class Port {
   // Quay cranes standing at each berth, and the yard blocks opened, in the order they were.
   cranes: number[] = BERTH_X.map((_, berth) => (berth === 0 ? 1 : 0))
   blocks: number[] = UNLOCK_ORDER.slice(0, START_BLOCKS)
-  // Everyone on the payroll, in the order they work their trade's machines; those without a post are in the hall.
-  workers: Worker[] = []
-  // People asking for work, and how near the next one is to turning up, from 0 to 1.
-  applicants: Worker[] = []
-  training = 0
-  // Whether the port has been given a hand for every machine it started with.
-  mustered = false
   // How often each line's ships call: an index into SAILINGS. A line not listed keeps its timetable.
   sailings: Record<string, number> = {}
-  private serial: number
   // Ships in a row that have left on time.
   streak = 0
   // The berth each line's ships are kept for. A line not listed takes whichever berth is free.
@@ -898,9 +870,6 @@ export class Port {
     this.contracts = [def.contracts[0].id]
     this.levels.dredge = def.rules?.depth ?? 0
     this.city = def.city ? newCity() : null
-    // Each port draws its people from numbers of its own.
-    this.serial = PORTS.indexOf(def) * 100000 + 1
-    this.applicants.push(applicant(this.serial++))
   }
 
   // How big a trade the harbour has, against the smallest: what its lines pay and what building costs both
@@ -946,7 +915,7 @@ export class Port {
     return this.city ? this.city.levels[kind] - 1 : 0
   }
 
-  // How fast every hand works for the town they live in: the cafés, and by night the lamps.
+  // How fast everyone works for the town they live in: the cafés, and by night the lamps.
   vigour(time: number): number {
     const hour = hourAt(time)
     return (1 + JOB.cafes * this.past('cafes')) * (hour >= 19 || hour < 6 ? 1 + JOB.lamps * this.past('lamps') : 1)
@@ -959,6 +928,11 @@ export class Port {
 
   get callers(): number {
     return 1 + JOB.promenade * this.past('promenade')
+  }
+
+  // The share of its usual pace the port keeps up while the player is away: the more people live beside it, the more.
+  get unwatched(): number {
+    return AWAY_SHARE + JOB.homes * this.past('homes')
   }
 
   // The share of the usual price that building anything here costs.
@@ -1073,124 +1047,10 @@ export class Port {
     this.earnedMark = null
   }
 
-  // People who could take a new machine: applicants, and hands with nothing to work.
-  get crews(): number {
-    return this.applicants.length + this.workers.filter((worker) => !worker.post).length
-  }
-
-  // Every post there is: one for each machine.
-  posts(): Post[] {
-    const posts: Post[] = []
-    this.cranes.forEach((count, berth) => {
-      for (let k = 0; k < count; k++) posts.push({ trade: 'crane', at: berth })
-    })
-    this.gangs.forEach((count, berth) => {
-      for (let k = 0; k < count; k++) posts.push({ trade: 'fitter', at: berth })
-    })
-    for (let k = 0; k <= this.levels.carrier; k++) posts.push({ trade: 'tractor', at: 0 })
-    for (const block of this.blocks) posts.push({ trade: 'yard', at: block })
-    for (let k = 0; k <= this.levels.gate; k++) posts.push({ trade: 'gate', at: 0 })
-    return posts
-  }
-
-  // Whoever holds a kind of post, in the order of the machines they work.
-  crew(trade: Trade, at = 0): Worker[] {
-    return this.workers.filter((worker) => worker.post?.trade === trade && worker.post.at === at)
-  }
-
-  // Posts with nobody on them.
-  vacancies(): Post[] {
-    const open = this.posts()
-    for (const worker of this.workers) {
-      const i = open.findIndex((post) => samePost(post, worker.post))
-      if (i >= 0) open.splice(i, 1)
-    }
-    return open
-  }
-
-  // Brings the roster in line with the machines. A hand whose machine has gone waits in the hall, and anyone
-  // waiting there takes the empty post they are best at. A port starts with an ordinary hand on every machine.
-  private restaff(): void {
-    const open = this.posts()
-    for (const worker of this.workers) {
-      const i = open.findIndex((post) => samePost(post, worker.post))
-      if (i >= 0) open.splice(i, 1)
-      else worker.post = null
-    }
-    if (!this.mustered) {
-      if (!this.owned) return
-      this.mustered = true
-      for (const post of open) this.workers.push({ ...hand(this.serial++), post })
-      return
-    }
-    for (const post of open) {
-      const idle = this.workers.filter((worker) => !worker.post)
-      if (!idle.length) return
-      idle.sort((a, b) => b.skill[post.trade] - a.skill[post.trade])[0].post = post
-    }
-  }
-
-  // Finds someone for a new machine: a hand already waiting, or else the applicant best at the trade.
-  man(trade: Trade): void {
-    if (this.workers.some((worker) => !worker.post) || !this.applicants.length) return
-    const best = [...this.applicants].sort((a, b) => b.skill[trade] - a.skill[trade])[0]
-    this.hire(best.id)
-  }
-
-  // An ordinary hand for every empty post, from nowhere: for god mode.
-  conjure(): void {
-    for (const post of this.vacancies()) this.workers.push({ ...hand(this.serial++), post })
-  }
-
-  find(id: number): Worker | undefined {
-    return this.workers.find((worker) => worker.id === id) ?? this.applicants.find((worker) => worker.id === id)
-  }
-
-  hire(id: number): void {
-    const i = this.applicants.findIndex((worker) => worker.id === id)
-    if (i < 0) return
-    this.workers.push(...this.applicants.splice(i, 1))
-    this.restaff()
-  }
-
-  // Sends an applicant away, or lets a hand go. Their machine stands idle until someone takes it.
-  dismiss(id: number): void {
-    this.applicants = this.applicants.filter((worker) => worker.id !== id)
-    this.workers = this.workers.filter((worker) => worker.id !== id)
-    this.restaff()
-  }
-
-  promote(id: number): void {
-    const worker = this.workers.find((w) => w.id === id)
-    if (!worker || !promotable(worker)) return
-    worker.exp = 0
-    worker.grade++
-  }
-
-  setPay(id: number, pay: number): void {
-    const worker = this.workers.find((w) => w.id === id)
-    if (worker && PAY[pay]) worker.pay = pay
-  }
-
-  // Two hands change places. Either may be waiting in the hall.
-  swap(a: number, b: number): void {
-    const [one, other] = [this.workers.find((w) => w.id === a), this.workers.find((w) => w.id === b)]
-    if (!one || !other) return
-    ;[one.post, other.post] = [other.post, one.post]
-    this.restaff()
-  }
-
-  // Sends a hand to a post that is standing empty.
-  move(id: number, post: Post): void {
-    const worker = this.workers.find((w) => w.id === id)
-    if (!worker || !this.vacancies().some((open) => samePost(open, post))) return
-    worker.post = { ...post }
-    this.restaff()
-  }
-
-  // Time worked, towards a promotion.
-  credit(worker: Worker, seconds: number): void {
-    if (GRADES[worker.grade].exp < Infinity) worker.exp += seconds * PAY[worker.pay].learns
+  // Everything that takes someone to work it: quay cranes, yard gangs, tractors, yard cranes and gate lanes.
+  get machines(): number {
+    const { levels, cranes, gangs, blocks } = this
+    return cranes.concat(gangs).reduce((sum, n) => sum + n, 0) + (1 + levels.carrier) + blocks.length + (1 + levels.gate)
   }
 
   // Seconds between a line's ships, with the sailings the player has asked for.
@@ -1263,7 +1123,6 @@ export class Port {
       if (!blocks.includes(block)) blocks.push(block)
     }
     blocks.length = Math.min(blocks.length, wanted)
-    this.restaff()
   }
 
   // The place an offer applies to: a berth for a berth or a crane, a block for a yard block.
@@ -1430,21 +1289,6 @@ export class Port {
     this.settle()
   }
 
-  // Everyone on the payroll, working or waiting.
-  get staff(): number {
-    return this.workers.length
-  }
-
-  // Word gets round until the hall is full. Returns true when someone new has just turned up.
-  train(dt: number): boolean {
-    if (this.applicants.length >= CREW_POOL) return false
-    this.training += dt / TRAIN_TIME
-    if (this.training < 1) return false
-    this.training = 0
-    this.applicants.push(applicant(this.serial++, JOB.homes * this.past('homes')))
-    return true
-  }
-
   // Why a contract cannot be signed yet, or null if it can.
   blocker(id: string): string | null {
     const c = this.contract(id)
@@ -1481,12 +1325,12 @@ export class Port {
   }
 
   toJSON(): PortSave {
-    const { owned, reliability, levels, contracts, stats, yardImports, yardExports, training, cranes, blocks, streak } = this
-    const { homes, first, last, workers, applicants, serial, sailings, yards, gangs, products, keels } = this
+    const { owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak } = this
+    const { homes, first, last, sailings, yards, gangs, products, keels } = this
     const { money, permits, stamps, rate, urgent, city, trade } = this
     return {
-      owned, reliability, levels, contracts, stats, yardImports, yardExports, training, cranes, blocks, streak,
-      homes, first, last, workers, applicants, serial, sailings, yards, gangs, products, keels,
+      owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak,
+      homes, first, last, sailings, yards, gangs, products, keels,
       money, permits, stamps, rate, urgent, city, trade,
     }
   }
@@ -1495,22 +1339,14 @@ export class Port {
     Object.assign(this.levels, data.levels)
     Object.assign(this.stats, data.stats)
     const kept = [
-      'owned', 'reliability', 'yardImports', 'yardExports', 'training', 'streak', 'homes', 'first', 'last',
-      'workers', 'applicants', 'sailings', 'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'urgent',
+      'owned', 'reliability', 'yardImports', 'yardExports', 'streak', 'homes', 'first', 'last', 'sailings',
+      'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'urgent',
     ] as const
     // A ware that is no longer dealt in is dropped.
     const known = (list: WareId[] = []) => list.filter((id) => WARES.some((ware) => ware.id === id))
     if (data.trade) this.trade = { owned: known(data.trade.owned), in: known(data.trade.in), out: known(data.trade.out), clock: data.trade.clock ?? 0 }
     if (data.yards) this.yards = BERTH_X.map((_, berth) => data.yards![berth] ?? 'boxes')
     if (data.gangs) this.gangs = BERTH_X.map((_, berth) => data.gangs![berth] ?? 0)
-    // A save from before the port had people by name: its machines get ordinary hands, and the crews it had
-    // waiting become applicants. A port where no box has ever moved may have been saved with nobody in it, before it
-    // was the player's, so whatever post is empty there gets an ordinary hand as well.
-    this.mustered = data.workers !== undefined && !!data.stats?.boxes
-    if (data.serial) this.serial = data.serial
-    if (data.crews !== undefined) {
-      this.applicants = Array.from({ length: Math.min(CREW_POOL, data.crews) }, () => applicant(this.serial++))
-    }
     for (const key of kept) {
       if (data[key] !== undefined) (this[key] as unknown) = data[key]
     }
@@ -1625,24 +1461,22 @@ export class Game {
       // Gangs work the yards, whose customers pay the same in every harbour.
       cash: Math.round((upgrade.cost(level) * opening * (id === 'gang' ? 1 : port.size) * port.thrift) / 10) * 10,
       permits: upgrade.permits?.(level) ?? 0,
-      crews: upgrade.crew ? 1 : 0,
     }
   }
 
   // How much of a price is still missing. All zeros means it can be paid.
   lacks(price: Price, port: Port): Price {
-    if (this.god) return { cash: 0, permits: 0, crews: 0 }
+    if (this.god) return { cash: 0, permits: 0 }
     return {
       cash: Math.max(0, price.cash - port.money),
       permits: Math.max(0, price.permits - port.permits),
-      crews: Math.max(0, price.crews - port.crews),
     }
   }
 
   private pay(price: Price, port: Port): boolean {
     if (this.god) return true
     const short = this.lacks(price, port)
-    if (short.cash || short.permits || short.crews) return false
+    if (short.cash || short.permits) return false
     port.money -= price.cash
     port.permits -= price.permits
     return true
@@ -1653,7 +1487,7 @@ export class Game {
     const offer = { id, at }
     const short = this.lacks(this.price(port, id), port)
     return port.level(offer) < port.max(offer) && port.needs(offer) === null
-      && !short.cash && !short.permits && !short.crews
+      && !short.cash && !short.permits
   }
 
   buy(port: Port, id: UpgradeId, at?: number): void {
@@ -1665,10 +1499,6 @@ export class Game {
     port.build(offer)
     port.settle()
     if (port.townRank > rank) port.permits++
-    // Someone has to work it: nobody is taken on in god mode, so a hand is found from nowhere.
-    const trade = TRADE_OF[id]
-    if (trade && this.god) port.conjure()
-    else if (trade) port.man(trade)
     this.save()
   }
 
@@ -1689,7 +1519,7 @@ export class Game {
   }
 
   private townPrice(port: Port, sum: number): Price {
-    return { cash: Math.round((sum * port.size * port.thrift) / 10) * 10, permits: 0, crews: 0 }
+    return { cash: Math.round((sum * port.size * port.thrift) / 10) * 10, permits: 0 }
   }
 
   private sightOf(port: Port, id: SightId): Thing | undefined {
@@ -1760,14 +1590,9 @@ export class Game {
     return port
   }
 
-  // Wages a minute for everyone on a port's payroll.
+  // Wages a minute at a port: one worker to a machine, at the pay deals so far and what that harbour's hands hold out for.
   payroll(port: Port): number {
-    return port.workers.reduce((sum, worker) => sum + wage(worker), 0) * this.wages(port)
-  }
-
-  // What a dollar of pay comes to at a port: the pay deals so far, and what that harbour's hands hold out for.
-  wages(port: Port): number {
-    return this.wageLevel * (port.def.rules?.wages ?? 1)
+    return port.machines * WAGE * this.wageLevel * (port.def.rules?.wages ?? 1)
   }
 
   // What it costs to open the next stretch of quay as a yard, or to turn an open one over to another use.
@@ -1780,12 +1605,12 @@ export class Game {
     const berth = UPGRADES.find((u) => u.id === 'berth')!
     return {
       cash: Math.round((this.berthPrice(port.levels.berth) * WORKS[industry].price * port.thrift) / 10) * 10,
-      permits: berth.permits!(port.levels.berth) + WORKS[industry].permits, crews: 1,
+      permits: berth.permits!(port.levels.berth) + WORKS[industry].permits,
     }
   }
 
   licencePrice(port: Port, ware: Ware): Price {
-    return { cash: Math.round((ware.licence * port.size * port.thrift) / 10) * 10, permits: 0, crews: 0 }
+    return { cash: Math.round((ware.licence * port.size * port.thrift) / 10) * 10, permits: 0 }
   }
 
   // Buys the licence for a ware, for good. It is taken in and sent out at once if there is room for one more.
@@ -1800,7 +1625,7 @@ export class Game {
 
   canFound(port: Port, industry: Works): boolean {
     const short = this.lacks(this.foundPrice(port, industry), port)
-    return port.levels.berth < BERTH_X.length - 1 && !short.cash && !short.permits && !short.crews
+    return port.levels.berth < BERTH_X.length - 1 && !short.cash && !short.permits
   }
 
   found(port: Port, industry: Works): boolean {
@@ -1809,21 +1634,18 @@ export class Game {
     if (!this.pay(this.foundPrice(port, industry), port)) return false
     port.found(industry)
     port.settle()
-    if (this.god) port.conjure()
-    else port.man('fitter')
     this.save()
     return true
   }
 
   convertPrice(port: Port, berth: number, industry: Industry): Price {
     const share = industry === 'boxes' ? port.size : WORKS[industry].price
-    return { cash: Math.round((this.berthPrice(berth - 1) * share * CONVERT * port.thrift) / 10) * 10, permits: 0, crews: 0 }
+    return { cash: Math.round((this.berthPrice(berth - 1) * share * CONVERT * port.thrift) / 10) * 10, permits: 0 }
   }
 
   convert(port: Port, berth: number, industry: Industry): boolean {
     if (port.convertBlocker(berth, industry) !== null || !this.pay(this.convertPrice(port, berth, industry), port)) return false
     port.convert(berth, industry)
-    if (this.god) port.conjure()
     this.save()
     return true
   }
@@ -1836,7 +1658,7 @@ export class Game {
   shipPrice(design: Design): Price {
     const hold = HOLDS[design.size]
     const cash = hold ? hold.price * ENGINES[design.engine].price * FITS[design.fit].price : 0
-    return { cash: Math.round(cash / 10) * 10, permits: 0, crews: 0 }
+    return { cash: Math.round(cash / 10) * 10, permits: 0 }
   }
 
   // Seconds of one gang's work in a ship of this design.
@@ -1997,7 +1819,7 @@ export class Game {
   // so nothing comes back.
   wager(port: Port, call: Call): boolean {
     const terms = call.urgent!
-    if (!this.pay({ cash: terms.stake, permits: 0, crews: 0 }, port)) return false
+    if (!this.pay({ cash: terms.stake, permits: 0 }, port)) return false
     port.urgent = { ...call, urgent: { ...terms, stake: this.god ? 0 : terms.stake } }
     this.save()
     return true
@@ -2030,7 +1852,7 @@ export class Game {
   }
 
   get movePrice(): Price {
-    return { cash: CRANE_MOVE, permits: 0, crews: 0 }
+    return { cash: CRANE_MOVE, permits: 0 }
   }
 
   // Sends a crane from one berth to the next along the quay. Returns false when it cannot go or be paid for.
@@ -2075,8 +1897,8 @@ export class Game {
     }))
   }
 
-  // The ports keep trading while the game is closed or the computer sleeps, each for itself: half their recent pace,
-  // for up to eight hours. `seconds` is how long it has been. Says what came of it in `awayNote`, which is left
+  // The ports keep trading while the game is closed or the computer sleeps, each for itself: half their recent pace
+  // (more where the town has homes), for up to eight hours. `seconds` is how long it has been. Says what came of it in `awayNote`, which is left
   // empty when nothing did.
   absence(seconds: number): void {
     this.awayNote = ''
@@ -2087,7 +1909,7 @@ export class Game {
       // One great bonus just before closing is not a pace that goes on for hours.
       const most = (FULL_QUAY * port.fee * port.worth * port.appeal) / 60
       port.rate = Math.min(port.rate, most)
-      const cleared = Math.max(0, Math.round(port.rate * away * AWAY_SHARE))
+      const cleared = Math.max(0, Math.round(port.rate * away * port.unwatched))
       this.earn(cleared, port)
       port.regauge()
       sum += cleared

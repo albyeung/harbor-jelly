@@ -5,18 +5,17 @@ import '@fontsource/m-plus-rounded-1c/latin-900.css'
 import './ui.css'
 import type { Fx } from './fx'
 import {
-  CARGO_ICONS, CHECK, CLOSE, FLAG, HAMMER, HAT, ICONS, LOCK, MINUS, NEXT, PENNANT, PLUS, SEAL, SHIP, SLIDERS, STALL, SWAP, TRADE_ICONS, UP, WATCH,
+  CARGO_ICONS, CHECK, CLOSE, FLAG, HAMMER, ICONS, LOCK, MINUS, NEXT, PENNANT, PLUS, SEAL, SHIP, SLIDERS, STALL, SWAP, WATCH,
   WARE_ICONS, WORKS_ICONS,
-  hat, portIcon,
+  portIcon,
 } from './icons'
-import { GRADES, PAY, SKILL, TRADES, WAGE, pace, promotable, wage, type Post, type Trade, type Worker } from './sim/crew'
 import { BLOCK, LIVERIES, TERMINAL_X1, WARES_FROM } from './kit'
 import { DROPS, HEFTY, WARES, WARES_AT_ONCE, WARE_SHARE, market, wareOf, type Risk, type Ware, type WareId, type Way } from './sim/wares'
 import { GOODS_X } from './models/goods'
 import type { Events } from './sim/events'
 import {
   MAX_QUEUE,
-  CARGO, COMPANY_SHARE, CREW_POOL, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, RESALE, SAILINGS, SPEEDS, STAMPS_PER_PERMIT, STREAK, TOWN_RANKS, TRAIN_TIME,
+  CARGO, COMPANY_SHARE, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, RESALE, SAILINGS, SPEEDS, STAMPS_PER_PERMIT, STREAK, TOWN_RANKS,
   WORKS, upgradeOf as upgrade,
   type CargoId, type ChainStage, type Contract, type Design, type GoodsId, type Industry, type Offer, type Port, type Price, type UpgradeId,
   type Vessel, type Works,
@@ -27,10 +26,10 @@ import { chime, notify, purchase, signed } from './sound'
 import { C } from './style'
 import { city } from './city'
 
-type Tab = 'build' | 'goods' | 'town' | 'crew' | 'ships' | 'port'
+type Tab = 'build' | 'goods' | 'town' | 'ships' | 'port'
 const TABS: { id: Tab; name: string; icon: string }[] = [
   { id: 'build', name: 'Build', icon: HAMMER }, { id: 'goods', name: 'Goods', icon: ICONS.cars }, { id: 'town', name: 'Town', icon: ICONS.homes },
-  { id: 'crew', name: 'Crew', icon: HAT }, { id: 'ships', name: 'Ships', icon: ICONS.tug }, { id: 'port', name: 'Port', icon: FLAG },
+  { id: 'ships', name: 'Ships', icon: ICONS.tug }, { id: 'port', name: 'Port', icon: FLAG },
 ]
 const ASK_SLOTS = ASKING.most
 const ASK_STANDS = ASKING.stands
@@ -64,14 +63,6 @@ const FOLDERS: Record<Tab, Folder[]> = {
     { id: 'homes', name: 'Homes', icon: ICONS.homes, sells: ['homes', 'gardens', 'cats'] },
     { id: 'streets', name: 'Streets', icon: ICONS.lamps, sells: ['lamps', 'promenade', 'cafes'] },
     { id: 'sights', name: 'Sights', icon: ICONS.landmarks, sells: ['market', 'jetty', 'landmarks'] },
-  ],
-  crew: [
-    { id: 'hall', name: 'Hiring', icon: HAT },
-    { id: 'crane', name: 'Cranes', icon: TRADE_ICONS.crane },
-    { id: 'tractor', name: 'Tractors', icon: TRADE_ICONS.tractor },
-    { id: 'yard', name: 'Yard', icon: TRADE_ICONS.yard },
-    { id: 'gate', name: 'Gate', icon: TRADE_ICONS.gate },
-    { id: 'fitter', name: 'Docks', icon: TRADE_ICONS.fitter },
   ],
   ships: [
     { id: 'rush', name: 'Rush', icon: WATCH }, { id: 'asking', name: 'Asking', icon: SHIP },
@@ -138,7 +129,6 @@ const dollars = (n: number) => `${n < -0.5 ? '−' : ''}$${figures.format(Math.a
 const brief = (n: number) => (n >= 1e6 ? `$${Math.round(n / 1e5) / 10}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}K` : dollars(n))
 // Shorter still, where permits have to stand beside it.
 const tight = (n: number) => (n >= 1e3 && n < 1e4 ? `$${Math.round(n / 100) / 10}K` : brief(n))
-const cents = (n: number) => `$${n.toFixed(2)}`
 const plural = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
 const minutes = (seconds: number) => `${Math.round(seconds / 6) / 10} min`
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
@@ -183,7 +173,7 @@ function naming(target: Target, port: Port): [string, string] {
     case 'gate': return ['Gate', plural(1 + levels.gate, 'lane')]
     case 'town': return [`${port.def.name} town`, `${port.ranks[port.townRank].name}. Ships pay ${townPays(port)}% more`]
     case 'goods': return ['Goods yard', port.worth > 1 ? `Boxes pay ${boxPays(port)} the ordinary fee` : 'Nothing built yet']
-    case 'office': return ['Terminal office', plural(port.crews, 'crew') + ' waiting']
+    case 'office': return ['Terminal office', `${plural(port.machines, 'worker')}, one to a machine`]
   }
 }
 
@@ -224,7 +214,7 @@ export class UI {
   private tab: Tab | null = null
   // The folder open in each tab, and in a picked berth's own page.
   private at: Record<Tab | 'berth', string> = {
-    build: 'berths', goods: 'goods', town: 'homes', crew: 'hall', ships: 'lines', port: 'harbours', berth: 'cranes',
+    build: 'berths', goods: 'goods', town: 'homes', ships: 'lines', port: 'harbours', berth: 'cranes',
   }
   // The thing in the world the player clicked, and the one under the pointer.
   private picked: Target | null = null
@@ -237,10 +227,6 @@ export class UI {
   private spoken: HTMLElement | null = null
   // What the player has already been shown can be bought or taken on. Anything else gets a yellow dot.
   private seen = new Set<string>()
-  // The person picked out in the crew tab, and whether the next press sends them somewhere.
-  private chosen: number | null = null
-  private swapping = false
-  private letgoArmed = 0
   // The ship the player is drawing up at a shipyard, and a ship of theirs about to be sold.
   private design: Design = { name: '', hull: HULL_PAINTS[0], size: 'feeder', engine: 1, fit: 'goods' }
   private selling = { id: 0, until: 0 }
@@ -308,7 +294,7 @@ export class UI {
     }
     // A mouse wheel runs along a row of cards.
     side.addEventListener('wheel', (e) => {
-      const row = (e.target as HTMLElement).closest('.items, .roster')
+      const row = (e.target as HTMLElement).closest('.items')
       if (row && Math.abs(e.deltaY) > Math.abs(e.deltaX)) row.scrollLeft += e.deltaY
     }, { passive: true })
     side.addEventListener('scroll', () => this.rowEnds(), { capture: true, passive: true })
@@ -357,7 +343,6 @@ export class UI {
 
   private folders(section: Tab | 'berth'): Folder[] {
     const { port } = this
-    if (section === 'crew') return FOLDERS.crew.filter(({ id }) => id !== 'fitter' || port.works.length > 0)
     if (section !== 'berth') return FOLDERS[section]
     const works = port.worksAt(this.berth)
     return [...(works ? YARD_FOLDERS : BERTH_FOLDERS), ...(works === 'shipyard' ? SLIP_FOLDERS : []), ...(this.berth ? [TURN_FOLDER] : [])]
@@ -380,14 +365,6 @@ export class UI {
     if (section === 'berth') return quay(BERTH_X[this.berth])
     if (section === 'goods') return at(GOODS_X, 2.3, -0.24)
     if (section === 'town') return this.towning ? city.look : at((TERMINAL_X1 + BLOCK.x1) / 2, 2.8, -0.28)
-    if (section === 'crew') {
-      // Someone picked out is looked for at their post.
-      const post = this.chosen === null ? null : port.find(this.chosen)?.post
-      const trade = post?.trade ?? folder
-      if (trade === 'crane' || trade === 'fitter') return quay(BERTH_X[post?.at ?? (trade === 'fitter' ? port.works[0] : 0) ?? 0])
-      if (trade === 'yard') return yard(post ? terminal.yard.blockX(post.at) : middle)
-      return trade === 'tractor' ? tractors() : gate()
-    }
     if (section === 'build') {
       if (folder === 'berths' || folder === 'docks') return at(picked?.kind === 'site' ? BERTH_X[picked.berth] : next, 2.3, -0.02)
       if (folder === 'cranes') return quay(BERTH_X[port.quays.at(-1) ?? 0])
@@ -435,7 +412,7 @@ export class UI {
       const top = y - 34 < 46 ? y + 20 : y - 34
       tip.style.transform = `translate(${Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8)}px, ${top}px)`
     }
-    this.terminal.mark(target ?? this.marked)
+    this.terminal.mark(target ?? this.picked)
   }
 
   // Names something in the town that the terminal knows nothing of.
@@ -445,7 +422,7 @@ export class UI {
     this.put(tip, `<b>${name}</b>${state}`)
     const top = y - 34 < 46 ? y + 20 : y - 34
     tip.style.transform = `translate(${Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8)}px, ${top}px)`
-    this.terminal.mark(this.marked)
+    this.terminal.mark(this.picked)
   }
 
   // Whether the Town tab is open at a port whose town has designs of its own, which has a panel to itself (`city.ts`).
@@ -458,19 +435,12 @@ export class UI {
     el('#side').inert = this.tab === null || this.towning
   }
 
-  // What keeps its outline while the pointer is elsewhere: the thing picked, or the post of the person picked out.
-  private get marked(): Target | null {
-    if (this.picked) return this.picked
-    const hand = this.tab === 'crew' && this.chosen !== null ? this.port.workers.find((worker) => worker.id === this.chosen) : undefined
-    return hand ? this.postTarget(hand.post) : null
-  }
-
   // The player clicked this thing: open the folder it belongs to.
   pick(target: Target): void {
     switch (target.kind) {
       case 'town': case 'goods': return this.open(target.kind)
-      // Whoever is asking for work waits outside the office.
-      case 'office': return this.open('crew', 'hall')
+      // The books are kept at the office.
+      case 'office': return this.open('port', 'record', target)
       case 'berth': return this.open('build', undefined, target)
       case 'site': case 'channel': return this.open('build', 'berths', target)
       case 'block': case 'plot': return this.open('build', 'yard', target)
@@ -504,10 +474,9 @@ export class UI {
     for (const button of all('.tab')) button.classList.toggle('on', button.dataset.arg === tab)
     document.body.classList.toggle('managing', tab !== null)
     this.housed()
-    if (tab !== 'crew') this.swapping = false
     this.spoken = null
     this.setFocus(this.pinned)
-    this.terminal.mark(this.marked ?? this.pointed)
+    this.terminal.mark(this.picked ?? this.pointed)
     this.refresh()
   }
 
@@ -518,7 +487,7 @@ export class UI {
 
   // The row of the open folder that can run on past the panel's edge.
   private get row(): HTMLElement | null {
-    return document.querySelector<HTMLElement>('#side section.on .page.on.items, #side section.on .roster')
+    return document.querySelector<HTMLElement>('#side section.on .page.on.items')
   }
 
   // Says that a row goes on: it fades out on that side, with an arrow there and the number of things still to come,
@@ -536,7 +505,7 @@ export class UI {
     el('#side .track').hidden = !long
     if (!long) return
     const edge = row!.getBoundingClientRect()
-    const beyond = all('.card, .deal, .hand', row!).filter((thing) => {
+    const beyond = all('.card, .deal', row!).filter((thing) => {
       const { left, width } = thing.getBoundingClientRect()
       return left + width * 0.6 > edge.right
     }).length
@@ -779,7 +748,6 @@ export class UI {
     this.takings = []
     this.run = this.port.streak
     el('#side section[data-tab=ships]').innerHTML = this.shipsHtml()
-    this.chosen = null
     this.pointed = null
     this.open(this.tab)
   }
@@ -816,13 +784,11 @@ export class UI {
         <span class="cap">On time</span><span class="ring"></span><b></b></div>
       <div class="chip" id="run" data-with="ships" title="Ships in a row that have left on time. Each adds ${STREAK.step * 100}% to the next ship's bonus, up to ${STREAK.most * STREAK.step * 100}%. One late ship ends the run.">
         <span class="token">${PENNANT}</span><b></b><small></small></div>
-      <div class="chip" id="crews" data-with="build crew" title="People who could take a new machine: those asking for work, and hands with nothing to work. Every quay crane, tractor, yard block and gate lane needs someone. Someone new comes asking every few minutes, and up to ${CREW_POOL} wait.">
-        <span class="token">${HAT}</span><b></b><span class="ring"></span></div>
       <div class="chip" id="permits" data-with="build goods" title="Permits from the council, needed for new berths, dredging and the outer yard blocks here. Each ship that leaves on time earns a stamp, a late one loses two, and ten stamps make a permit.">
         <span class="token">${SEAL}</span><b></b><span class="stamps">${'<i></i>'.repeat(STAMPS_PER_PERMIT)}</span></div>
       <div class="chip" id="company" data-with="port" title="The company's own money: ${COMPANY_SHARE * 100}% of everything your ports take in. It founds new ports, and a port's own cash cannot.">
         <span class="cap">Company</span><span class="token">${FLAG}</span><b></b></div>
-      <div class="chip" id="cash" title="This port's cash, and what it has been clearing a minute after wages and the company's ${COMPANY_SHARE * 100}%. It pays for everything built here. Wages are paid every minute."><i class="coin"></i><span class="sum"><b id="money"></b><small id="rate"></small></span></div>`
+      <div class="chip" id="cash" title="This port's cash, and what it has been clearing a minute after wages and the company's ${COMPANY_SHARE * 100}%. It pays for everything built here. Every machine comes with its worker, and wages are paid every minute."><i class="coin"></i><span class="sum"><b id="money"></b><small id="rate"></small></span></div>`
   }
 
   private panelHtml(): string {
@@ -836,7 +802,6 @@ export class UI {
       <section data-tab="build">${pages('build')}</section>
       <section data-tab="goods">${pages('goods')}</section>
       <section data-tab="town">${pages('town')}</section>
-      <section data-tab="crew">${this.crewHtml()}</section>
       <section data-tab="ships">${this.shipsHtml()}</section>
       <section data-tab="port">${this.portHtml()}</section>
       <section data-tab="berth"></section>
@@ -860,7 +825,7 @@ export class UI {
       <h2>Settings</h2>
       ${toggle('sound', 'Sound', 'Chimes for events, bonuses and purchases')}
       ${toggle('quiet', 'Quiet mode', 'Hold events until switched off')}
-      ${toggle('god', 'God mode', 'Build with no cash, permits or crews')}
+      ${toggle('god', 'God mode', 'Build with no cash or permits')}
       <div class="speeds" title="Runs the whole game faster, for testing. It goes back to normal when the game is closed."><b>Speed</b>${SPEEDS.map((n) =>
         `<button class="pick" data-do="speed" data-arg="${n}">${n}×</button>`).join('')}</div>
       <footer><button class="btn danger" data-do="reset"></button><button class="btn" data-do="quit">Quit</button></footer>`
@@ -872,7 +837,7 @@ export class UI {
     const place = offer.at === undefined ? '' : ` data-at="${offer.at}"`
     return `
       <article class="card" data-up="${u.id}"${place} style="--stage: var(--c-${COLORS[u.stage]})">
-        <span class="icon">${ICONS[u.id]}</span><span class="needs"></span>
+        <span class="icon">${ICONS[u.id]}</span>
         <b class="name">${cardName(offer)}</b><span class="pips"></span>
         <button class="btn buy" data-do="buy"><span class="tag"></span></button>
       </article>`
@@ -925,7 +890,7 @@ export class UI {
   private foundHtml(works: Works): string {
     return `
       <article class="card found" data-found="${works}" style="--stage: var(--c-navy)">
-        <span class="icon">${WORKS_ICONS[works]}</span><span class="needs"></span>
+        <span class="icon">${WORKS_ICONS[works]}</span>
         <b class="name">${WORKS[works].name}</b><span class="pips"></span>
         <button class="btn buy" data-do="found" data-arg="${works}"><span class="tag"></span></button>
       </article>`
@@ -940,12 +905,6 @@ export class UI {
     const have = port.works.filter((berth) => port.yards[berth] === works).length
     this.put(el('.pips', card), have ? `${have} built` : '')
     this.price(el('.buy', card), state, price)
-    this.lacksHands(card, state, price)
-  }
-
-  // A hard hat on the picture when there is nobody to work the thing.
-  private lacksHands(card: HTMLElement, state: string, price: Price): void {
-    this.put(el('.needs', card), state !== 'max' && this.game.lacks(price, this.port).crews ? HAT : '')
   }
 
   // Ships: the ones asking to call now, then the lines that can be signed.
@@ -1016,12 +975,12 @@ export class UI {
     const fuse = el('.fuse', card)
     if (offer) {
       const spare = call.window - terminal.reckon(call)
-      const short = game.lacks({ cash: stake, permits: 0, crews: 0 }, port).cash
+      const short = game.lacks({ cash: stake, permits: 0 }, port).cash
       card.dataset.fit = spare < 0 ? 'over' : spare < call.window * 0.15 ? 'tight' : 'fine'
       this.put(el('.boxes', card), `${CARGO_ICONS.goods}${total}`)
       this.put(el('.limit', card), `${WATCH}${clock(call.window)}`)
       el('i', fuse).style.width = `${Math.max(0, (offer.until - game.time) / URGENT.stands) * 100}%`
-      this.price(el('[data-do=stake]', card), short ? 'short' : 'can', { cash: stake, permits: 0, crews: 0 }, ' stake')
+      this.price(el('[data-do=stake]', card), short ? 'short' : 'can', { cash: stake, permits: 0 }, ' stake')
       card.dataset.tip = `<b>${call.name}</b><span>Has ${what}: ${total} boxes to land in ${clock(call.window)}. Pays ${dollars(pay)} in time. Late, you lose your ${dollars(stake)}.</span>`
         + (short ? `<strong>Need ${dollars(short)} more to put up</strong>` : '')
       return
@@ -1108,203 +1067,6 @@ export class UI {
     return `<b>${c.line}</b><span>${c.route}: ${cargo.name.toLowerCase()}. A ${CLASSES[c.ship].name} ship about every ${minutes(port.every(c))}, ${c.unload} boxes off and `
       + `${c.load} on. ${dollars(c.fee)} a box${port.worth > 1 ? `, ${boxPays(port)} that with the better goods` : ''}, plus ${dollars(c.bonus)} if she leaves within ${minutes(c.window)}.`
       + `${c.cargo ? ` ${cargo.note}` : ''}</span>${stands}`
-  }
-
-  // Crew: the people of the open folder, and under them whoever is picked out.
-  private crewHtml(): string {
-    const skills = TRADES.map((trade) => `<span class="skill" data-trade="${trade.id}">${TRADE_ICONS[trade.id]}<i></i><i></i><i></i></span>`).join('')
-    const pays = PAY.map((_, level) =>
-      `<button class="paid" data-do="pay" data-arg="${level}">${'<i class="coin"></i>'.repeat(level + 1)}</button>`).join('')
-    return `
-      <div class="roster"></div>
-      <div class="who">
-        <div class="row"><span class="face"></span><span class="called"><b></b><small></small><span class="exp"><i></i></span></span><b class="wage"></b></div>
-        <div class="row skills">${skills}</div>
-        <div class="row">
-          <span class="pays">${pays}</span>
-          <button class="btn gold" data-do="hire">${PLUS}Hire</button>
-          <button class="btn" data-do="promote">${UP}Promote</button>
-          <button class="btn" data-do="swap">${SWAP}Move</button>
-          <button class="btn danger slim" data-do="letgo">${CLOSE}</button>
-        </div>
-      </div>`
-  }
-
-  // Where a post is, in a few words.
-  private postName(post: Post | null): string {
-    if (!post) return 'in the hall'
-    if (post.trade === 'crane') return `on a crane at berth ${post.at + 1}`
-    if (post.trade === 'fitter') return `in a gang at the ${(WORKS[this.port.worksAt(post.at) ?? 'shipyard'].name).toLowerCase()}`
-    if (post.trade === 'yard') return 'on a yard crane'
-    return post.trade === 'tractor' ? 'on a tractor' : 'at the gate'
-  }
-
-  // The thing in the world a post belongs to.
-  private postTarget(post: Post | null): Target {
-    if (!post) return { kind: 'office' }
-    if (post.trade === 'crane' || post.trade === 'fitter') return { kind: 'berth', berth: post.at }
-    if (post.trade === 'yard') return { kind: 'block', block: post.at }
-    return { kind: post.trade === 'tractor' ? 'tractors' : 'gate' }
-  }
-
-  private updateCrew(): void {
-    const { game, port } = this
-    const rate = (worker: Worker) => `${cents(wage(worker) * game.wages(port))} a minute`
-    const tile = (worker: Worker, trade: Trade | null, asking = false) => {
-      const best = trade ?? TRADES.map((t) => t.id).sort((a, b) => worker.skill[b] - worker.skill[a])[0]
-      return `<button class="hand${asking ? ' asking' : ''}" data-do="hand" data-arg="${worker.id}">${hat(worker.grade)}`
-        + `<span class="stars">${'<i class="on"></i>'.repeat(worker.skill[best])}${'<i></i>'.repeat(SKILL.most - worker.skill[best])}</span>`
-        + `<i class="ready">${UP}</i></button>`
-    }
-    const empty = (post: Post) =>
-      `<button class="hand empty" data-do="post" data-arg="${post.trade}:${post.at}">${TRADE_ICONS[post.trade]}</button>`
-    const open = port.vacancies()
-    const gang = (name: string, trade: Trade, places: number[]) => {
-      const tiles = places.flatMap((at) => [
-        ...port.crew(trade, at).map((worker) => tile(worker, trade)),
-        ...open.filter((post) => post.trade === trade && post.at === at).map(empty),
-      ])
-      return `<div class="gang">${name ? `<small>${name}</small>` : ''}<div class="tiles">${tiles.join('')}</div></div>`
-    }
-    const hall = [...port.applicants.map((worker) => tile(worker, null, true)),
-      ...port.workers.filter((worker) => !worker.post).map((worker) => tile(worker, null))]
-    const { crew: folder } = this.at
-    const html = folder === 'hall' ? `<div class="gang"><div class="tiles">${hall.join('') || '<p>Nobody is in the hall just now.</p>'}</div></div>`
-      : folder === 'crane' ? port.quays.map((berth) => gang(`Berth ${berth + 1}`, 'crane', [berth])).join('')
-        : folder === 'fitter' ? port.works.map((berth) => gang(WORKS[port.yards[berth] as Works].short, 'fitter', [berth])).join('')
-          : folder === 'tractor' ? gang('', 'tractor', [0])
-            : folder === 'yard' ? gang('', 'yard', [...port.blocks].sort((a, b) => a - b)) : gang('', 'gate', [0])
-    this.put(el('.roster'), html)
-    el('.roster').classList.toggle('swapping', this.swapping)
-
-    let chosen = this.chosen === null ? undefined : port.find(this.chosen)
-    if (!chosen) this.chosen = null
-    const hired = chosen !== undefined && port.workers.includes(chosen)
-    if (!hired) this.swapping = false
-    for (const button of all('.roster .hand[data-do=hand]')) {
-      const worker = port.find(Number(button.dataset.arg))!
-      const asking = port.applicants.includes(worker)
-      button.classList.toggle('on', worker === chosen)
-      button.classList.toggle('promotable', !asking && promotable(worker))
-      const job = worker.post ? TRADES.find((t) => t.id === worker.post!.trade)!.job : ''
-      button.dataset.tip = `<b>${worker.name}</b><span>${asking ? 'Looking for work' : `${GRADES[worker.grade].name} ${this.postName(worker.post)}`}`
-        + `${job && worker.post ? `, working ${Math.round(pace(worker, worker.post.trade) * 100)}% as fast as an ordinary ${job}` : ''}. `
-        + `${asking ? 'Asks' : 'Paid'} ${rate(worker)}.</span>${!asking && promotable(worker) ? '<em>Ready for promotion</em>' : ''}`
-    }
-    for (const button of all('.roster .hand.empty')) {
-      const [trade, at] = button.dataset.arg!.split(':')
-      button.dataset.tip = `<b>Nobody ${this.postName({ trade: trade as Trade, at: Number(at) })}</b><span>The machine stands idle. `
-        + `${hired ? `Press to send ${chosen!.name} here.` : 'Hire someone, or pick a hand and send them here.'}</span>`
-    }
-
-    const who = el('.who')
-    who.dataset.kind = !chosen ? 'none' : hired ? 'hand' : 'asking'
-    this.put(el('.face', who), hat(chosen?.grade ?? 0))
-    this.put(el('.called b', who), chosen?.name ?? `${port.workers.length} on the payroll`)
-    this.put(el('.called small', who), chosen
-      ? (hired ? `${GRADES[chosen.grade].name}, ${this.postName(chosen.post)}` : 'Looking for work')
-      : 'Press someone to see them')
-    this.put(el('.wage', who), chosen ? cents(wage(chosen) * game.wages(port)) : dollars(game.payroll(port)))
-    el('.wage', who).dataset.tip = chosen ? `<b>Wage</b><span>${rate(chosen)}.</span>` : '<b>Payroll</b><span>What everyone here is paid each minute.</span>'
-    for (const skill of all('.skill', who)) {
-      const trade = TRADES.find((t) => t.id === skill.dataset.trade)!
-      const stars = chosen?.skill[trade.id] ?? 0
-      all('i', skill).forEach((star, i) => star.classList.toggle('on', i < stars))
-      skill.classList.toggle('mine', chosen?.post?.trade === trade.id)
-      skill.dataset.tip = `<b>${trade.name}</b><span>${chosen ? `${chosen.name} works them ${Math.round(pace(chosen, trade.id) * 100)}% as fast as an ordinary ${trade.job}.` : `How good someone is as a ${trade.job}: one star to three.`}</span>`
-    }
-    const grade = GRADES[chosen?.grade ?? 0]
-    const next = GRADES[(chosen?.grade ?? 0) + 1]
-    const exp = el('.exp', who)
-    exp.hidden = !hired || !next
-    const share = chosen && next ? Math.min(1, chosen.exp / grade.exp) : 0
-    el('i', exp).style.width = `${share * 100}%`
-    exp.dataset.tip = next ? `<b>Experience</b><span>${Math.round(share * 100)}% of the time at work it takes to make ${next.name.toLowerCase()}. Only time on a working machine counts.</span>` : ''
-    PAY.forEach((pay, level) => {
-      const button = el(`.paid[data-arg="${level}"]`, who)
-      button.setAttribute('aria-pressed', String(hired && chosen!.pay === level))
-      const sum = chosen ? cents((wage(chosen) / PAY[chosen.pay].pay) * pay.pay * game.wages(port)) : ''
-      button.dataset.tip = `<b>${pay.name} pay</b><span>${sum ? `${sum} a minute. ` : ''}${pay.pace === 1 ? 'The going rate.'
-        : `Works ${Math.round(Math.abs(pay.pace - 1) * 100)}% ${pay.pace < 1 ? 'slower' : 'faster'} and earns promotion ${pay.learns < 1 ? 'half as fast' : 'half as fast again'}.`}</span>`
-    })
-    const ready = hired && promotable(chosen!)
-    const promote = el('[data-do=promote]', who)
-    promote.hidden = !hired || !next
-    promote.classList.toggle('gold', ready)
-    promote.setAttribute('aria-disabled', String(!ready))
-    promote.dataset.tip = !chosen || !next ? '' : `<b>Promote to ${next.name.toLowerCase()}</b><span>Works ${Math.round((next.pace / grade.pace - 1) * 100)}% faster at everything, for `
-      + `${cents((wage(chosen) / grade.pay) * next.pay * game.wages(port))} a minute instead of ${cents(wage(chosen) * game.wages(port))}.</span>`
-      + (ready ? '' : `<strong>Needs more time at work: ${Math.round(share * 100)}% there</strong>`)
-    const swap = el('[data-do=swap]', who)
-    swap.setAttribute('aria-pressed', String(this.swapping))
-    swap.dataset.tip = '<b>Move</b><span>Then press the hand to change places with, or an empty post. Each works a machine at the pace of their skill in it.</span>'
-    el('[data-do=hire]', who).dataset.tip = chosen ? `<b>Hire ${chosen.name}</b><span>Goes to the empty post that suits best, or waits in the hall on full pay until there is a machine.</span>` : ''
-    const letgo = el('[data-do=letgo]', who)
-    this.put(letgo, hired && performance.now() < this.letgoArmed ? 'Sure?' : CLOSE)
-    letgo.dataset.tip = hired ? `<b>Let ${chosen!.name} go</b><span>Off the payroll for good. The machine stands idle until someone else takes it.</span>`
-      : '<b>Turn away</b><span>Makes room in the hall for the next person who comes asking.</span>'
-    this.terminal.mark(this.pointed ?? this.marked)
-  }
-
-  // A press on someone in the roster, or on an empty post.
-  private crewClick(action: string, arg: string, button: HTMLElement): void {
-    const { game, port } = this
-    const chosen = this.chosen === null ? undefined : port.find(this.chosen)
-    const hired = chosen !== undefined && port.workers.includes(chosen)
-    switch (action) {
-      case 'hand': {
-        const id = Number(arg)
-        const other = port.workers.find((worker) => worker.id === id)
-        if (this.swapping && hired && other && other !== chosen) {
-          port.swap(chosen!.id, id)
-          this.swapping = false
-          if (game.sound) purchase()
-        } else {
-          this.chosen = this.chosen === id ? null : id
-          this.swapping = false
-        }
-        break
-      }
-      case 'post': {
-        const [trade, at] = arg.split(':')
-        if (hired) port.move(chosen!.id, { trade: trade as Trade, at: Number(at) })
-        else this.kick(button, 'nope')
-        this.swapping = false
-        break
-      }
-      case 'hire':
-        if (chosen && !hired) {
-          port.hire(chosen.id)
-          this.kick(el('.who'), 'bought')
-          if (game.sound) signed()
-        }
-        break
-      case 'promote':
-        if (hired && promotable(chosen!)) {
-          port.promote(chosen!.id)
-          this.kick(el('.who'), 'bought')
-          if (game.sound) signed()
-        } else this.kick(button, 'nope')
-        break
-      case 'pay':
-        if (hired) port.setPay(chosen!.id, Number(arg))
-        break
-      case 'swap':
-        this.swapping = hired && !this.swapping
-        break
-      case 'letgo':
-        if (!chosen) break
-        // Letting a hand go takes a second press, as starting over does.
-        if (hired && performance.now() > this.letgoArmed) {
-          this.letgoArmed = performance.now() + 3000
-          break
-        }
-        this.letgoArmed = 0
-        port.dismiss(chosen.id)
-        this.chosen = null
-        break
-    }
-    game.save()
   }
 
   private portHtml(): string {
@@ -1408,9 +1170,6 @@ export class UI {
         if (game.sell(id) === null) this.kick(target, 'nope')
         break
       }
-      case 'hand': case 'post': case 'hire': case 'promote': case 'pay': case 'swap': case 'letgo':
-        this.crewClick(target.dataset.do!, arg, target)
-        break
       case 'sail': {
         const line = target.closest<HTMLElement>('.deal')!.dataset.deal!
         const level = (this.port.sailings[line] ?? 1) + Number(arg)
@@ -1428,7 +1187,7 @@ export class UI {
           this.kick(target, 'nope')
           break
         }
-        this.paid(target, { cash: terms.stake, permits: 0, crews: 0 }, target.closest<HTMLElement>('.deal')!)
+        this.paid(target, { cash: terms.stake, permits: 0 }, target.closest<HTMLElement>('.deal')!)
         break
       }
       case 'accept': case 'decline': {
@@ -1502,7 +1261,6 @@ export class UI {
       this.fx.spend(button.getBoundingClientRect(), price.cash)
       this.kick(el('#cash'), 'spent')
       if (price.permits) this.kick(el('#permits'), 'spent')
-      if (price.crews) this.kick(el('#crews'), 'spent')
     }
     this.kick(card, 'bought')
     if (this.game.sound) purchase()
@@ -1605,7 +1363,6 @@ export class UI {
       }
     }
     if (section === 'berth') this.updateBerth()
-    if (section === 'crew') this.updateCrew()
     if (section === 'ships') this.updateShips()
     if (section === 'port') this.updatePort()
     this.says()
@@ -1656,7 +1413,6 @@ export class UI {
   private advice(): { tab: Tab; folder: string; text: string; bad: boolean } | null {
     const { cause, stage, act, text } = this.terminal.diagnosis()
     if (act === 'wait') return null
-    if (act === 'crew') return { tab: 'crew', folder: 'hall', text, bad: true }
     const bad = cause !== null
     if (cause === 'tractors') return { tab: 'build', folder: 'tractors', text, bad }
     return stage ? { tab: 'build', folder: LINKS[stage], text, bad } : { tab: 'ships', folder: 'lines', text, bad }
@@ -1668,10 +1424,6 @@ export class UI {
     const keys = (sells ?? []).filter((upgrade) => game.canBuy(port, upgrade)).map((upgrade) => `${upgrade}${port.levels[upgrade]}`)
     if (founds) keys.push(...YARDS.filter((works) => game.canFound(port, works)))
     if (deals) keys.push(...WARES.filter((ware) => !port.trade.owned.includes(ware.id) && !port.wareNeeds(ware) && this.affordable(game.licencePrice(port, ware))).map((ware) => ware.id))
-    if (tab === 'crew') {
-      if (id === 'hall') keys.push(...(port.vacancies().length ? port.applicants.map((worker) => `hire${worker.id}`) : []))
-      else keys.push(...port.workers.filter((worker) => worker.post?.trade === id && promotable(worker)).map((worker) => `up${worker.id}.${worker.grade}`))
-    }
     if (tab === 'ships') {
       if (id === 'rush' && terminal.urgent) keys.push(`rush${terminal.urgent.until}`)
       if (id === 'asking') keys.push(...terminal.requests.map((request) => `ask${request.id}`))
@@ -1773,9 +1525,6 @@ export class UI {
     this.put(el('#permits b'), game.god ? '∞' : String(game.permits))
     all('#permits .stamps i').forEach((stamp, i) => stamp.classList.toggle('on', i < port.stamps))
     this.put(el('#company b'), game.god ? '∞' : dollars(game.company))
-    this.put(el('#crews b'), game.god ? '∞' : String(port.crews))
-    const full = port.crews >= CREW_POOL
-    el('#crews .ring').style.cssText = `--v: ${full ? 100 : port.training * 100}%; --tone: var(--c-${full ? 'green' : 'amber'})`
 
     const local = this.local()
     for (const chip of all('#hud .chip:not(#cash, #speed, #rush, #halt)')) {
@@ -1790,7 +1539,7 @@ export class UI {
 
   private affordable(price: Price): boolean {
     const short = this.game.lacks(price, this.port)
-    return !short.cash && !short.permits && !short.crews
+    return !short.cash && !short.permits
   }
 
   // A block or a berth that was clicked is what its card is for; otherwise the port chooses the place.
@@ -1829,7 +1578,6 @@ export class UI {
     this.put(el('.pips', card), max > MAX_PIPS ? `${level + (GIVEN[offer.id] ?? 0)} of ${max + (GIVEN[offer.id] ?? 0)}`
       : '<i class="on"></i>'.repeat(Math.min(level, max)) + '<i></i>'.repeat(Math.max(0, max - level)))
     this.price(el('.buy', card), state, price)
-    this.lacksHands(card, state, price)
   }
 
   // A price button: gold when it can be paid, a filling gauge while saving up, with a seal and the number of
@@ -1902,7 +1650,6 @@ export class UI {
     const missing = [
       short.cash ? `${dollars(short.cash)} more` : '',
       short.permits ? plural(short.permits, 'more permit') : '',
-      short.crews ? `a worker, due in ${clock((1 - this.port.training) * TRAIN_TIME)}` : '',
     ].filter(Boolean)
     return missing.length ? `<strong>Need ${missing.join(' and ')}.</strong>` : ''
   }

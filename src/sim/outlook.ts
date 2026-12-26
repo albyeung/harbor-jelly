@@ -8,7 +8,6 @@
 // the few numbers in `FIT`. They were found by running ordinary ports of every size without a window, and hold as well for ports nobody would
 // build, which were not used to find them: `test/quiet.test.ts` checks some of both.
 import { DAY } from './clock'
-import { pace, type Trade } from './crew'
 import {
   CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
 } from './game'
@@ -111,18 +110,13 @@ function within(limit: number, usual: number): number {
 export function outlook(game: Game, port: Port, stock = port.yardImports): Outlook {
   const { levels } = port
   const rules: Partial<Rules> = port.def.rules ?? {}
-  const hands = (trade: Trade) => port.workers.filter((worker) => worker.post?.trade === trade)
-  const skill = (trade: Trade) => {
-    const crew = hands(trade)
-    return crew.length ? sum(crew.map((worker) => pace(worker, trade))) / crew.length : 1
-  }
   // By day and by night, and the time typhoons take.
   const vigour = sum(Array.from({ length: 24 }, (_, hour) => port.vigour((hour / 24) * DAY))) / 24
   const blown = rules.typhoon ? rules.typhoon.blow / (rules.typhoon.blow + sum(rules.typhoon.every) / 2) : 0
   const go = vigour * (1 - blown)
-  const crane = (1 + STEP.crane * levels.craneSpeed) * skill('crane') * go
-  const tractor = 1.4 * (1 + STEP.tractor * levels.carrierSpeed) * skill('tractor') * go
-  const gantry = (1 + STEP.yard * levels.yardCrane) * skill('yard') * go
+  const crane = (1 + STEP.crane * levels.craneSpeed) * go
+  const tractor = 1.4 * (1 + STEP.tractor * levels.carrierSpeed) * go
+  const gantry = (1 + STEP.yard * levels.yardCrane) * go
   const road = rules.rush ? 1 - (sum(rules.rush.hours.map(([from, to]) => to - from)) / 24) * (1 - rules.rush.crawl) : 1
 
   const trip = 1 + levels.trailer
@@ -131,7 +125,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const lorry = 1 + levels.truckLoad
   const quays = port.quays.filter((berth) => port.cranes[berth] > 0)
   const berths = Math.max(1, quays.length)
-  const tractors = Math.max(0.01, hands('tractor').length)
+  const tractors = 1 + levels.carrier
   const tiers = 2 + levels.stackHeight
   const cap = port.blocks.length * YARD.blockCols * YARD.rows * tiers
 
@@ -159,11 +153,11 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const mean = (list: number[]) => sum(list) / Math.max(1, list.length)
   const pace$ = tractor / (1 + FIT.jam)
   // Lorries a second: as many as the booths can take, and as the road in and out has room for.
-  const clerks = hands('gate').length
+  const lanes = 1 + levels.gate
   const hustle = 1 + STEP.truck * levels.truckSpeed
   const about = (lifting: number) => lorryTime(port.blocks, hustle, lifting)
-  const lorries = Math.max(1e-6, Math.min((clerks * hustle * skill('gate') * go * road) / GATE_INTERVAL,
-    (clerks * ROLL.perLane) / about(6)))
+  const lorries = Math.max(1e-6, Math.min((lanes * hustle * go * road) / GATE_INTERVAL,
+    (lanes * ROLL.perLane) / about(6)))
   // Boxes for export are asked for ahead, and take up part of the yard. The rest is for imports.
   const wanted = Math.min(cap * 0.4, 1.5 * sum(lines.map(({ load }) => load)))
   // Where lorries are too few there are never so many.
@@ -276,18 +270,18 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const yards = port.works.map((berth) => {
     const works = port.yards[berth] as Works
     const def = WORKS[works]
-    const crew = port.crew('fitter', berth)
-    const speed = sum(crew.map((worker) => pace(worker, 'fitter'))) * (1 + STEP.tools * levels.tools) * go
+    const gangs = port.gangs[berth]
+    const speed = gangs * (1 + STEP.tools * levels.tools) * go
     const jobs = def.every ? def.jobs : [def.jobs[port.products[berth] ?? 0] ?? def.jobs[0]]
     const need = sum(jobs.map((job) => job.work)) / jobs.length
-    const time = need / Math.max(1e-6, speed)
+    const time = need / speed
     // Built here, she needs no time to come in. A dock waits a while for its next ship, and a booked one keeps to her own days.
     const there = time + (def.every ? moor : moor / 2)
     const cycle = def.booked ? Math.max(there, sum(def.every!) / 2) : there + (def.every ? 70 : 25)
-    const window = (need / (def.booked ? 1 : Math.max(1, crew.length))) * def.slack + def.transit
+    const window = (need / (def.booked ? 1 : gangs)) * def.slack + def.transit
     const early = there > window ? 0 : PACE.find((step) => there <= step.within * window)?.pays ?? 1
     const money = sum(jobs.map((job) => (job.fee + job.bonus * early * row) * port.appeal)) / jobs.length
-    return { berth, works, speed, taken: crew.length ? there / cycle : 0, pays: crew.length ? money / cycle : 0 }
+    return { berth, works, speed, taken: there / cycle, pays: money / cycle }
   })
 
   const landed = lines.map((line, k) => often[k] * room * line.unload)

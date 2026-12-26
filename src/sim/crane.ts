@@ -40,8 +40,6 @@ export class Crane {
   wants: number | null = null
   zone: [number, number] = [0, 0]
   speed = 1
-  // Someone is at the controls. Without a driver it finishes the lift in hand and takes no more.
-  manned = true
   waitingForCarrier = false
   // Boxes have changed hands. `colors` says what is in them.
   onMove: (task: CraneTask, colors: number[]) => void = () => {}

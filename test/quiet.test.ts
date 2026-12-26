@@ -88,6 +88,12 @@ test('a quay crane takes as long over a box as its speeds and distances say', ()
   const crane = terminal['cranes'][0]
   const times: number[] = []
   let began: number | null = null
+  // The lift under way as the clock starts is not a whole one.
+  const lifting = () => crane.task !== null
+  while (lifting()) {
+    game.tick(0.05)
+    terminal.update(0.05)
+  }
   for (let t = 0; t < 900 / 0.05; t++) {
     game.tick(0.05)
     terminal.update(0.05)
