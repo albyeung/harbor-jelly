@@ -849,7 +849,7 @@ export class UI {
 
   // A ware with a risk to it: what it is and what it fetches now, then its licence, or the two ways it can be sent.
   private wareHtml(ware: Ware): string {
-    const way = (id: Way, name: string) => `<button class="pick" data-do="deal" data-arg="${ware.id}=${id}">${name}</button>`
+    const way = (id: Way, name: string) => `<button class="pick" data-do="ware" data-arg="${ware.id}=${id}">${name}</button>`
     return `
       <article class="card ware" data-ware="${ware.id}" style="--stage: var(--c-violet)">
         <span class="icon">${WARE_ICONS[ware.id]}</span>
@@ -1123,7 +1123,7 @@ export class UI {
         else this.paid(target, price, target.closest<HTMLElement>('.card')!)
         break
       }
-      case 'deal': {
+      case 'ware': {
         const [id, way] = arg.split('=') as [WareId, Way]
         this.port.deal(id, way)
         break

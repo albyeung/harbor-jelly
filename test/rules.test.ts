@@ -55,6 +55,17 @@ test('models share the paints there are: `PAINT` through `mat()` and `fuse()`, a
   ])
 })
 
+test('every button of the panel is heard by one case of its own', () => {
+  // Two kinds of button once went by the name `deal`. The second case was never reached, and no line could be signed or dropped for a day.
+  const code = TEXTS['ui.ts']
+  const heard = code.slice(code.indexOf('switch (target.dataset.do)')).split('\n    }\n')[0].match(/^ {6}case .*$/gm)!
+    .flatMap((line) => [...line.matchAll(/case '(\w+)'/g)].map(([, name]) => name))
+  expect(heard.filter((name, k) => heard.indexOf(name) !== k), 'heard twice').toEqual([])
+  const pressed = [...code.matchAll(/data-do="(\w+)"/g)].map(([, name]) => name)
+  expect(pressed.length).toBeGreaterThan(30)
+  expect(pressed.filter((name) => !heard.includes(name)), 'heard by nobody').toEqual([])
+})
+
 test('every function, class and file that `CLAUDE.md` sends you to is there', () => {
   const guide = Object.values(import.meta.glob<string>('../CLAUDE.md', { query: '?raw', import: 'default', eager: true }))[0]
   const words = new Set(Object.values(TEXTS).join('\n').match(/\w+/g))
