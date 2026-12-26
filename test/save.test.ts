@@ -1,6 +1,8 @@
 // What closing and opening the game must never do. Each of these once went wrong, or would have without anyone hearing of it.
 import { afterEach, expect, test, vi } from 'vitest'
 import { Game } from '../src/sim/game'
+import { SCENARIOS, start } from '../bench/scenarios'
+import { World } from './world'
 
 const SAVE = 'harbor-jelly-save-v2'
 afterEach(() => void vi.restoreAllMocks())
@@ -22,4 +24,42 @@ test('a save that cannot be read is put aside whole, and the game begins anew', 
     expect(game.awayNote).toContain('could not be read')
     expect([game.company, game.begun, game.ports[0].money]).toEqual([0, false, new Game().ports[0].money])
   }
+})
+
+test('closing and opening neither saves the wages nor puts off what is due', () => {
+  const played = (sessions: number) => {
+    const world = new World(start(SCENARIOS.middling))
+    for (let n = 0; n < sessions; n++) {
+      world.run(910 / sessions)
+      if (n < sessions - 1) world.reopen(0)
+    }
+    return world.game.port.stats.wages / world.game.payroll(world.game.port)
+  }
+  // A little over fifteen minutes in one go, and in twenty sessions of three quarters of a minute, which once cost no wages at all.
+  expect([played(1), played(20)]).toEqual([15, 15])
+})
+
+test('a strike, a storm and a typhoon are not got rid of by closing the game, but do go by in time', () => {
+  const left = (away: number) => {
+    const world = new World(start({ ...SCENARIOS.young, port: 'shanghai' }))
+    const { game } = world
+    world.run(5)
+    game.port.holdUntil = game.time + 90
+    game.port.gateSlowUntil = game.time + 300
+    game.port.due.typhoon = game.time + 200
+    const ask = game.port.due.ask! - game.time
+    world.reopen(away)
+    const { port, time } = world.game
+    return { strike: port.holdUntil - time, gate: port.gateSlowUntil - time, typhoon: port.due.typhoon! - time, ask: port.due.ask! - time, before: ask }
+  }
+  const soon = left(0)
+  expect(soon.strike).toBeCloseTo(90, 0)
+  expect(soon.gate).toBeCloseTo(300, 0)
+  expect(soon.typhoon).toBeCloseTo(200, 0)
+  expect(soon.ask).toBeCloseTo(soon.before, 0)
+  const later = left(150)
+  expect(later.strike).toBeLessThanOrEqual(0)
+  expect(later.typhoon).toBeCloseTo(50, 0)
+  // One that came and went while the game was closed was no trouble to anyone. The next is as far off as after any other.
+  expect(left(4000).typhoon).toBeGreaterThan(200)
 })

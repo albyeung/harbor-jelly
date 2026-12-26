@@ -775,6 +775,9 @@ export function passage(a: PortDef, b: PortDef): number {
 export const PACE = [{ within: 0.5, pays: 2, name: 'Express' }, { within: 0.75, pays: 1.5, name: 'Fast' }]
 export const STREAK = { step: 0.05, most: 10 }
 
+// How long everything that runs by the clock at a port still has to go as the game is closed, in seconds. The wages count up.
+interface Clocks { wages: number; ask: number | null; rush: number; typhoon: number | null; calm: number; hold: number; storm: number; gate: number; pardon: number }
+
 interface PortSave {
   money: number
   permits: number
@@ -1386,6 +1389,28 @@ export class Port {
     }
   }
 
+  // The game's clock starts again with each session, so what is due is saved as the time it still has to run.
+  clocks(time: number): Clocks {
+    const { due, holdUntil, stormUntil, gateSlowUntil, pardonAt } = this
+    const left = (at: number) => Math.max(0, at - time)
+    return {
+      wages: due.wages, ask: due.ask === null ? null : left(due.ask), rush: left(due.rush), typhoon: due.typhoon === null ? null : left(due.typhoon),
+      calm: left(due.calm), hold: left(holdUntil), storm: left(stormUntil), gate: left(gateSlowUntil), pardon: left(pardonAt),
+    }
+  }
+
+  // Sets the clocks going again after so many seconds away. A strike or a storm goes by in that time as anywhere. The wages wait: what a
+  // port makes while the game is closed is reckoned after them.
+  resume(clocks: Clocks, away: number): void {
+    const left = (seconds: number) => Math.max(0, seconds - away)
+    const { wages, ask, rush, typhoon, calm, hold, storm, gate, pardon } = clocks
+    Object.assign(this.due, { wages, ask: ask === null ? null : left(ask), rush: left(rush), typhoon: typhoon === null || typhoon <= away ? null : left(typhoon), calm: left(calm) })
+    this.holdUntil = left(hold)
+    this.stormUntil = left(storm)
+    this.gateSlowUntil = left(gate)
+    this.pardonAt = left(pardon)
+  }
+
   restore(data: Partial<PortSave>): void {
     Object.assign(this.levels, data.levels)
     Object.assign(this.stats, data.stats)
@@ -1946,7 +1971,7 @@ export class Game {
   save(): void {
     if (!this.persist) return
     const { company, begun, wageLevel, quiet, sound, wide, god, active, hulls, launched, time } = this
-    const ports = Object.fromEntries(this.ports.map((port) => [port.def.id, port]))
+    const ports = Object.fromEntries(this.ports.map((port) => [port.def.id, { ...port.toJSON(), clocks: port.clocks(time) }]))
     // The clock starts again with each session, so a ship's arrival is kept as the time she still has to run.
     const fleet = this.fleet.map((vessel) => ({ ...vessel, due: Math.max(0, vessel.due - time) }))
     localStorage.setItem(SAVE_KEY, JSON.stringify({
@@ -2002,7 +2027,12 @@ export class Game {
         for (const key of ['money', 'permits', 'stamps', 'rate'] as const) {
           if (data[key] !== undefined) game.port[key] = data[key]
         }
-        if (data.savedAt) game.absence((Date.now() - data.savedAt) / 1000)
+        const away = data.savedAt ? Math.max(0, (Date.now() - data.savedAt) / 1000) : 0
+        for (const port of game.owned) {
+          const clocks = data.ports?.[port.def.id]?.clocks as Clocks | undefined
+          if (clocks) port.resume(clocks, away)
+        }
+        if (data.savedAt) game.absence(away)
         for (const { def, refunded } of game.owned) {
           if (refunded) game.awayNote += ` ${def.name} has a new town. $${refunded.toLocaleString()} came back for what is gone.`
         }
