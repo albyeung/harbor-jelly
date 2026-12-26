@@ -34,6 +34,11 @@ test('the simulation goes by the time it is given, never by the clock on the wal
   ])
 })
 
+test('nothing that goes wrong is passed over in silence', () => {
+  // `game.ts` puts a save aside that cannot be read and says so. `sharpness.ts` does without remembering what it cannot write down.
+  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'sharpness.ts': 2, 'sim/game.ts': 1 })
+})
+
 test('money moves in `sim/game.ts` alone, where it is counted', () => {
   // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins.
   expect(Object.keys(found(/\.(money|company)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'sim/game.ts'])

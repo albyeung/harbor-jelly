@@ -12,6 +12,8 @@ import type { Call } from './ship'
 import { UNLOCK_ORDER, YARD } from './yard'
 
 const SAVE_KEY = 'harbor-jelly-save-v2'
+// Where a save goes that could not be read.
+const SPOILT_KEY = 'harbor-jelly-save-spoilt'
 const OLD_SAVE_KEY = 'harbor-jelly-save-v1'
 const AWAY_CAP = 8 * 3600
 const AWAY_SHARE = 0.5
@@ -2002,8 +2004,16 @@ export class Game {
           if (refunded) game.awayNote += ` ${def.name} has a new town. $${refunded.toLocaleString()} came back for what is gone.`
         }
       }
-    } catch {
+    } catch (error) {
+      // Whatever went wrong, it is not the player's fault, and what they built must not be lost for it. The save is put aside whole, where a
+      // later version may still read it, and the game begins anew rather than with half of what was there.
+      console.error('The saved game could not be read. It is kept as ' + SPOILT_KEY, error)
+      const spoilt = localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_SAVE_KEY)
+      if (spoilt) localStorage.setItem(localStorage.getItem(SPOILT_KEY) ? `${SPOILT_KEY}-${Date.now()}` : SPOILT_KEY, spoilt)
       localStorage.removeItem(SAVE_KEY)
+      const anew = new Game()
+      anew.awayNote = 'Your saved game could not be read. It has been put aside, and nothing in it is lost.'
+      return anew
     }
     return game
   }
