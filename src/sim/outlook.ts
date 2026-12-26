@@ -259,11 +259,10 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const row = 1 + STREAK.step * sum(Array.from({ length: STREAK.most }, (_, k) => kept ** (k + 1)))
   const show = [0, 10, 5][port.boost('malagueta')]
   const ovation = show ? 1 + 2 / show : 1
-  const [fee, larder] = [port.worth * port.appeal, 1 + port.boost('atarazanas')]
   const lines$ = sum(lines.map((line, k) => {
     let bonus = onTime[k]
     for (const [n, step] of PACE.entries()) bonus += before(k, step.within) * (step.pays - (PACE[n + 1]?.pays ?? 1))
-    const paid = boxes[k] * line.fee * fee * (line.cargo === 'food' ? larder : 1)
+    const paid = boxes[k] * line.fee * port.worth * port.rateFor(line.cargo ?? 'goods')
     return often[k] * room * (paid + line.bonus * (bonus * row * ovation * port.appeal - (rules.fine ?? 0) * (1 - onTime[k])))
   }))
 

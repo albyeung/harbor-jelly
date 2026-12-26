@@ -301,8 +301,9 @@ export class Terminal {
   private take({ ships, queue, due }: Scene): void {
     this.queue.push(...queue)
     for (const [line, at] of due) this.nextCall.set(line, at)
-    for (const { berth, call, done } of ships) {
+    for (const { berth, call, done, held = 0 } of ships) {
       this.ships[berth].moor(call, done)
+      this.ships[berth].held = held
       if (call.work) this.nextJob.set(berth, call.work.built ? Infinity : this.game.time + 60)
     }
     // A hull for the player's own fleet lies where she was left.
@@ -315,7 +316,7 @@ export class Terminal {
     return {
       ships: this.ships.flatMap((ship, berth) => {
         if (!ship.call || ship.call.work?.own || ship.stage === 'away' || ship.stage === 'cast' || ship.stage === 'depart') return []
-        return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share }]
+        return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share, held: ship.held }]
       }),
       queue: [...this.queue], due: [...this.nextCall], imports: this.port.yardImports, exports: this.port.yardExports,
     }
@@ -635,8 +636,8 @@ export class Terminal {
   }
   // The same, if it has been worked out already.
   known(contract: Contract): Prospect | null {
-    const { levels, contracts, sailings, cranes, blocks, yards, gangs, products, trade, city } = this.port
-    const state = JSON.stringify([levels, contracts, sailings, cranes, blocks, yards, gangs, products, trade.in, trade.out, city?.levels, this.game.fleet.length])
+    // The player's own ships take up berths too.
+    const state = this.port.makeup + JSON.stringify(this.game.fleet.map(({ size, home, away }) => [size, home, away]))
     if (state !== this.prospects.state) this.prospects = { state, now: null, lines: new Map() }
     return this.prospects.lines.get(contract.id) ?? null
   }
@@ -1301,7 +1302,7 @@ export class Terminal {
 
   private paid(task: CraneTask, crane: Crane, colors: number[]): void {
     if (this.opening) return
-    const each = task.ship.call!.fee * this.port.appeal * (task.ship.call!.cargo === 'food' ? 1 + this.port.boost('atarazanas') : 1)
+    const each = task.ship.call!.fee * this.port.rateFor(task.ship.call!.cargo)
     let amount = 0
     let lost = 0
     for (const color of colors) {
@@ -1483,9 +1484,7 @@ export class Terminal {
       if (this.queue.length >= MAX_QUEUE) {
         // A booked ship that finds no room offshore goes away again, and that is noticed.
         if (def.booked) {
-          port.score(false)
-          port.stamp(false)
-          port.stats.diverted++
+          port.turnAway()
         }
         continue
       }
@@ -1555,9 +1554,7 @@ export class Terminal {
       if (g.time < due) continue
       this.nextCall.set(id, g.time + port.every(contract) * (0.8 + random() * 0.4))
       if (this.queue.length >= MAX_QUEUE) {
-        port.score(false)
-        port.stamp(false)
-        port.stats.diverted++
+        port.turnAway()
         continue
       }
       this.queue.push(callOf(contract, g.time, random))
@@ -1696,11 +1693,6 @@ export class Terminal {
     const used = (g.time - call.arrivedAt) / call.window
     const onTime = used <= 1
     const reward = this.port.reward(call.bonus, used)
-    const ovation = onTime && reward.sum > 0 ? this.port.ovation : 1
-    if (ovation > 1) {
-      reward.sum *= ovation
-      reward.note = `La Malagueta ×${ovation}`
-    }
     // A ship that came for work pays for it as she leaves: the whole price, or what the stage payments left.
     const fee = call.work ? Math.round(call.fee * (1 - ship.stagesPaid * STAGE_PAY) * this.port.appeal) : 0
     if (fee) g.earn(fee, this.port)
@@ -1738,13 +1730,9 @@ export class Terminal {
       const berth = this.ships.indexOf(ship)
       if (!WORKS[call.work.yard].booked) this.nextJob.set(berth, g.time + (call.work.built ? 25 : 40 + this.roll() * 60))
     }
-    // A late ship that is let off leaves the port's good name, its run and its stamps as they were.
-    const pardoned = !onTime && this.port.pardon(g.time)
-    if (pardoned) this.port.stats.late++
-    else this.port.score(onTime)
+    const { pardoned, permit } = this.port.judge(onTime, g.time)
     if (fee && !onTime) this.onPay(ship.deck, fee)
     const note = !call.urgent ? (onTime ? reward.note : spoilt ? 'Cargo spoilt' : '') : onTime ? `Rush ×${call.urgent.times}` : 'Stake lost'
-    const permit = !pardoned && this.port.stamp(onTime)
     this.onDeparture(ship.deck, (won || (onTime ? reward.sum : -fine) + fee) + fresh, onTime, permit, pardoned && !call.urgent && !spoilt ? 'Late, but forgiven' : note)
     ship.castOff()
   }

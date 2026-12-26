@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { UPGRADES, type Game, type Port } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
-import { PICTURES, Quiet } from '../src/sim/quiet'
+import { callOf, PICTURES, Quiet } from '../src/sim/quiet'
 import { chance, reseed } from '../src/sim/random'
 import { quayLift, riseOf } from '../src/sim/rates'
 import { Terminal } from '../src/sim/terminal'
@@ -239,6 +239,43 @@ test('a typhoon is not put off by going away and coming back', () => {
   expect(struck).toBeGreaterThan(0)
   expect(game.port.due.typhoon).toBeGreaterThan(game.time)
 }, 60000)
+
+test('what a ship has earned and is to be paid as she leaves in time goes with her, wherever the player is', () => {
+  const { game, port, terminal } = working(3, middling)
+  const scene = terminal.leave()
+  const line = port.contract(port.contracts[0])
+  const call = { ...callOf(line, game.time), window: 1e6 }
+  const quiet = new Quiet(game, port, { ...scene, queue: [], ships: [{ berth: 0, call, done: 0.5, held: 5000 }] })
+  // Back again before she sails: it is still hers to win.
+  expect(quiet.scene(0).ships[0].held).toBe(5000)
+  const back = new Terminal(game, port, flat, quiet.scene(0))
+  expect(back.leave().ships[0].held).toBe(5000)
+  // Not back: it is paid as she leaves, on top of the average.
+  const twin = working(3, middling)
+  const other = new Quiet(twin.game, twin.port, { ...scene, queue: [], ships: [{ berth: 0, call: { ...call }, done: 0.5 }] })
+  rest(game, quiet, 900)
+  rest(twin.game, other, 900)
+  expect(port.stats.earned - twin.port.stats.earned).toBeCloseTo(5000, 0)
+}, 60000)
+
+test('the cathedral forgives a late ship out of sight as it does in sight', () => {
+  const reliability = (stage: number) => {
+    const { game } = sim()
+    const port = game.ports.find(({ city }) => city)!
+    port.reliability = 100
+    port.contracts = port.def.contracts.slice(0, 5).map(({ id }) => id)
+    if (stage) port.city!.things.push({ kind: 'sights', style: 'catedral', stage } as never)
+    // One slow crane for five lines: nearly every ship is late.
+    const quiet = new Quiet(game, port)
+    port.stats.boxes = 1
+    rest(game, quiet, 1800)
+    return { reliability: port.reliability, late: port.stats.late }
+  }
+  const [bare, blessed] = [reliability(0), reliability(2)]
+  expect(bare.reliability).toBeLessThan(60)
+  expect(blessed.reliability).toBeGreaterThan(bare.reliability)
+  expect(blessed.late).toBeGreaterThan(0)
+})
 
 test('a rush job left behind is still won or lost, once', () => {
   const { game, port, terminal } = working(13, finished, 900)

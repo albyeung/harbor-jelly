@@ -987,6 +987,20 @@ export class Port {
     return plain[Math.floor(chance() * plain.length)]
   }
 
+  // How many times her fee a ship pays here for each ordinary box of what she carries. What is in the box comes on top (`worthOf`).
+  rateFor(cargo: CargoId): number {
+    return this.appeal * (cargo === 'food' ? 1 + this.boost('atarazanas') : 1)
+  }
+
+  // Everything the player has decided about this port that its takings follow from, as one text. An answer worked out from a port (`outlook`)
+  // holds for as long as this stays the same, so nobody has to remember to throw it away. `test/rules.test.ts` finds what is missing here.
+  // What moves by itself, like the market and the port's name, is left out.
+  get makeup(): string {
+    const { levels, contracts, sailings, homes, first, cranes, blocks, yards, gangs, products, trade, city } = this
+    const sights = city?.things.filter(({ kind }) => kind === 'sights').map(({ style, stage }) => [style, stage])
+    return JSON.stringify([levels, contracts, sailings, homes, first, cranes, blocks, yards, gangs, products, trade.in, trade.out, city?.levels, sights])
+  }
+
   // How many times the ordinary fee a box pays, by its colour, and what that comes to over all of them.
   worthOf(color: number): number {
     const ware = wareIn(color)
@@ -1310,7 +1324,9 @@ export class Port {
     const pace = PACE.find((p) => used <= p.within)
     const run = (1 + this.run) * this.appeal
     const note = [pace ? `${pace.name} ×${pace.pays}` : 'On time', this.streak > 0 ? `${this.streak + 1} in a row` : '']
-    return { sum: Math.round((bonus * (pace?.pays ?? 1) * run) / 10) * 10, note: note.filter(Boolean).join(' · ') }
+    const sum = Math.round((bonus * (pace?.pays ?? 1) * run) / 10) * 10
+    const ovation = used <= 1 && sum > 0 ? this.ovation : 1
+    return ovation > 1 ? { sum: sum * ovation, note: `La Malagueta ×${ovation}` } : { sum, note: note.filter(Boolean).join(' · ') }
   }
 
   // How much a run of ships on time adds to the next bonus, as a share.
@@ -1326,6 +1342,24 @@ export class Port {
     if (!onTime) this.reliability += (before - this.reliability) * JOB.gardens * this.past('gardens')
     if (onTime) this.stats.onTime++
     else this.stats.late++
+  }
+
+  // What a ship leaving does to the port's name, its run and its stamps, in sight or out of it. A late one that is let off leaves all three as
+  // they were.
+  judge(onTime: boolean, time: number): { pardoned: boolean; permit: boolean } {
+    if (!onTime && this.pardon(time)) {
+      this.stats.late++
+      return { pardoned: true, permit: false }
+    }
+    this.score(onTime)
+    return { pardoned: false, permit: this.stamp(onTime) }
+  }
+
+  // A ship found no room and went elsewhere, which counts against the port as a late one does.
+  turnAway(): void {
+    this.score(false)
+    this.stamp(false)
+    this.stats.diverted++
   }
 
   // Moves the wages' clock on. True when they are to be paid.

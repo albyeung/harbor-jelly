@@ -14,6 +14,8 @@ export interface Moored {
   berth: number
   call: Call
   done: number
+  // Earned already, and paid if she leaves in time (`Ship.held`).
+  held?: number
 }
 // Everything a port needs to know to open in the middle of things.
 export interface Scene {
@@ -134,10 +136,9 @@ export class Quiet {
 
   private judged(kind: 'prompt' | 'late' | 'diverted'): void {
     const { port } = this
-    if (kind === 'diverted') port.stats.diverted++
-    else port.stats.ships++
-    port.score(kind === 'prompt')
-    if (port.stamp(kind === 'prompt')) this.onPermit()
+    if (kind === 'diverted') return port.turnAway()
+    port.stats.ships++
+    if (port.judge(kind === 'prompt', this.game.time).permit) this.onPermit()
   }
 
   // Ships being built for the player are worked on whether or not anyone looks.
@@ -162,7 +163,7 @@ export class Quiet {
       if (done === undefined) this.inPort.set(vessel.id, game.time + view.moor + view.queue * view.turn + (vessel.aboard + hold) * view.each[vessel.fit])
       else if (game.time >= done) {
         this.inPort.delete(vessel.id)
-        const earned = (vessel.aboard + hold) * game.freight(vessel, port) * port.appeal * port.worth
+        const earned = (vessel.aboard + hold) * game.freight(vessel, port) * port.rateFor(vessel.fit) * port.worth
         game.earn(earned, port)
         vessel.earned += earned
         game.putToSea(vessel, port, hold)
@@ -187,7 +188,7 @@ export class Quiet {
       this.freight(ship.call, ship.done - before)
       if (ship.left > 0) continue
       log.ships.splice(k, 1)
-      this.leave(ship.call)
+      this.leave(ship.call, ship.held)
     }
     for (let k = 0; k < log.queue.length; k++) {
       const call = log.queue[k]
@@ -199,9 +200,9 @@ export class Quiet {
     }
     if (game.time < log.until || port.urgent) return
     // Whoever the averages do not count is not forgotten with the rest.
-    for (const { call, done } of [...log.ships, ...log.queue.map((call) => ({ call, done: 0 }))]) {
+    for (const { call, done, held } of [...log.ships, ...log.queue.map((call): Moored => ({ berth: 0, call, done: 0 }))]) {
       this.freight(call, 1 - done)
-      this.leave(call)
+      this.leave(call, held)
     }
     this.log = null
   }
@@ -217,14 +218,15 @@ export class Quiet {
   // the last two for their boxes as the work goes on, and all of them for what they bring as they leave.
   private freight(call: Call, share: number): void {
     if (call.contract || call.work || call.urgent) return
-    const earned = share * (call.unload + call.load) * call.fee * this.port.appeal * this.port.worth
+    const earned = share * (call.unload + call.load) * call.fee * this.port.rateFor(call.cargo) * this.port.worth
     this.game.earn(earned, this.port)
     const vessel = this.game.fleet.find(({ id }) => id === call.own)
     if (vessel) vessel.earned += earned
   }
-  private leave(call: Call): void {
+  private leave(call: Call, held = 0): void {
     const { game, port } = this
     const onTime = game.time - call.arrivedAt <= call.window
+    if (onTime && held) game.earn(Math.round(held), port)
     if (call.urgent) return void game.settleUp(port, call, onTime)
     const vessel = call.own === undefined ? undefined : game.fleet.find(({ id }) => id === call.own)
     if (vessel) return void game.putToSea(vessel, port, game.capacity(vessel))
@@ -239,7 +241,7 @@ export class Quiet {
     const { log, view, port } = this
     if (!log) return this.picture(visit)
     return {
-      ships: log.ships.map(({ berth, call, done }) => ({ berth, call, done })), queue: log.queue, due: [...log.due],
+      ships: log.ships.map(({ berth, call, done, held }) => ({ berth, call, done, held })), queue: log.queue, due: [...log.due],
       imports: port.yardImports, exports: port.stats.boxes ? view.exports : port.yardExports,
     }
   }
