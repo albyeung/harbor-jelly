@@ -191,6 +191,55 @@ test('whoever comes straight back finds the same ships, further on', () => {
   expect(quiet.scene(1)).toEqual(quiet.picture(1))
 })
 
+// Goes back and forth between a port and somewhere else, so many seconds at each.
+function restless(prepare: (game: Game) => void, every: number, seconds: number, each: (terminal: Terminal) => void = () => {}): Sim['game'] {
+  reseed(21)
+  const { game, terminal: first } = sim(prepare)
+  const { port } = game
+  let terminal: Terminal | null = first
+  let quiet: Quiet | null = null
+  for (let t = 1; t <= seconds * 20; t++) {
+    game.tick(0.05)
+    terminal?.update(0.05)
+    quiet?.tick(0.05)
+    if (terminal) each(terminal)
+    if (t % (every * 20)) continue
+    if (terminal) {
+      quiet = new Quiet(game, port, terminal.leave())
+      terminal = null
+    } else {
+      terminal = new Terminal(game, port, flat, quiet!.scene(t))
+      quiet = null
+    }
+  }
+  return game
+}
+
+test('coming and going neither saves the wages nor brings in more ships', () => {
+  const asking = (every: number) => {
+    const seen = new Set<number>()
+    const { port, payroll } = ((game) => ({ port: game.port, payroll: game.payroll(game.port) }))(
+      restless((game) => middling(game.ports[0]), every, 1200, ({ requests }) => requests.forEach(({ until }) => seen.add(until))))
+    // Twenty minutes, give or take the last payday.
+    expect(Math.abs(port.stats.wages - payroll * 20), `every ${every} s`).toBeLessThanOrEqual(payroll)
+    return seen.size
+  }
+  const [stays, goes] = [asking(5000), asking(20)]
+  expect(goes).toBeLessThanOrEqual(stays + 1)
+}, 60000)
+
+test('a typhoon is not put off by going away and coming back', () => {
+  let struck = 0
+  const game = restless((game) => {
+    const port = game.ports.find(({ def }) => def.rules?.typhoon)!
+    for (const one of game.ports) one.owned = one === port
+    game.active = game.ports.indexOf(port)
+    port.due.typhoon = game.time + 100
+  }, 15, 240, (terminal) => { if (terminal.typhoon) struck++ })
+  expect(struck).toBeGreaterThan(0)
+  expect(game.port.due.typhoon).toBeGreaterThan(game.time)
+}, 60000)
+
 test('a rush job left behind is still won or lost, once', () => {
   const { game, port, terminal } = working(13, finished, 900)
   port.money = 1e9

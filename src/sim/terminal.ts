@@ -9,7 +9,7 @@ import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, PAYDAY, STAGE_PAY, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
+import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -207,14 +207,9 @@ export class Terminal {
   // The barriers across the way in and the way out, each with the lane it guards.
   private barriers: { arm: THREE.Object3D; x: number; z: number }[] = []
   private tugs: Tug[] = []
-  private nextAsk = 0
   private asked = 0
-  private nextUrgent = 0
   private luck = 0
-  // This harbour's own weather and water: when the next typhoon strikes, until when it blows, and the signal
-  // mast and tide pole that show how things stand.
-  private nextBlow = Infinity
-  private blowUntil = 0
+  // The signal mast and the tide pole that show how this harbour's own weather and water stand.
   private stormMast: ReturnType<typeof stormMast> | null = null
   private tidePole: ReturnType<typeof tidePole> | null = null
   // What stands on each yard that is not a container berth, and when each next has work to do.
@@ -230,7 +225,6 @@ export class Terminal {
   readonly roadside = new THREE.ClippingGroup()
   private smoke = new Smoke()
   private puffClock = 0
-  private payClock = 0
   private busy = 0
   // Berth-seconds used and boxes moved lately, both fading, so their ratio is the going pace per box.
   private berthTime = 0
@@ -279,13 +273,16 @@ export class Terminal {
     this.luck = (game.ports.indexOf(port) + 1) * 7919
     // Only a tide ever moves it.
     water.level = 0
-    this.nextAsk = ASKING.gap[1]
+    const { due } = port
+    due.ask ??= ASKING.gap[1]
+    // What came up while nobody was here to see it has passed by.
+    if (due.rush < game.time) due.rush = 0
     // A rush job the game was closed on starts over, with her whole time to run.
     if (port.urgent && !scene) this.queue.push({ ...port.urgent, arrivedAt: game.time })
     const rules = port.def.rules
     if (rules?.typhoon) {
       const [least, most] = rules.typhoon.every
-      this.nextBlow = game.time + least + this.roll() * (most - least)
+      if (due.typhoon === null || due.typhoon < game.time) due.typhoon = game.time + least + this.roll() * (most - least)
       this.stormMast = stormMast()
       this.stormMast.group.position.set(STORM_MAST.x, QUAY_TOP, STORM_MAST.z)
       this.group.add(this.stormMast.group)
@@ -384,19 +381,20 @@ export class Terminal {
 
   // A typhoon is overhead: nothing works and nothing moves.
   get typhoon(): boolean {
-    return this.game.time < this.blowUntil
+    return this.game.time < this.port.due.calm
   }
 
   // Seconds until the typhoon that has been signalled strikes, or null with no signal up.
   get signal(): number | null {
-    const typhoon = this.port.def.rules?.typhoon
-    const left = this.nextBlow - this.game.time
-    return typhoon && left <= typhoon.warning ? Math.max(0, left) : null
+    const { def: { rules }, due } = this.port
+    if (!rules?.typhoon || due.typhoon === null) return null
+    const left = due.typhoon - this.game.time
+    return left <= rules.typhoon.warning ? Math.max(0, left) : null
   }
 
   // Brings the next typhoon this near, for looking at it.
   hasten(seconds: number): void {
-    if (this.port.def.rules?.typhoon) this.nextBlow = this.game.time + seconds
+    if (this.port.def.rules?.typhoon) this.port.due.typhoon = this.game.time + seconds
   }
 
   // The tide, from -1 at low water to 1 at high. A harbour without one stands at 0.
@@ -437,13 +435,13 @@ export class Terminal {
   // The harbour's own weather and water: a typhoon strikes when its warning has run out, and the tide turns.
   private season(): void {
     const g = this.game
-    const rules = this.port.def.rules
-    if (rules?.typhoon && g.time >= this.nextBlow) {
+    const { def: { rules }, due } = this.port
+    if (rules?.typhoon && g.time >= due.typhoon!) {
       const { every, blow } = rules.typhoon
-      this.blowUntil = g.time + blow
-      this.port.holdUntil = Math.max(this.port.holdUntil, this.blowUntil)
-      this.port.stormUntil = Math.max(this.port.stormUntil, this.blowUntil)
-      this.nextBlow = this.blowUntil + every[0] + this.roll() * (every[1] - every[0])
+      due.calm = g.time + blow
+      this.port.holdUntil = Math.max(this.port.holdUntil, due.calm)
+      this.port.stormUntil = Math.max(this.port.stormUntil, due.calm)
+      due.typhoon = due.calm + every[0] + this.roll() * (every[1] - every[0])
     }
     if (this.stormMast) this.stormMast.shapes.visible = this.signal !== null || this.typhoon
     if (this.tidePole) {
@@ -524,10 +522,11 @@ export class Terminal {
   // A rush job comes up, if the port can take one on: never two at once, nor one that a typhoon or the tide would spoil.
   private hurry(now = false): void {
     const { game: g, port } = this
-    if (!now && g.time < this.nextUrgent) return
+    const { due } = port
+    if (!now && g.time < due.rush) return
     // The first look only sets the time of the first one.
-    const again = now || this.nextUrgent > 0
-    this.nextUrgent = g.time + (URGENT.gap[0] + this.roll() * (URGENT.gap[1] - URGENT.gap[0])) / port.errands
+    const again = now || due.rush > 0
+    due.rush = g.time + (URGENT.gap[0] + this.roll() * (URGENT.gap[1] - URGENT.gap[0])) / port.errands
     if (!again || !port.levels.berth || port.reliability < URGENT.trust || port.urgent || this.urgent) return
     const sizes = afloat(port.levels.dredge).filter((size) => size !== 'coaster' && !this.tideBound.includes(size))
     const ship = sizes[Math.floor(this.roll() ** 0.7 * sizes.length)]
@@ -538,7 +537,7 @@ export class Terminal {
     // The faster boxes have been crossing this quay, the less time she gives for each.
     const brisk = this.moved > 10 ? Math.min(1, this.berthTime / this.moved / RUSH_PACE) : 1
     const window = Math.round((base + perBox * brisk * unload) / 5) * 5
-    if (g.time + URGENT.stands + window > this.nextBlow) return
+    if (g.time + URGENT.stands + window > (due.typhoon ?? Infinity)) return
     const pay = Math.round((unload * this.perBox * times) / 10) * 10
     this.urgent = {
       id: ++this.asked,
@@ -1348,12 +1347,8 @@ export class Terminal {
 
   update(dt: number): void {
     this.season()
-    if (!this.opening) {
-      this.payClock += dt
-      this.port.trade.clock += dt
-    }
-    if (this.payClock >= PAYDAY) {
-      this.payClock -= PAYDAY
+    if (!this.opening) this.port.trade.clock += dt
+    if (!this.opening && this.port.payable(dt)) {
       const { wages, retainers } = this.game.payday(this.port)
       this.onPayday(new THREE.Vector3(PAY_DESK.x, GROUND_Y + 0.12, PAY_DESK.z), wages)
       for (const { berth, amount } of retainers) this.onPay(new THREE.Vector3(BERTH_X[berth], QUAY_TOP + 0.3, -0.1), amount)
@@ -1517,8 +1512,8 @@ export class Terminal {
     const port = this.port
     this.jobs()
     for (let i = this.requests.length - 1; i >= 0; i--) if (g.time >= this.requests[i].until) this.requests.splice(i, 1)
-    if (g.time >= this.nextAsk) {
-      this.nextAsk = g.time + (ASKING.gap[0] + this.roll() * (ASKING.gap[1] - ASKING.gap[0])) / port.callers
+    if (g.time >= port.due.ask!) {
+      port.due.ask = g.time + (ASKING.gap[0] + this.roll() * (ASKING.gap[1] - ASKING.gap[0])) / port.callers
       if (this.requests.length < ASKING.most) this.ask()
     }
     if (this.urgent && g.time >= this.urgent.until) this.urgent = null

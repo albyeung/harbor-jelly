@@ -4,7 +4,7 @@
 // Two things let the player walk back in. For one round of its ships after it is left, a port keeps a list of them (`Log`): who lies
 // where, how many seconds each has to go, and when each line's next is due. So whoever comes straight back finds the same ships further on.
 // After that the list is thrown away, and the port opens on one of a few likely pictures (`picture`), worked out from the same outlook.
-import { MAX_QUEUE, PAYDAY, WORKS, type Contract, type Game, type Job, type Port, type Works } from './game'
+import { MAX_QUEUE, WORKS, type Contract, type Game, type Job, type Port, type Works } from './game'
 import { outlook, type Outlook } from './outlook'
 import { seeded } from './random'
 import type { Call } from './ship'
@@ -48,7 +48,6 @@ export class Quiet {
   // Imports in the yard. Only where the gate cannot keep up do they matter: they pile up until there is no room to land any more.
   private stock: number
   private owing = 0
-  private payClock = 0
   // Parts of ships and boxes that do not make a whole one yet.
   private carry = { boxes: 0, prompt: 0, late: 0, diverted: 0 }
   // The player's own ships that are in, and when each is done.
@@ -114,11 +113,7 @@ export class Quiet {
       this.reckoned = game.time
     }
     port.trade.clock += dt
-    this.payClock += dt
-    if (this.payClock >= PAYDAY) {
-      this.payClock -= PAYDAY
-      game.payday(port)
-    }
+    if (port.payable(dt)) game.payday(port)
     // A strike or a storm that the player left behind stops the work here too.
     if (game.time < port.holdUntil) return
     const { view, carry } = this

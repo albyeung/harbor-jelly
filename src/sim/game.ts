@@ -864,6 +864,10 @@ export class Port {
   // What was given back for the parts of an older town that are gone. Only for telling the player.
   refunded = 0
   private pardonAt = 0
+  // What comes up at this port by the clock, whoever is running it just then: `Terminal` in sight, `Quiet` out of it. Each of them is made
+  // anew whenever the player comes or goes, so nothing that is due may be kept by them, or going away and coming back would put it off or
+  // bring it on. The wages are counted in seconds since the last payday, all else in the game's own time.
+  readonly due: { wages: number; ask: number | null; rush: number; typhoon: number | null; calm: number } = { wages: 0, ask: null, rush: 0, typhoon: null, calm: 0 }
 
   constructor(readonly def: PortDef) {
     this.money = Math.round(START_CASH * this.size)
@@ -1322,6 +1326,14 @@ export class Port {
     if (!onTime) this.reliability += (before - this.reliability) * JOB.gardens * this.past('gardens')
     if (onTime) this.stats.onTime++
     else this.stats.late++
+  }
+
+  // Moves the wages' clock on. True when they are to be paid.
+  payable(seconds: number): boolean {
+    this.due.wages += seconds
+    if (this.due.wages < PAYDAY) return false
+    this.due.wages -= PAYDAY
+    return true
   }
 
   toJSON(): PortSave {
