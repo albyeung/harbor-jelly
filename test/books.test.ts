@@ -3,7 +3,7 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { COMPANY_SHARE, Game, PORTS, type Port } from '../src/sim/game'
-import { decisions, founded, quote, setups, tries, type Move } from './ports'
+import { decisions, designs, founded, quote, setups, tries, type Move } from './ports'
 import { faults } from './sound'
 
 const purse = (port: Port) => ({ money: port.money, permits: port.permits })
@@ -75,6 +75,18 @@ test('of everything taken in the company has its share, and a cost falls on the 
   }), tries(300))
 })
 
+// What a company and its ports hold that is not in the save, and why. Whatever else a field may be called, it has to come back: a new one that
+// is forgotten in `toJSON` fails here. (What `toJSON` writes is no measure, for it would leave the field out on both sides.)
+const UNSAVED: Record<string, string> = {
+  due: 'by `Port.clocks`, below', holdUntil: 'the same', stormUntil: 'the same', gateSlowUntil: 'the same', pardonAt: 'the same',
+  busy: 'kept by the terminal', carry: 'less than one ship', earnedMark: 'the pace is taken up again', refunded: 'only for telling the player',
+  speed: 'every session starts at 1', awayNote: 'only for telling the player', time: 'starts again with each session', clock: 'when to save next', persist: 'for tests',
+}
+const held = (game: Game): unknown => {
+  const kept = (thing: object) => Object.fromEntries(Object.entries(thing).filter(([key]) => !(key in UNSAVED)))
+  return JSON.parse(JSON.stringify({ ...kept(game), ports: game.ports.map(kept), fleet: game.fleet.map(({ due: _due, ...ship }) => ship) }))
+}
+
 test('a company comes out of its save as it went in, whatever has been decided', async () => {
   await fc.assert(fc.property(setups(), days, (setup, list) => {
     const game = founded(setup)
@@ -82,8 +94,7 @@ test('a company comes out of its save as it went in, whatever has been decided',
     game.persist = true
     game.save()
     const again = Game.load()
-    const state = ({ company, wageLevel, god, active, ports, fleet }: Game) => JSON.parse(JSON.stringify({ company, wageLevel, god, active, ports, fleet: fleet.map(({ due, ...ship }) => ship) })) as unknown
-    expect(state(again)).toEqual(state(game))
+    expect(held(again)).toEqual(held(game))
     again.fleet.forEach((ship, k) => expect(Math.abs(ship.due - again.time - (game.fleet[k].due - game.time))).toBeLessThan(1e-6))
     const clocks = ({ ports, time }: Game) => ports.map((port) => port.clocks(time))
     expect(clocks(again)).toEqual(clocks(game))
@@ -107,5 +118,40 @@ test('time away pays the pace of each port for as long as it counts, and no pace
     expect(Math.abs(paid(8 * 3600) - paid(1e7))).toBeLessThan(1e-3)
     expect(paid(119)).toBe(0)
     expect(paid(long)).toBeLessThanOrEqual(Math.max(0, rate) * Math.min(long, 8 * 3600) + 1)
+    // To the dollar: the pace, held to what 160 of its boxes a minute would bring, for the share of it the port keeps up alone.
+    const { port } = founded(setup)
+    const pace = Math.max(0, Math.min(rate, (160 / 60) * port.fee * port.worth * port.appeal))
+    expect(Math.abs(paid(1000) - pace * 1000 * port.unwatched)).toBeLessThanOrEqual(1)
+  }), tries(150))
+})
+
+test('a voyage is paid for by the port she leaves, and she makes for the other end of her trade with what is aboard', async () => {
+  const trade = fc.record({ far: fc.boolean(), handled: fc.nat(60), loaded: fc.nat(20) })
+  await fc.assert(fc.property(setups(), designs, trade, (setup, design, { far, handled, loaded }) => {
+    const game = founded({ ...setup, ships: [] })
+    const { port } = game
+    const other = game.ports.find((one) => one !== port)!
+    other.owned = true
+    const ship = game.commission(port, design)
+    if (!far) ship.away = other.def.id
+    const hold = ship.aboard
+    // Half-way through a call she has only the rest to do, and all of it is one hold landed and one taken on.
+    ship.handled = Math.min(handled, 2 * hold)
+    const call = game.hail(ship, port)
+    expect([call.unload, call.load].every((boxes) => boxes >= 0 && boxes <= hold)).toBe(true)
+    expect(call.unload + call.load).toBe(2 * hold - ship.handled)
+    expect(call.load === hold || call.unload === 0, 'she lands everything before she loads').toBe(true)
+    expect(call.window).toBeGreaterThan(call.unload + call.load)
+
+    const [here, there, company] = [port.money, other.money, game.company]
+    const cost = game.putToSea(ship, port, loaded)
+    expect(cost).toBeGreaterThan(0)
+    expect(near(port.money, here - cost)).toBe(true)
+    expect([other.money, game.company, ship.earned, ship.voyages, ship.handled, ship.calling]).toEqual([there, company, -cost, 1, 0, false])
+    expect([ship.at, ship.aboard]).toEqual(far ? [port.def.id, hold] : [other.def.id, loaded])
+    expect(ship.due).toBeGreaterThan(game.time)
+    if (far) return
+    game.putToSea(ship, other, loaded)
+    expect(ship.at).toBe(port.def.id)
   }), tries(150))
 })

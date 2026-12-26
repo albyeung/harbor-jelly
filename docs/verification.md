@@ -46,9 +46,11 @@ Add one only for a fault that has happened or a rule in `CLAUDE.md`. What it can
 It breaks the code in small ways and sees whether a test notices. It is not installed, for it adds 161 packages for something done now and then. In a copy of the repository:
 
     npm install --no-save @stryker-mutator/core @stryker-mutator/vitest-runner
-    npx stryker run --testRunner vitest --concurrency 2 --mutate "src/sim/game.ts:<from>-<to>"
+    npx stryker run     # with a stryker.config.json such as this
+    { "testRunner": "vitest", "vitest": { "configFile": "vitest.few.ts" }, "concurrency": 2, "mutate": ["src/sim/game.ts:<from>-<to>"] }
 
-Give it single functions and only the quick tests, or it takes hours.
+165 breaks took two minutes with the quick tests alone, two at a time, and would have taken twenty with `play.test.ts`. So give it single functions, and in
+`vitest.few.ts` only the tests that are about them. Its first run showed that nothing said how much time away has to pay, nor that a voyage costs money.
 
 ## What was looked at, and why it was or was not taken (2026-12-26)
 
