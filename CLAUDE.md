@@ -3,8 +3,12 @@
 Desktop idle game about managing a container port. It runs as a strip along the bottom of the screen, and the strip shows the live port. TypeScript, Three.js (WebGPU renderer), Vite, Electron.
 
 - `npm start` builds and opens the strip window. `npm run dev` runs it in a browser.
-- `npm test` runs the simulation without a window (`test/`): on-time service, no seizing up, box conservation,
-  save and load, and a player who follows the port's advice for three hours. Run it after any change to `src/sim/`.
+- `npm run check` before every commit (half a minute): types, lint, the rules of this file, and money, saves and time held to books of their own in games made up
+  by chance. `npm run check:full` before anything goes into `main`: that and every test; GitHub runs it too. `npm run check:deep` after a change to money,
+  time, saves or the averages. How it works and how to add to it: `docs/verification.md`. **What must always be true, what is only approximate, what is mere
+  balance and what nobody has decided: `docs/invariants.md`.** Read that before changing a rule of the game.
+- `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for three hours. Run it after any
+  change to `src/sim/`.
 - `npm run bench` times the simulation and prints a fingerprint of what came of it; `npm run bench:app` measures the game in its window (`docs/performance.md`).
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
 - `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
@@ -242,7 +246,7 @@ to whatever here a machine can check.
    and without pictures and wants the same to the last cent.
 4. **Time is never lost and never made.** The `Ledger` (`sim/ledger.ts`) is owed what the clock shows and paid in whole steps, seen or unseen, so the number of
    pictures can be changed at will. From two minutes on it is an absence (`Game.absence`). What is due at a port at some moment is
-   in `Port.due`, never in `Terminal` or `Quiet`: both are thrown away whenever the player comes or goes.
+   in `Port.due`, never in `Terminal` or `Quiet`: both are thrown away whenever the player comes or goes. `Port.clocks` saves it, as the time still to run.
 5. **A rule of the game is written once, on `Port` or `Game`,** and asked by the port in sight (`Terminal`), the one out of sight (`Quiet`), the averages
    (`outlook`) and the panel alike. See the table. If two of them would each need the same sum, it belongs on `Port`.
 6. **Exact where it is seen, averages where it is not.** What the player watches is simulated and seeded (`sim/random.ts`). What they do not is worked out by law
@@ -266,21 +270,35 @@ to whatever here a machine can check.
 | A machine or vehicle | a class in `sim/` whose `update(dt)` only works out and whose `show()` only places; its speeds and distances in `sim/motion.ts` and its time for a job in `sim/rates.ts`, so that averages follow; its model in a `Crowd`'s group | speeds written anywhere else, a pose read back in `update` |
 | Something that moves for the eye | `Terminal.show`, `scenery()` in `main.ts` or the `update` of what owns it, by the seconds it is given (`played` if it goes with the game's time); on the graphics chip where many do the same (`people.ts`) | a timer, a fixed amount per picture, anything new made while it runs |
 | An upgrade | a line in `UPGRADES`, `GOODS`, `TOWN` or `LEVELS`; what must come before in `Port.needs`; its effect in `Terminal.configure` (or a getter on `Port`) **and** in `outlook.ts`; a folder in `FOLDERS`; its blueprint in `Terminal.preview` | a price or a condition in the panel |
-| A boost, a tax, a new way to be paid | a getter or method on `Port`: `rateFor` (each box), `reward` (leaving in time), `judge` and `turnAway` (name, run, stamps), `worth` and `worthOf` (contents), `vigour` (pace), `thrift` (prices), `payable` (wages). Money only moves through `Game.earn` and `Game.pay` | the same sum in `Terminal` and again in `Quiet` |
+| A boost, a tax, a new way to be paid | a getter or method on `Port`: `rateFor` (each box), `reward` (leaving in time), `judge` and `turnAway` (name, run, stamps), `worth` and `worthOf` (contents), `vigour` (pace), `thrift` (prices), `payable` (wages). Money only moves through `Game.earn`, `Game.pay` (a price) and `Game.spend` (a cost that buys nothing) | the same sum in `Terminal` and again in `Quiet` |
 | Something the player decides about a port | a field on `Port`, in `toJSON` and `restore`, and in `Port.makeup` if takings follow from it | keeping it in `Terminal` |
-| Something that comes round by the clock | a moment in `Port.due`; whatever each half of the game does about it | a countdown in `Terminal` or `Quiet` |
+| Something that comes round by the clock | a moment in `Port.due`, and in `Port.clocks` and `Port.resume` for the save; whatever each half of the game does about it | a countdown in `Terminal` or `Quiet` |
 | A ship or a parcel with something still owing on it | carried in `Moored` through `Terminal.leave`, `Quiet` and `Terminal.take`, and settled by whoever has it as she leaves | dropping it as the player looks away |
 | A port | an entry in `PORTS`, rules in `Rules` kept by `Terminal` and `outlook` both, a look (`harbor.ts`) or an `Art` | anything that runs while the port is out of sight, beyond `Quiet.tick` |
 | Something in the panel | markup built once, then text and classes patched in `refresh()`; a `row` for cards | rebuilding what is there, a number worked out by the panel itself |
 | Something flying over the picture | `Fx`, painted once and only moved | text or size painted afresh as it goes |
 
+### Before a new feature is begun
+
+Answer these in a line each, in the plan or the commit. Where one has no good answer the design is not ready.
+
+1. **Right:** which laws in `docs/invariants.md` does it touch, and does it need one of its own? What is not decided is asked, not guessed.
+2. **With the rest:** what does it do to rush jobs, the player's own ships, the other yards, god mode, time away, a port out of sight?
+3. **Whose it is:** which one object owns each thing it remembers, is it saved, and what does an old save give?
+4. **What it costs:** does it grow with ports, boxes, vehicles or pictures? How often is it worked out, and why?
+5. **Seen or unseen:** does it come out the same undrawn?
+6. **Again:** what is there already that does it, and what will the next feature get from it for free?
+7. **Shown to be so:** which test would fail if it were wrong? A check a machine can make is worth more than a sentence here.
+8. **Going wrong:** what happens after a month of running, and if it breaks, who is told?
+
 ### Before a new feature is done
 
+- [ ] Its laws are in `docs/invariants.md`, its moves in `test/ports.ts`, and each new test has been seen to fail with the thing broken.
 - [ ] Whoever looks away and comes back, over and over, gains nothing and loses nothing by it.
 - [ ] It is felt out of sight, or stands in `test/rules.test.ts` with its reason.
 - [ ] It comes out the same at 5 pictures a second as at 30 (`pictures=5`), at 50 times the speed, and after saving and loading.
 - [ ] At rest it does nothing. What it makes is let go of: `npm run bench:app switching` ends where it was halfway.
-- [ ] `npm test` passes. Where nothing was meant to change, `npm run bench` prints the same fingerprints.
+- [ ] `npm run check:full` passes. Where nothing was meant to change, `npm run bench` prints the same fingerprints.
 - [ ] If it is big, or on screen all the time: `npm run bench:app` before and after, in turns, with the numbers in `docs/performance.md`.
 
 ## Layout
@@ -311,7 +329,8 @@ to whatever here a machine can check.
   them there and nowhere else. Only how things get in each other's way is measured, the twelve numbers of `FIT`. They were fitted to 142
   ordinary ports run without a window: half come within 5% of what the port really takes, 134 within 20%. Of 59 lopsided ones (one thing
   at its most or least), which were not used for the fitting, 55 come within 20% and the worst is 28% off. Ports on the edge of having too
-  many ships are the hardest. `test/quiet.test.ts` compares some of each.
+  many ships are the hardest. `test/quiet.test.ts` compares some of each, and `test/forecast.test.ts` ports made up by chance. The other yards' ships need room offshore like the rest: until
+  2026-12-26 the averages left that out, and a crowded port with docks made up to 2.6 times too much out of sight.
 - Two things are not true yet out of sight: berths kept for a line (`Port.homes`) and first call on tractors (`Port.first`) are not in the averages, so
   a port arranged by hand rests at less than it earns in sight (`docs/performance.md`).
 - Behind a gate that is too slow nothing seems wrong until the yard is full of imports. A resting port therefore keeps count of them (`Quiet.stock`).
