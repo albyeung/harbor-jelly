@@ -35,6 +35,7 @@ import { stroller } from './malaga/cats'
 import { CAT_SIZE, townLevel, townSteps } from './models/town'
 import { GROUND_Y, ROAD } from './sim/layout'
 import { random } from './sim/random'
+import { Ledger } from './sim/ledger'
 import { YARD_SIZE, blockCenter } from './sim/yard'
 import { CATS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing } from './sim/city'
 import './matte'
@@ -47,6 +48,9 @@ const STEP = FRAME
 // Running fast: the milliseconds of each frame it may take, and between saves.
 const BUDGET = 36
 const SAVE_GAP = 2000
+// How far the game may be behind the clock and still catch up in full sight, coins and all. Further behind it does so as it does unseen, for
+// this many milliseconds of each picture.
+const BEHIND = { steps: 12, budget: 20 }
 // The view the game opens on. From there the player drags it anywhere and zooms from one worker to the whole port. While the
 // panel is open the camera goes to whatever the open folder is about.
 const VIEW = { width: 15, margin: 0.4, height: 2.3, fov: 12, pitch: 0.42, y: 0.16, z: -0.08, up: 0.45 }
@@ -879,12 +883,14 @@ const perf = params.has('perf') ? new Perf(renderer, Number(params.get('perf')),
 // For poking at the scene from the console while it is measured.
 if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline, travel, travelling: () => travelling } })
 let last = performance.now()
+// What the clock says has gone by and the game has not played yet, seen or unseen. From two minutes on it is an absence (`Game.absence`).
+const ledger = new Ledger(STEP, 120)
 // The time of day at the last frame. The frame clock may stand still while the computer sleeps, but this does not.
 let seen = Date.now()
 // Counts what went by since the last look at the clock. Time in which nothing ran at all, because the computer slept, counts
 // as the game being closed. Returns the seconds that are still to be played.
 function catchUp(): number {
-  const gone = (Date.now() - seen) / 1000
+  const gone = Math.max(0, Date.now() - seen) / 1000
   seen = Date.now()
   game.absence(gone)
   if (!game.awayNote) return gone
@@ -894,19 +900,17 @@ function catchUp(): number {
 }
 // While the strip is out of sight (the screen is locked, or another program fills it) nothing is drawn and no frames come. The
 // port works on all the same, in the same steps, to the beat of a clock of its own, since a hidden page's timers are slowed down.
-let owed = 0
 let beat: Worker | null = null
 function unseen(): void {
-  owed = Math.min(60, owed + catchUp())
-  owed -= rush(owed * game.speed, UNSEEN.budget) / game.speed
+  ledger.owe(catchUp())
+  ledger.paid(rush(ledger.steps * STEP * game.speed, UNSEEN.budget) / game.speed)
   // Racing falls short of what is asked, as it does in sight.
-  if (game.speed > 1) owed = 0
+  if (game.speed > 1) ledger.forget()
   ui.refresh()
 }
 function watch(): void {
   beat?.terminate()
   beat = null
-  owed = 0
   if (!document.hidden) return
   beat = new Worker(URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${UNSEEN.every})`])))
   beat.onmessage = unseen
@@ -979,6 +983,9 @@ await prime()
 void loading.finish()
 if (perf) console.log(`LOADING ${loading.log.join(' | ')}`)
 last = performance.now()
+// Time behind the loading screen is nobody's.
+seen = Date.now()
+ledger.forget()
 
 // ?press=<selector> clicks an element a few seconds in, to exercise a button without a mouse. Several
 // selectors parted by semicolons are clicked one after another.
@@ -1005,8 +1012,6 @@ if (params.has('fps')) {
   setTimeout(sample, Math.max(0.5, Number(params.get('fps'))) * 1000)
 }
 
-// Seconds that have gone by and not been played yet. Less than nothing when the game is a little ahead.
-let unplayed = 0
 renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
   // Thirty pictures a second is plenty for ships and cranes, but not for the whole view going by.
@@ -1014,17 +1019,22 @@ renderer.setAnimationLoop((now) => {
   last = now
   const began = performance.now()
   perf?.begin()
-  catchUp()
-  const moment = Math.min(elapsed, 0.05)
+  ledger.owe(catchUp())
+  // What only moves for the eye does not leap, however long the last picture took.
+  const moment = Math.min(elapsed, 0.1)
   if (game.speed === 1) {
-    // Whole steps only. What is left over counts for the next picture, so that nearly every one has just one step to show.
-    unplayed += moment
-    for (; unplayed > STEP / 2; unplayed -= STEP) if (step(STEP)) save()
+    const due = ledger.steps
+    if (due > BEHIND.steps) ledger.paid(rush(due * STEP, BEHIND.budget))
+    else for (let n = due; n > 0; n--) {
+      ledger.paid(STEP)
+      if (step(STEP)) save()
+    }
     perf?.mark('play')
     scenery(moment)
   }
   else {
-    const played = rush(moment * game.speed, BUDGET)
+    ledger.forget()
+    const played = rush(Math.min(moment, 0.05) * game.speed, BUDGET)
     ui.pace(played, elapsed)
     perf?.mark('play')
     scenery(moment, played)
