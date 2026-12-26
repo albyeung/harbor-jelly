@@ -9,6 +9,8 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   balance and what nobody has decided: `docs/invariants.md`.** Read that before changing a rule of the game.
 - `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for three hours. Run it after any
   change to `src/sim/`.
+- `npm run bench:accuracy` shows how near ports out of sight come to themselves (run it before and after touching `outlook.ts` or `rates.ts`), and `npm run bench:memory` what each port
+  adds to memory.
 - `npm run bench` times the simulation and prints a fingerprint of what came of it; `npm run bench:app` measures the game in its window (`docs/performance.md`).
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
 - `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
@@ -188,6 +190,9 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - God mode (`Game.god`, a switch in the settings) makes every price free: nothing is short and nothing is
   deducted, so real balances are untouched. Prerequisites still apply. Keep it working when adding a resource:
   `Game.lacks` and `Game.pay` are the only two places that need to know.
+- A save that cannot be read is never lost and never written over (`Game.load`, `putAside`), and the last good one is kept beside it. What a save may hold is read off a new company
+  (`fits`), so give every new field its proper kind from the start. `docs/verification.md` says how to bring one back.
+- What the economic investigation is to settle (wages without end, debt, god mode) is in `docs/economy-questions.md`. Change none of it in passing.
 - The settings' Speed (`Game.speed`, 1 to 500 times) is for testing and is never saved. `rush()` in `main.ts`
   repeats the ordinary small step of the simulation, never a longer one, and leaves out coins, wakes, chimes and
   notifications (`Terminal.hasty` also looks the machines over only four times a second); the chip shows the speed really reached. It plays on the real save unless `fresh=1` is given.
@@ -247,6 +252,8 @@ to whatever here a machine can check.
 4. **Time is never lost and never made.** The `Ledger` (`sim/ledger.ts`) is owed what the clock shows and paid in whole steps, seen or unseen, so the number of
    pictures can be changed at will. From two minutes on it is an absence (`Game.absence`). What is due at a port at some moment is
    in `Port.due`, never in `Terminal` or `Quiet`: both are thrown away whenever the player comes or goes. `Port.clocks` saves it, as the time still to run.
+   `Game.time` is saved and goes on where it stood, and with it the hour, the tide and the weather; so does the wait for the next decision (`Game.deciding`). Neither moves on while
+   the game is closed. So never take the game to begin at 0: count from `game.time`.
 5. **A rule of the game is written once, on `Port` or `Game`,** and asked by the port in sight (`Terminal`), the one out of sight (`Quiet`), the averages
    (`outlook`) and the panel alike. See the table. If two of them would each need the same sum, it belongs on `Port`.
 6. **Exact where it is seen, averages where it is not.** What the player watches is simulated and seeded (`sim/random.ts`). What they do not is worked out by law

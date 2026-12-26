@@ -3,8 +3,9 @@
 name: check
 on:
   pull_request:
+  # Every branch, so that a commit has its verdict before it is pushed to main (docs/github-checks.md).
   push:
-    branches: [main]
+    branches: ['**']
 permissions:
   contents: read
 concurrency:

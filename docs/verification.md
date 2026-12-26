@@ -7,6 +7,8 @@
 | `npm run check:deep` | after a change to money, time, saves or the averages; weekly on GitHub | twenty times as many games by chance, from new seeds, and the benchmark's fingerprints | about 10 minutes |
 | Mutation testing | now and then, on a few functions | whether the tests would notice | below |
 | `npm run bench`, `bench:app` | before and after anything big | speed, never a pass or a fail | `docs/performance.md` |
+| `npm run bench:accuracy` | before and after a change to `outlook.ts` or `rates.ts` | how near a hidden port comes to itself, at 71 frozen ports | 80 s |
+| `npm run bench:memory` | after anything that is kept, drawn or made per port | what each port adds to memory, and whether it levels off | 2 minutes |
 
 What has to hold is in `docs/invariants.md`. None of this needs Claude. `.claude/skills/harbor-audit` tells Claude how to use it.
 
@@ -26,6 +28,17 @@ a ship of the player's own in it. When you add a kind of move, add it to those c
 passes. The linter finds it if you forget.
 
 Never make a test pass by taking a move away or widening a tolerance without saying why in `docs/invariants.md`.
+
+## When a save cannot be read
+
+It is in the same place as the save (the program's `localStorage`), under `harbor-jelly-save-spoilt`, `…-spoilt-2` and so on, each whole and never written over. The last good
+one, `harbor-jelly-save-good`, is as old as the last opening or an hour at most. The game takes that by itself. To bring back one that was put aside, once
+whatever could not read it is mended, open the developer tools (Alt+Cmd+I) and give the console this line, all at once:
+
+    localStorage.setItem('harbor-jelly-save-v2', localStorage.getItem('harbor-jelly-save-spoilt')); location.reload()
+
+`fits` in `game.ts` compares a save with a company that has just begun, so a new field is looked at without anyone adding it. What it refuses must never have been written
+by an earlier version: try old saves before making it stricter.
 
 ## Adding a mechanic
 
