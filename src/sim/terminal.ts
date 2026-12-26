@@ -5,10 +5,11 @@ import { BOOTHS, RIGS, TRACTORS, barrier, booth, signalMast } from '../models/ve
 import { C } from '../style'
 import type { Water } from '../water'
 import { callOf, workCall, type Scene } from './quiet'
+import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { CARGO, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, PAYDAY, STAGE_PAY, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
+import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, PAYDAY, STAGE_PAY, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -98,6 +99,14 @@ function shown(object: THREE.Object3D | null): boolean {
 }
 // Berths busier than this have no room for another line.
 export const ROOM_TO_GROW = 0.6
+// A line is only advised if the port would take this much more with it. The best payer comes first among those that would keep the port's
+// ships to their times; if none would, the one that comes nearest to it.
+const WORTHWHILE = 0.1
+export const PUNCTUAL = 0.7
+
+// What signing a line would do to the port in the long run: money a minute (after the company's cut), the same as a share of what comes in
+// now, and the share of all ships that would leave on time.
+export interface Prospect { more: number; share: number; onTime: number }
 const BUSY_FADE = 240
 const PACE_FADE = 600
 // Berth-seconds a box, assumed until enough boxes have been moved to measure it.
@@ -614,6 +623,42 @@ export class Terminal {
     return ((contract.unload + contract.load) * pace) / this.port.every(contract) / this.port.quays.length
   }
 
+  // Worked out from the port's machines and lines (`outlook.ts`), not from how busy the berths have been: ships that share machines slow each
+  // other down, which no line's own pace shows. Takes a millisecond or two, so each answer is kept until something in the port changes.
+  prospect(contract: Contract): Prospect {
+    const { game, port } = this
+    const known = this.known(contract)
+    if (known) return known
+    const now = (this.prospects.now ??= outlook(game, port))
+    const then = outlook(game, Object.create(port, { contracts: { value: [...port.contracts, contract.id] } }) as Port)
+    const more = then.pays - now.pays
+    const prospect = {
+      more: more * 60 * (1 - COMPANY_SHARE), share: more / Math.max(1e-6, now.pays),
+      onTime: then.prompt / Math.max(1e-9, then.prompt + then.late + then.diverted),
+    }
+    this.prospects.lines.set(contract.id, prospect)
+    return prospect
+  }
+  // The same, if it has been worked out already.
+  known(contract: Contract): Prospect | null {
+    const { levels, contracts, sailings, cranes, blocks, yards, gangs, products, trade, city } = this.port
+    const state = JSON.stringify([levels, contracts, sailings, cranes, blocks, yards, gangs, products, trade.in, trade.out, city?.levels, this.game.fleet.length])
+    if (state !== this.prospects.state) this.prospects = { state, now: null, lines: new Map() }
+    return this.prospects.lines.get(contract.id) ?? null
+  }
+  private prospects: { state: string; now: Outlook | null; lines: Map<string, Prospect> } = { state: '', now: null, lines: new Map() }
+
+  // The line on offer that suits the port best, if any would do it good.
+  get nextLine(): Contract | null {
+    const { port } = this
+    const good = port.def.contracts.filter((c) => port.canSign(c.id) && this.prospect(c).share >= WORTHWHILE)
+    const rank = (c: Contract) => {
+      const { share, onTime } = this.prospect(c)
+      return onTime >= PUNCTUAL ? 1 + share : onTime
+    }
+    return good.sort((a, b) => rank(b) - rank(a))[0] ?? null
+  }
+
   // Seconds until a contract's next ship arrives offshore.
   nextIn(contract: string): number | null {
     const due = this.nextCall.get(contract)
@@ -734,7 +779,10 @@ export class Terminal {
         return { cause: null, stage: 'Berth', text: 'There is room for another line. The next ones need deeper water: dredge.' }
       }
       if (!left.length) return { cause: null, stage: null, act: 'lines', text: 'Every line calls here, with room to spare. Ask for more sailings.' }
-      return { cause: null, stage: null, act: 'lines', text: 'There is room for another line.' + this.tip() }
+      const next = this.nextLine
+      if (next) return { cause: null, stage: null, act: 'lines', text: `There is room for another line. ${next.line} would fit best.` }
+      // None can be had yet for want of a better record. Otherwise all of them would only make ships late, whatever room there seems to be.
+      if (!left.some((c) => port.canSign(c.id))) return { cause: null, stage: null, act: 'lines', text: 'There is room for another line.' + this.tip() }
     }
     // Nothing is wrong, but another line would not fit. Point at what would make room.
     const text = `The berths are busy ${Math.round(this.busy * 100)}% of the time. `

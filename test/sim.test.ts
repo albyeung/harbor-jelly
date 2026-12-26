@@ -7,7 +7,7 @@ import { random, reseed } from '../src/sim/random'
 import { WARE_SHARE, market, wareOf, type WareId } from '../src/sim/wares'
 import * as THREE from 'three/webgpu'
 import { BERTH_X } from '../src/sim/layout'
-import { ROOM_TO_GROW, Terminal, URGENT } from '../src/sim/terminal'
+import { Terminal, URGENT } from '../src/sim/terminal'
 import type { Ship } from '../src/sim/ship'
 import { blockCenter } from '../src/sim/yard'
 import { firstMachines, maxOut, onTimeShare, sim } from './harness'
@@ -1199,9 +1199,9 @@ test('following the advice grows a port from one feeder line to deep-sea ships',
     const affordable = UPGRADES
       .filter((u) => game.canBuy(port, u.id) && (!stage || u.stage === stage))
       .sort((a, b) => game.cost(port, a.id) - game.cost(port, b.id))
-    const next = port.def.contracts.find((c) => !port.contracts.includes(c.id))
-    // Sign when the port itself says there is room.
-    const room = terminal.diagnosis().cause === null && terminal.load < ROOM_TO_GROW
+    // Sign when the port itself says there is room, and what it says would fit.
+    const room = /^There is room for another line/.test(terminal.diagnosis().text)
+    const next = (room && terminal.nextLine) || port.def.contracts.find((c) => !port.contracts.includes(c.id))
     if (next && room && port.canSign(next.id) && game.time - lastSigned > 600) {
       lastSigned = game.time
       note(`signed ${next.line}`)
@@ -1581,4 +1581,26 @@ test('a save from when the port had crews opens with every machine at work, whoe
     const again = JSON.parse(localStorage.getItem('harbor-jelly-save-v2')!).ports[PORTS[0].id]
     for (const key of ['workers', 'applicants', 'serial', 'training', 'crews']) expect(again).not.toHaveProperty(key)
   }
+})
+
+test('there is room for another line only if one would pay, and the one named does', () => {
+  // The first hour of every new port: two lines on one berth, with cranes that leave it free nearly half the time.
+  const { game, port, terminal, run } = harbour('sound', (port) => {
+    port.contracts = ['feeder', 'intra']
+    port.reliability = 100
+    Object.assign(port.levels, { crane: 1, craneSpeed: 4, carrier: 4, carrierSpeed: 3, yardBlock: 1, stackHeight: 1, yardCrane: 2, gate: 1 })
+  })
+  run(1500)
+  for (const c of port.def.contracts.filter((c) => port.canSign(c.id))) expect(terminal.prospect(c).more, c.line).toBeLessThan(0)
+  expect(terminal.nextLine).toBeNull()
+  expect(terminal.diagnosis().text).not.toMatch(/^There is room/)
+  // What has been worked out is kept while time goes by, and worked out again once something is built.
+  const [first] = port.def.contracts.filter((c) => port.canSign(c.id))
+  run(5)
+  expect(terminal.known(first)).not.toBeNull()
+  game.buy(port, 'berth')
+  expect(port.quays.length).toBe(2)
+  expect(terminal.known(first)).toBeNull()
+  expect(terminal.nextLine).not.toBeNull()
+  expect(terminal.prospect(terminal.nextLine!).share).toBeGreaterThan(0.1)
 })

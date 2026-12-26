@@ -21,7 +21,7 @@ import {
   type Vessel, type Works,
 } from './sim/game'
 import { BERTH_X, CLASSES, GATE_X, deepest, type ClassId } from './sim/layout'
-import { ASKING, URGENT, type Cause, type Target, type Terminal } from './sim/terminal'
+import { ASKING, PUNCTUAL, URGENT, type Cause, type Target, type Terminal } from './sim/terminal'
 import { chime, notify, purchase, signed } from './sound'
 import { C } from './style'
 import { city } from './city'
@@ -1027,15 +1027,20 @@ export class UI {
     })
     el('.noask').hidden = requests.length > 0
 
+    let worked = false
     for (const c of port.def.contracts) {
       const card = el(`.deal[data-deal=${c.id}]`)
       const active = port.contracts.includes(c.id)
       const blocker = active ? null : port.blocker(c.id)
       card.dataset.state = active ? 'active' : blocker ? 'locked' : 'open'
       const next = this.terminal.nextIn(c.id)
-      // For a line on offer, how full it would make the berths: over 100% and ships queue for good.
-      const then = this.terminal.load + this.terminal.forecast(c)
-      card.dataset.fit = then > 1 ? 'over' : then > 0.85 ? 'tight' : 'fine'
+      // For a line on offer, what it would do to the port. One is worked out at a time, or a long row would hold the picture up.
+      if (!active && !blocker && !worked && !this.terminal.known(c)) {
+        this.terminal.prospect(c)
+        worked = true
+      }
+      const prospect = active || blocker ? null : this.terminal.known(c)
+      card.dataset.fit = !prospect ? 'fine' : prospect.more <= 0 ? 'over' : prospect.onTime < PUNCTUAL ? 'tight' : 'fine'
       this.put(el('.next', card), active && next !== null ? clock(next) : '')
       const sailings = port.sailings[c.id] ?? 1
       all('.boats svg', card).forEach((boat, i) => boat.classList.toggle('on', i <= sailings))
@@ -1057,13 +1062,18 @@ export class UI {
     const next = terminal.nextIn(c.id)
     const last = port.last[c.id]
     const home = port.home(c.id)
-    const now = terminal.load
-    const then = now + terminal.forecast(c)
+    const prospect = active || blocker ? null : terminal.known(c)
+    // To two figures: it is an estimate.
+    const about = (n: number) => dollars(Number(Math.abs(n).toPrecision(2)))
+    const says = !prospect ? '' : prospect.more <= 0
+      ? `<strong>Too much for this port now: ships late, and about ${about(prospect.more)} a minute less.</strong>`
+      : prospect.onTime < PUNCTUAL ? `<strong>About ${about(prospect.more)} a minute more, but it is a tight fit: ships may leave late.</strong>`
+        : `<em>About ${about(prospect.more)} a minute more</em>`
     const stands = active
       ? `<em>${SAILINGS[port.sailings[c.id] ?? 1].name}${next === null ? '' : `, next in ${clock(next)}`}${home === null ? '' : `, berth ${home + 1}`}`
         + `${last ? `. Last ship: ${paceName(last.used)}${last.paid ? `, ${dollars(last.paid)}` : ''}` : ''}</em>`
       : blocker ? `<strong>${blocker}</strong>`
-        : `<${then > 1 ? 'strong' : 'em'}>Berths ${Math.round(now * 100)}% → ${Math.round(then * 100)}% busy</${then > 1 ? 'strong' : 'em'}>`
+        : says
     return `<b>${c.line}</b><span>${c.route}: ${cargo.name.toLowerCase()}. A ${CLASSES[c.ship].name} ship about every ${minutes(port.every(c))}, ${c.unload} boxes off and `
       + `${c.load} on. ${dollars(c.fee)} a box${port.worth > 1 ? `, ${boxPays(port)} that with the better goods` : ''}, plus ${dollars(c.bonus)} if she leaves within ${minutes(c.window)}.`
       + `${c.cargo ? ` ${cargo.note}` : ''}</span>${stands}`

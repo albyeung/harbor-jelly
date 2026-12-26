@@ -172,7 +172,11 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   port with no room to spare is worse off for an extra ship: measure again before changing `FREIGHT`, `HOLDS`,
   `ENGINES` or `FITS`.
 - Never let a rule lock the player in. Late ships earn no stamps, so the advice offers dropping a line, and the
-  Ships tab says how busy the berths would get before a line is signed.
+  Ships tab says before a line is signed what it would add to the port's income or take from it (`Terminal.prospect`, by `outlook.ts`).
+  The advice names the line that would fit best and never says there is room when none would pay (`nextLine`). How busy the berths are
+  cannot tell: every port once came to a point, an hour in, where that said there was room and each line on offer made it poorer.
+  Of 84 lines tried at growing ports the outlook said yes to 24, all of which paid, and turned down one that would have.
+  With two lines at one berth it is too gloomy about ships being late.
 - Never work a payment out from what a port has earned so far (`stats.earned`): time away counts in it and is itself paid by the
   pace of earning, so the two drive each other up. A diverted ship's bonus once did, and one save came to be paid $715 million
   for 52 minutes. Time away is also held to what a full quay could have moved (`FULL_QUAY`).
