@@ -6,6 +6,7 @@ import { chance, reseed } from '../src/sim/random'
 import { quayLift, riseOf } from '../src/sim/rates'
 import { Terminal } from '../src/sim/terminal'
 import type { Water } from '../src/water'
+import { SCENARIOS, start } from '../bench/scenarios'
 import { firstMachines, maxOut, sim, type Sim } from './harness'
 
 const flat = { height: () => 0, disturb: () => {} } as unknown as Water
@@ -227,6 +228,27 @@ test('coming and going neither saves the wages nor brings in more ships', () => 
   const [stays, goes] = [asking(5000), asking(20)]
   expect(goes).toBeLessThanOrEqual(stays + 1)
 }, 60000)
+
+test('a port looked in on every twenty seconds is credited with the ships of one left alone', () => {
+  // What was not yet a whole ship was forgotten at each visit, so a port seen often enough never earned a stamp out of sight.
+  const count = (visits: number) => {
+    const game = start(SCENARIOS.middling)
+    for (let n = 0; n < visits; n++) {
+      const quiet = new Quiet(game, game.port)
+      for (let t = 0; t < (3600 / visits) * 30; t++) {
+        game.tick(1 / 30)
+        quiet.tick(1 / 30)
+      }
+      quiet.scene(n)
+    }
+    return game.port.stats
+  }
+  const [often, never] = [count(180), count(1)]
+  expect(never.ships).toBeGreaterThan(20)
+  expect(Math.abs(often.ships - never.ships)).toBeLessThanOrEqual(2)
+  expect(Math.abs(often.boxes - never.boxes)).toBeLessThanOrEqual(0.02 * never.boxes)
+  expect(often.wages).toBe(never.wages)
+})
 
 test('a typhoon is not put off by going away and coming back', () => {
   let struck = 0

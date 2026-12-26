@@ -50,8 +50,6 @@ export class Quiet {
   // Imports in the yard. Only where the gate cannot keep up do they matter: they pile up until there is no room to land any more.
   private stock: number
   private owing = 0
-  // Parts of ships and boxes that do not make a whole one yet.
-  private carry = { boxes: 0, prompt: 0, late: 0, diverted: 0 }
   // The player's own ships that are in, and when each is done.
   private inPort = new Map<number, number>()
   // A permit has been earned.
@@ -118,7 +116,8 @@ export class Quiet {
     if (port.payable(dt)) game.payday(port)
     // A strike or a storm that the player left behind stops the work here too.
     if (game.time < port.holdUntil) return
-    const { view, carry } = this
+    const { view } = this
+    const { carry } = port
     this.stock = view.piling > 0 ? Math.min(view.space, this.stock + view.piling * dt) : view.imports
     port.yardImports = Math.round(this.stock)
     game.earn(view.pays * dt, port)
@@ -238,7 +237,11 @@ export class Quiet {
 
   // How the port looks as the player walks in. `visit` picks among its likely pictures, so that it is not the same one every time.
   scene(visit: number): Scene {
-    const { log, view, port } = this
+    const { port } = this
+    // The part of a second since the last look counts too, or every visit would cost the port some of its time.
+    if (this.owing) this.beat(this.owing)
+    this.owing = 0
+    const { log, view } = this
     if (!log) return this.picture(visit)
     return {
       ships: log.ships.map(({ berth, call, done, held }) => ({ berth, call, done, held })), queue: log.queue, due: [...log.due],

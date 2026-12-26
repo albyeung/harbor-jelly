@@ -871,6 +871,9 @@ export class Port {
   // bring it on. The wages are counted in seconds since the last payday, all else in the game's own time.
   readonly due: { wages: number; ask: number | null; rush: number; typhoon: number | null; calm: number } = { wages: 0, ask: null, rush: 0, typhoon: null, calm: 0 }
 
+  // Parts of ships and boxes that do not make a whole one yet, from the averages of a port out of sight. They wait here for its next turn.
+  readonly carry = { boxes: 0, prompt: 0, late: 0, diverted: 0 }
+
   constructor(readonly def: PortDef) {
     this.money = Math.round(START_CASH * this.size)
     this.contracts = [def.contracts[0].id]
