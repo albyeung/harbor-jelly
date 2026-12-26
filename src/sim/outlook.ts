@@ -68,8 +68,9 @@ export interface Outlook {
   space: number
   // The share of their time that hands have something to do.
   busy: number
-  // For each yard of another kind: gang-seconds a second, the share of the time a ship is there, and money a second.
-  yards: { berth: number; works: Works; speed: number; taken: number; pays: number }[]
+  // For each yard of another kind: gang-seconds a second, the share of the time a ship is there, money a second, ships a second that are done,
+  // whether in time, and ships a second that found no room.
+  yards: { berth: number; works: Works; speed: number; taken: number; pays: number; often: number; onTime: boolean; astray: number }[]
 }
 
 const sum = (list: number[]) => list.reduce((total, one) => total + one, 0)
@@ -276,11 +277,15 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     const time = need / speed
     // Built here, she needs no time to come in. A dock waits a while for its next ship, and a booked one keeps to her own days.
     const there = time + (def.every ? moor : moor / 2)
-    const cycle = def.booked ? Math.max(there, sum(def.every!) / 2) : there + (def.every ? 70 : 25)
+    // Her ships wait offshore with all the others and find no room as often as they do. A booked one goes away again; a dock is sent
+    // another a while later. What is built here comes from nowhere.
+    const space = def.every ? Math.max(1e-6, room) : 1
+    const again = def.every ? sum(def.every) / 2 : 0
+    const cycle = def.booked ? Math.max(there, again) / space : there + (def.every ? 70 + again * (1 / space - 1) : 25)
     const window = (need / (def.booked ? 1 : gangs)) * def.slack + def.transit
     const early = there > window ? 0 : PACE.find((step) => there <= step.within * window)?.pays ?? 1
     const money = sum(jobs.map((job) => (job.fee + job.bonus * early * row) * port.appeal)) / jobs.length
-    return { berth, works, speed, taken: there / cycle, pays: money / cycle }
+    return { berth, works, speed, taken: there / cycle, pays: money / cycle, often: 1 / cycle, onTime: there <= window, astray: def.booked ? 1 / Math.max(there, again) - 1 / cycle : 0 }
   })
 
   const landed = lines.map((line, k) => often[k] * room * line.unload)
@@ -290,9 +295,10 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   return {
     pays: lines$ + sum(yards.map((yard) => yard.pays)),
     boxes: sum(lines.map((_, k) => often[k] * room * boxes[k])),
-    prompt: sum(lines.map((_, k) => often[k] * room * onTime[k])),
-    late: sum(lines.map((_, k) => often[k] * room * (1 - onTime[k]))),
-    diverted: sum(often) * (1 - room),
+    // The yards' ships are judged as they leave like any other.
+    prompt: sum(lines.map((_, k) => often[k] * room * onTime[k])) + sum(yards.map((yard) => (yard.onTime ? yard.often : 0))),
+    late: sum(lines.map((_, k) => often[k] * room * (1 - onTime[k]))) + sum(yards.map((yard) => (yard.onTime ? 0 : yard.often))),
+    diverted: sum(often) * (1 - room) + sum(yards.map((yard) => yard.astray)),
     trips: lines.map((line, k) => ({ line, often: often[k], stay: stays[k], onTime: onTime[k] })),
     crowd, queue, turn, moor, yards,
     berths: Math.min(load, taken(crowd, berths)),
