@@ -211,6 +211,15 @@ export class Sky {
       material.fog = false
       return material
     }
+    // What comes and goes in front of the sun or the moon has to be see-through while it does, or the paper it is blended with
+    // shows as a bite out of them.
+    const veil = (body: THREE.Node<'vec3'>): THREE.MeshBasicNodeMaterial => {
+      const material = new THREE.MeshBasicNodeMaterial({ transparent: true })
+      material.colorNode = flat(body)
+      material.opacityNode = userData('presence', 'float') as unknown as THREE.Node<'float'>
+      material.fog = false
+      return material
+    }
     const pin = <T extends THREE.Mesh>(mesh: T, z: number): T => {
       mesh.position.z = -z
       mesh.frustumCulled = false
@@ -244,7 +253,7 @@ export class Sky {
 
     const random = rand(41)
     const fleece = mix(this.cloudShade, this.cloudTone, lit).add(this.cloudTone.mul(edge).mul(0.08))
-    const cloudClay = solid(fleece, userData('presence', 'float') as unknown as THREE.Node<'float'>)
+    const cloudClay = veil(fleece)
     for (let i = 0; i < CLOUDS; i++) {
       // Nearer clouds are bigger, quicker and whiter.
       const near = 0.45 + random() * 0.55
@@ -295,7 +304,7 @@ export class Sky {
     this.haloes.spill.renderOrder = 4
     this.backdrop.add(this.haloes.sun, this.haloes.moon, this.haloes.spill)
 
-    const sparks = solid(tint.mul(mix(float(0.8), float(1.15), facing)), userData('presence', 'float') as unknown as THREE.Node<'float'>)
+    const sparks = veil(tint.mul(mix(float(0.8), float(1.15), facing)))
     const lights = (sun: THREE.Group, moon: THREE.Group, colors: [string, string][] = []): Lights => {
       const heads = colors.map((pair) => bake(burst(pair))[0])
       const set: Lights = {
