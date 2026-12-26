@@ -28,12 +28,13 @@ changed by whoever has a reason. What the code does today is no proof that it is
 
 ## 2. Approximations, and how far off they may be
 
-A port out of sight lives by averages, because the user decided so (`CLAUDE.md`, Layout). Measured on 2026-12-26 at 146 ports made up by chance:
+A port out of sight lives by averages, because the user decided so (`CLAUDE.md`, Layout). Measured on 2026-12-26 at ports made up by chance,
+the 99 of 160 that six ships or more left in the half hour that was counted, every box at its average worth:
 
 | | Promise | Measured |
 |---|---|---|
-| Boxes a second, against half an hour of the port itself | nine ports in ten within a fifth, none past 0.6 to 1.6 times | 143 of 146 within a fifth; 0.69 to 1.45 |
-| Money a second | seven in ten within a fifth, none past 0.25 to 1.6 times | 115 of 146; 0.29 to 1.50 |
+| Boxes a second, against half an hour of the port itself | nine ports in ten within a fifth, none past 0.6 to 1.6 times | 97 of 99 within a fifth; 0.69 to 1.23 |
+| Money a second | seven in ten within a fifth, none past 0.25 to 1.6 times | 84 of 99; 0.29 to 1.44 |
 | Chosen ordinary ports | 0.8 to 1.25 times | `quiet.test.ts` |
 | Payday out of sight | within a second of the minute | |
 

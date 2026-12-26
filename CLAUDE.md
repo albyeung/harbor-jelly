@@ -329,7 +329,7 @@ Answer these in a line each, in the plan or the commit. Where one has no good an
   them there and nowhere else. Only how things get in each other's way is measured, the twelve numbers of `FIT`. They were fitted to 142
   ordinary ports run without a window: half come within 5% of what the port really takes, 134 within 20%. Of 59 lopsided ones (one thing
   at its most or least), which were not used for the fitting, 55 come within 20% and the worst is 28% off. Ports on the edge of having too
-  many ships are the hardest. `test/quiet.test.ts` compares some of each, and `test/forecast.test.ts` ports made up by chance. The other yards' ships need room offshore like the rest: until
+  many ships are the hardest. `test/quiet.test.ts` compares some of each, and `test/forecast.test.ts` ports made up by chance (what is promised: `docs/invariants.md`). The other yards' ships need room offshore like the rest: until
   2026-12-26 the averages left that out, and a crowded port with docks made up to 2.6 times too much out of sight.
 - Two things are not true yet out of sight: berths kept for a line (`Port.homes`) and first call on tractors (`Port.first`) are not in the averages, so
   a port arranged by hand rests at less than it earns in sight (`docs/performance.md`).

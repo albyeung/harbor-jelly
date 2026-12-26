@@ -2,8 +2,8 @@
 // holds them to ports chosen by hand. This is a promise about an approximation: see `docs/invariants.md` before changing a number in it.
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { PAYDAY, WORKS, type Works } from '../src/sim/game'
 import { outlook, type Outlook } from '../src/sim/outlook'
+import { seeded } from '../src/sim/random'
 import { Terminal } from '../src/sim/terminal'
 import { founded, patience, setups, tries, type Setup } from './ports'
 
@@ -17,6 +17,9 @@ function compared(setup: Setup): { boxes: number; pays: number } | null {
   const game = founded({ ...setup, others: [], ships: [] })
   const { port } = game
   port.reliability = 100
+  // One box in a thousand may be worth thirty others, and half an hour of luck with those would drown everything else. So each counts for what
+  // they are worth on average, which is held to what is in them below.
+  port.worthOf = () => port.worth
   const terminal = new Terminal(game, port, flat)
   terminal.hasty = true
   const run = (seconds: number) => {
@@ -27,18 +30,27 @@ function compared(setup: Setup): { boxes: number; pays: number } | null {
   }
   run(WARMING)
   const { boxes, earned } = port.stats
+  // One that finds no room counts as late too, and never came in.
+  const left = () => port.stats.onTime + port.stats.late - port.stats.diverted
+  const gone = left()
+  // What a yard is paid for being kept ready comes on payday, in sight and out of it, and is no part of the averages.
+  let kept = 0
+  const { payday } = game
+  game.payday = (at) => {
+    const paid = payday.call(game, at)
+    for (const { amount } of paid.retainers) kept += amount
+    return paid
+  }
   const views: Outlook[] = []
   for (let k = 0; k < 3; k++) {
     run(COUNTED / 3)
     views.push(outlook(game, port, terminal.yard.count('import')))
   }
-  const [moved, made] = [(port.stats.boxes - boxes) / COUNTED, (port.stats.earned - earned) / COUNTED]
-  // A ship or two in half an hour is no average.
-  if (moved < 0.05 || made <= 0) return null
+  const [moved, made] = [(port.stats.boxes - boxes) / COUNTED, (port.stats.earned - earned - kept) / COUNTED]
+  // A few ships in half an hour are no average, least of all where each may be fined thousands.
+  if (left() - gone < 6 || moved < 0.05 || made <= 0) return null
   const mean = (of: (view: Outlook) => number) => views.reduce((sum, view) => sum + of(view) / views.length, 0)
-  // What a yard is paid for being kept ready comes on payday, in sight and out of it.
-  const kept = port.works.reduce((sum, berth) => sum + WORKS[port.yards[berth] as Works].retainer, 0) / PAYDAY
-  return { boxes: mean((view) => view.boxes) / moved, pays: (mean((view) => view.pays) + kept) / made }
+  return { boxes: mean((view) => view.boxes) / moved, pays: mean((view) => view.pays) / made }
 }
 
 test('the averages stay near what a port really does, whatever has been built', async () => {
@@ -56,6 +68,19 @@ test('the averages stay near what a port really does, whatever has been built', 
       expect(near![what], `${what} at ${JSON.stringify(setup)}`).toBeLessThan(most)
     }
   }
+}, patience)
+
+test('what a box is worth on average is what the boxes there are come to', async () => {
+  await fc.assert(fc.property(setups(), (setup) => {
+    const { port } = founded(setup)
+    const roll = seeded(setup.seed)
+    const DRAWS = 40_000
+    const worths = Array.from({ length: DRAWS }, (_, k) => port.worthOf(port.paint([0], roll, k % 2 ? 'in' : 'out')))
+    const mean = worths.reduce((sum, one) => sum + one, 0) / DRAWS
+    const spread = Math.sqrt(worths.reduce((sum, one) => sum + (one - mean) ** 2, 0) / DRAWS / DRAWS)
+    // Five times as far as luck usually takes it.
+    expect(Math.abs(mean - port.worth), `${mean} and ${port.worth}`).toBeLessThanOrEqual(5 * spread + 1e-9)
+  }), tries(30))
 }, patience)
 
 test('the averages are numbers that can be, at any port at all', async () => {
