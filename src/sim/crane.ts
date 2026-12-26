@@ -86,7 +86,7 @@ export class Crane {
       this.falls.push(fall)
       g.add(fall)
     }
-    this.pose()
+    this.show()
   }
 
   // Fits the drives of a speed tier, and raises the crane on longer legs. Returns true if anything changed. A box
@@ -266,7 +266,7 @@ export class Crane {
     this.waitingForCarrier = false
     const lift = this.boomUp && !this.task && this.tz <= 0 ? LUFF.angle : 0
     this.lift += Math.sign(lift - this.lift) * Math.min(Math.abs(lift - this.lift), LUFF.speed * dt)
-    if (held) return this.pose()
+    if (held) return
     if (this.task) {
       if (this.steps[this.index]()) this.index++
       if (this.index >= this.steps.length) this.task = null
@@ -282,10 +282,10 @@ export class Crane {
       this.tz = approach(this.tz, APRON_Z, QUAY.trolley, dt)
       this.hoist(this.top)
     }
-    this.pose()
   }
 
-  private pose(): void {
+  // Puts the model where the crane has got to.
+  show(): void {
     this.group.position.x = this.x
     this.boom.rotation.x = -this.lift
     stretch(this.stay, this.apex, this.hang.clone().applyAxisAngle(ACROSS, -this.lift).add(this.boom.position))

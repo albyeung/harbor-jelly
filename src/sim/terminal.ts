@@ -246,7 +246,7 @@ export class Terminal {
   private markKey = ''
   private markRims: THREE.Mesh[] = []
   private pads = new THREE.Group()
-  // Set while many steps are run for one drawn frame: what only matters to the eye is left out.
+  // Set while many steps are run for one picture: the machines are then looked over less often.
   hasty = false
   private glance = 0
   private previewKey = ''
@@ -443,13 +443,8 @@ export class Terminal {
       this.port.stormUntil = Math.max(this.port.stormUntil, due.calm)
       due.typhoon = due.calm + every[0] + this.roll() * (every[1] - every[0])
     }
-    if (this.stormMast) this.stormMast.shapes.visible = this.signal !== null || this.typhoon
-    if (this.tidePole) {
-      this.water.level = this.tide * TIDE_RANGE
-      const open = this.tideTurn!.open
-      this.tidePole.open.visible = open
-      this.tidePole.shut.visible = !open
-    }
+    // How high the water stands decides how far a crane has to reach down.
+    if (rules?.tide) this.water.level = this.tide * TIDE_RANGE
   }
 
   // The ship at a berth or on her way to it, as the call she is making, or null.
@@ -1370,30 +1365,13 @@ export class Terminal {
       crane.boomUp = stage === 'away' || stage === 'arrive' || stage === 'depart'
       crane.update(dt, this.cranes, i, this.held)
     })
-    if (!this.hasty) this.puffClock += dt
-    if (this.puffClock > 0.22) {
-      this.puffClock = 0
-      for (const ship of this.ships) {
-        const from = ship.exhaust
-        if (from) this.smoke.emit(from)
-      }
-    }
-    this.smoke.update(dt)
     if (!this.held) {
       for (const carrier of this.carriers) this.runCarrier(carrier, dt)
       for (const gantry of this.gantries.values()) gantry.update(dt)
     }
     this.gate(dt)
     for (const truck of this.trucks) truck.update(dt)
-    // A barrier lifts for a truck coming up to it and drops behind it.
-    for (const { arm, x, z } of this.barriers) {
-      const near = this.trucks.some((t) => t.active && Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.1)
-      arm.rotation.x += ((near ? -1.25 : 0) - arm.rotation.x) * Math.min(1, dt * 7)
-    }
     if (!this.opening) this.labour(dt)
-    if (!this.hasty) this.yard.sync()
-    this.animate(dt)
-    if (!this.hasty) this.showPreview()
 
     // How busy the port is, for judging whether another line would fit, is a matter of its container berths.
     const { occupied } = this
@@ -1415,6 +1393,51 @@ export class Terminal {
   }
 
   // A call at a yard for work: the vessel, what the work pays, and a deadline to turn her round by.
+  // Puts everything in the port where it has got to, once for each picture: `dt` seconds after the last one, in which the game went on by
+  // `played`. Whatever is only there to be looked at belongs here and not in `update`, which has to come out the same if this is never
+  // called. A port that nobody sees, or that is many steps behind, is then spared all of it.
+  show(dt: number, played = dt): void {
+    for (const ship of this.ships) ship.show(dt)
+    // The spreaders ride the waves with the ships under them.
+    for (const crane of this.cranes) crane.show()
+    for (const gantry of this.gantries.values()) gantry.show()
+    for (const tug of this.tugs) tug.show(this.water)
+    this.dredger?.show(this.water)
+    this.puffClock += dt
+    if (this.puffClock > 0.22) {
+      this.puffClock = 0
+      for (const ship of this.ships) {
+        const from = ship.exhaust
+        if (from) this.smoke.emit(from)
+      }
+    }
+    this.smoke.update(dt)
+    // A barrier lifts for a truck coming up to it and drops behind it.
+    for (const { arm, x, z } of this.barriers) {
+      const near = this.trucks.some((t) => t.active && Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.1)
+      arm.rotation.x += ((near ? -1.25 : 0) - arm.rotation.x) * Math.min(1, dt * 7)
+    }
+    for (const [berth, { works, fixture: { moving } }] of this.fixtures) {
+      if (!moving) continue
+      const ship = this.ships[berth]
+      const slide = (axis: 'x' | 'y', to: number, most: number) => {
+        moving.position[axis] += Math.sign(to - moving.position[axis]) * Math.min(Math.abs(to - moving.position[axis]), most)
+      }
+      if (works === 'repair') slide('y', ship.stage === 'away' ? 0 : (ship.lift / LIFT.up - 1) * LIFT.down, played * 0.05)
+      // The gantry stands over the section being built.
+      else slide('x', ship.stage === 'work' && ship.call?.work ? (ship.done - 0.5) * ship.length : 0, played * 0.2)
+    }
+    if (this.stormMast) this.stormMast.shapes.visible = this.signal !== null || this.typhoon
+    if (this.tidePole) {
+      const { open } = this.tideTurn!
+      this.tidePole.open.visible = open
+      this.tidePole.shut.visible = !open
+    }
+    this.yard.sync()
+    this.animate(dt)
+    this.showPreview()
+  }
+
   private jobCall(works: Works, job: Job, gangs: number, built: boolean): Call {
     const { names } = WORKS[works]
     return workCall(works, job, gangs, built, names[Math.floor(this.roll() * names.length)], this.game.time)
@@ -1494,16 +1517,6 @@ export class Terminal {
           }
         }
       }
-      const moving = this.fixtures.get(berth)?.fixture.moving
-      if (!moving) continue
-      if (lifts) {
-        const to = ship.stage === 'away' ? 0 : (ship.lift / LIFT.up - 1) * LIFT.down
-        moving.position.y += Math.sign(to - moving.position.y) * Math.min(Math.abs(to - moving.position.y), dt * 0.05)
-      } else {
-        // The gantry stands over the section being built.
-        const to = work ? (ship.done - 0.5) * ship.length : 0
-        moving.position.x += Math.sign(to - moving.position.x) * Math.min(Math.abs(to - moving.position.x), dt * 0.2)
-      }
     }
   }
 
@@ -1568,7 +1581,7 @@ export class Terminal {
     const moving = this.ships.find((ship) => ship.channelBusy) ?? null
     const power = port.levels.tug / Math.max(1, this.tugs.length)
     const passing = this.ships.some((ship) => ship.stage === 'depart' && Math.abs(ship.x - TUG_QUAY.x - 0.5) < ship.length / 2 + 1.2)
-    this.tugs.forEach((tug, slot) => tug.update(dt * Math.max(1, power), moving ? this.station(moving, slot) : null, passing, this.water))
+    this.tugs.forEach((tug, slot) => tug.update(dt * Math.max(1, power), moving ? this.station(moving, slot) : null, passing))
     for (const ship of this.ships) {
       const tugs = ship === moving ? this.tugs.filter((tug) => tug.attending).length : 0
       const guided = port.boost('farola') > 1 && (ship.stage === 'arrive' || ship.stage === 'berth') ? 4 / 3 : 1
@@ -1576,7 +1589,7 @@ export class Terminal {
     }
     // The dredger has the channel to itself. It sets off once the last ship under way has cleared it.
     if (this.dredger) {
-      if ((this.dredger.started || !this.ships.some((ship) => ship.channelBusy)) && this.dredger.update(dt, this.water)) {
+      if ((this.dredger.started || !this.ships.some((ship) => ship.channelBusy)) && this.dredger.update(dt)) {
         this.dredger.boat.removeFromParent()
         this.dredger = null
         this.dredged = port.levels.dredge

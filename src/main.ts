@@ -376,7 +376,7 @@ function show(): void {
   still(false)
   if (!fresh) localStorage.setItem(LATELY, lately.map(({ port }) => port.def.id).join())
 }
-// Leaves out what is only for the eye, while the game races.
+// While many steps are run for one picture the water is left alone and the machines are looked over less often.
 function still(racing: boolean): void {
   const { water, terminal } = worldOf(game.port)
   water.calm = terminal.hasty = racing
@@ -459,9 +459,7 @@ function rush(seconds: number, budget = Infinity): number {
   let last = false
   while (!last && seconds - done >= STEP - 1e-6) {
     done += STEP
-    // The last step before the frame is a whole one, so that blueprints and the like are up to date.
     last = seconds - done < STEP - 1e-6 || performance.now() - began >= budget
-    if (last) still(false)
     if (step(STEP)) unsaved = true
   }
   still(false)
@@ -503,6 +501,7 @@ function scenery(dt: number, played = dt): void {
     here.water.disturb(x, 0.1 + Math.random() * 0.95, (Math.random() - 0.5) * size, 0.2)
   }
   here.water.update(dt)
+  here.terminal.show(dt, played)
   here.water.dredge(here.terminal.depth)
   harbor.dredge(here.terminal.depth)
   harbor.far.visible = overlooks(BANK.shore, 0.4)

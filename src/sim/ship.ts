@@ -190,8 +190,12 @@ export class Ship {
   private flags: THREE.Group | null = null
   private clock = 0
   private pose = { x: OFF_WEST, z: LANE_Z }
-  private last = new THREE.Vector3()
+  // Where she was a step ago, and at the last picture, or null if she has not been in one since she came.
+  private last = { x: 0, z: 0 }
+  private shown: { x: number; z: number } | null = null
   private pace = 0
+  // The boxes on her deck are not as they were last drawn.
+  private stale = false
   private tilt = { heave: 0, pitch: 0, roll: 0 }
 
   // `paint` picks what is in each box she brings, from the colours of her own cargo.
@@ -249,8 +253,8 @@ export class Ship {
     return c.through + c.imports + c.exports
   }
 
-  // Redraw the boxes on deck after the load has changed.
   private draw(): void {
+    this.stale = false
     this.form.stock.redraw((add) => this.cols.forEach((_, col) => {
       for (let tier = 0; tier < this.height(col); tier++) add(this.tints[col][tier], this.form.local(col, tier))
     }))
@@ -338,14 +342,14 @@ export class Ship {
     // Her boxes come in the colours of what she carries.
     const { liveries } = CARGO[call.cargo]
     this.tints = this.cols.map(() => Array.from({ length: tiers }, () => this.paint(liveries)))
-    this.draw()
+    this.stale = true
     this.held = 0
 
     this.pose = { x: OFF_WEST, z: LANE_Z }
     this.stage = 'arrive'
     this.clock = 0
     this.group.visible = true
-    this.place(0)
+    this.arrive()
   }
 
   private sized(size: ClassId): Form {
@@ -395,7 +399,7 @@ export class Ship {
       this.pendingLoads++
       this.placeExports(col, [this.paint(liveries)])
     }
-    this.place(0)
+    this.arrive()
   }
 
   // Lays a keel: she starts on the slip at her berth, with nothing of her built yet.
@@ -404,7 +408,7 @@ export class Ship {
     this.pose = { x: this.berthX, z: this.berthZ }
     this.stage = 'work'
     this.raise = this.lifted = LIFT.up
-    this.place(0)
+    this.arrive()
   }
 
   castOff(): void {
@@ -480,7 +484,7 @@ export class Ship {
     const top = this.height(col)
     this.cols[col].imports -= count
     this.unloaded += count
-    this.draw()
+    this.stale = true
     return Array.from({ length: count }, (_, k) => this.tints[col][top - 1 - k])
   }
 
@@ -491,14 +495,13 @@ export class Ship {
     this.cols[col].exports += colors.length
     this.loaded += colors.length
     this.pendingLoads -= colors.length
-    this.draw()
+    this.stale = true
   }
 
   // Returns 'berthed' or 'gone' on the frame a manoeuvre ends.
   update(dt: number, tug: number): 'berthed' | 'gone' | null {
     if (this.stage === 'away') return null
     this.clock += dt * tug
-    if (this.form.radar) this.form.radar.rotation.y += dt * 2.5
     let result: 'berthed' | 'gone' | null = null
     switch (this.stage) {
       case 'arrive': {
@@ -531,7 +534,10 @@ export class Ship {
         break
       }
     }
-    this.place(dt)
+    // On a slip or a lift she rises clear of the water.
+    this.lifted += Math.sign(this.raise - this.lifted) * Math.min(Math.abs(this.raise - this.lifted), dt * 0.035)
+    this.pace = Math.hypot(this.pose.x - this.last.x, this.pose.z - this.last.z) / dt
+    this.arrive(false)
     return result
   }
 
@@ -540,7 +546,18 @@ export class Ship {
     this.clock = 0
   }
 
-  private place(dt: number): void {
+  // She is somewhere new: with `anew` by no way that anyone could have seen.
+  private arrive(anew = true): void {
+    this.last.x = this.pose.x
+    this.last.z = this.pose.z
+    if (anew) this.shown = null
+  }
+
+  // Puts her on the water where she has got to, once for each picture. Nothing she does may hang on what is set here.
+  show(dt: number): void {
+    if (this.stage === 'away') return
+    if (this.stale) this.draw()
+    if (this.form.radar) this.form.radar.rotation.y += dt * 2.5
     const { x, z } = this.pose
     const half = this.spec.length / 2 - 0.15
     const side = this.spec.beam * 0.45
@@ -549,13 +566,11 @@ export class Ship {
     const hs = h(-half, 0)
     const hp = h(0, side)
     const hq = h(0, -side)
-    const ease = dt ? Math.min(1, dt * 4) : 1
+    const ease = this.shown ? Math.min(1, dt * 4) : 1
     this.tilt.heave += ((hb + hs + hp + hq) / 4 - this.tilt.heave) * ease
     this.tilt.pitch += (Math.atan2(hb - hs, half * 2) - this.tilt.pitch) * ease
     this.tilt.roll += (Math.atan2(hp - hq, side * 2) * 0.5 - this.tilt.roll) * ease
-    // On a slip or a lift she rises clear of the water; a hull under construction shows only what is built,
-    // from the stern forward.
-    this.lifted += Math.sign(this.raise - this.lifted) * Math.min(Math.abs(this.raise - this.lifted), dt * 0.035)
+    // A hull under construction shows only what is built, from the stern forward.
     const building = this.call?.work?.built && this.stage === 'work'
     this.unbuilt.constant = building ? x - this.spec.length / 2 + this.done * this.spec.length : 1e6
     // Cutting takes paints of her own for every ship, so only one that has something to cut does it: a hull half built, or one at
@@ -565,19 +580,14 @@ export class Ship {
     this.group.position.set(x, this.tilt.heave * afloat + this.lifted, z)
     this.group.rotation.set(this.tilt.roll * afloat, 0, this.tilt.pitch * afloat, 'YXZ')
 
-    if (dt) {
-      const speed = Math.hypot(x - this.last.x, z - this.last.z) / dt
-      this.pace = speed
-      if (speed > 0.01) {
-        this.water.disturb(x + half, z, 0.22 * speed * dt, 0.14)
-        this.water.disturb(x - half, z, -0.22 * speed * dt, 0.14)
-      }
+    const way = this.shown ? Math.hypot(x - this.shown.x, z - this.shown.z) : 0
+    if (way > 0.0003) {
+      this.water.disturb(x + half, z, 0.22 * way, 0.14)
+      this.water.disturb(x - half, z, -0.22 * way, 0.14)
     }
-    this.last.set(x, 0, z)
+    this.shown = { x, z }
     this.group.updateMatrixWorld(true)
 
-    // The mooring lines are only there to be looked at, and nobody can while the game runs fast.
-    if (this.water.calm) return
     const fast = this.stage === 'work' && !this.call?.work?.built
     const end = this.spec.length / 2
     this.lines.forEach((line, bow) => {

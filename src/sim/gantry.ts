@@ -51,7 +51,7 @@ export class Gantry {
     }
     this.restyle(tier, rise)
     this.sy = this.carry
-    this.pose()
+    this.show()
   }
 
   // Swap the frame for another generation of yard crane, or a taller one. Returns true if it changed.
@@ -138,10 +138,10 @@ export class Gantry {
     } else {
       this.hoist(this.carry)
     }
-    this.pose()
   }
 
-  private pose(): void {
+  // Puts the model where the crane has got to.
+  show(): void {
     this.group.position.x = this.x
     this.trolley.position.z = this.tz
     this.spreader.position.set(0, this.sy, this.tz)

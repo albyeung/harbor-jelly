@@ -26,14 +26,19 @@ export class Dredger {
   }
 
   // Steams on down the channel. Returns true once it has left at the far end.
-  update(dt: number, water: Water): boolean {
+  update(dt: number): boolean {
     this.x -= SPEED * dt
+    return this.x <= OFF_WEST
+  }
+
+  // Puts the boat on the water where she has got to.
+  show(water: Water): void {
+    if (!this.started) return
     const fill = 0.15 + 0.85 * this.share
     this.spoil.scale.y = fill
     this.spoil.position.y = 0.09 + 0.025 * fill
     water.disturb(this.x + 0.34, LANE_Z + 0.13, 0.004, 0.09)
     this.boat.visible = true
     this.boat.position.set(this.x, water.height(this.x, LANE_Z), LANE_Z)
-    return this.x <= OFF_WEST
   }
 }

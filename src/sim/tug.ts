@@ -18,6 +18,7 @@ export class Tug {
   // In place by the ship it is helping, which is what makes her manoeuvre faster.
   attending = false
   private heading = Math.PI
+  private moving = false
 
   constructor(index: number) {
     this.home = { x: TUG_QUAY.x + index * TUG_QUAY.pitch, z: TUG_QUAY.z }
@@ -30,7 +31,7 @@ export class Tug {
   }
 
   // `to` is where to stand, or null to go home. `shut` means a ship is passing the quay, so stay in.
-  update(dt: number, to: Station | null, shut: boolean, water: Water): void {
+  update(dt: number, to: Station | null, shut: boolean): void {
     const target = to ?? this.home
     // Out to the channel, along it, then in: never straight across.
     const via = to?.side ? to.z : LANE_Z
@@ -53,7 +54,12 @@ export class Tug {
       const turn = facing - this.heading
       this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 6)
     }
-    if (budget < SPEED * dt - 1e-6) water.disturb(this.x, this.z, 0.004, 0.08)
+    this.moving = budget < SPEED * dt - 1e-6
+  }
+
+  // Puts the boat on the water where she has got to.
+  show(water: Water): void {
+    if (this.moving) water.disturb(this.x, this.z, 0.004, 0.08)
     this.boat.position.set(this.x, water.height(this.x, this.z), this.z)
     this.boat.rotation.set(0, this.heading, 0)
   }
