@@ -9,12 +9,13 @@
 // build, which were not used to find them: `test/quiet.test.ts` checks some of both.
 import { DAY } from './clock'
 import {
-  CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
+  CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, PAYDAY, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
 } from './game'
 import { BOX } from '../kit'
 import { CLASSES, type ClassId } from './layout'
 import { ROLL, SAIL } from './motion'
 import { atWork, cargo, hauls, lorryTime, passage, quayLift, riseOf, yardLift, type Reach, type Stow } from './rates'
+import { wareOf } from './wares'
 import { YARD } from './yard'
 
 export const FIT = {
@@ -308,4 +309,24 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     exports: Math.round(Math.min(cap * 0.4, allow * 1.5 + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8)),
     busy: Math.min(1, working / berths),
   }
+}
+
+// What a port clears a second in the long run, wages paid and the company's cut still in it: what half of is paid for time away. On-time bonuses and
+// the run of ships on time are in it as often as they come. What comes once is not: no payment is looked at, only the port. So a rush job, a gift or
+// a ship just paid for changes nothing. `view` is the port's outlook, if somebody has it already.
+export function steady(game: Game, port: Port, view = outlook(game, port)): number {
+  // The market swings about its usual price by the minute, and a yard behind too slow a gate is full before long.
+  const swings = [...port.trade.in, ...port.trade.out].some((id) => wareOf(id).risk === 'price')
+  const usual = swings ? Object.create(port, { fetches: { value: () => 1 } }) as Port : port
+  if (view.piling > 1e-9) view = outlook(game, usual, Infinity)
+  else if (swings) view = outlook(game, usual)
+  // The player's own ships, as `Quiet` has them come and go: each lands a hold full and takes one on, and then her voyage is paid for.
+  const own = game.fleet.filter(({ home, away }) => home === port.def.id || away === port.def.id).map((vessel) => {
+    const boxes = 2 * game.capacity(vessel)
+    const ports = vessel.away === null ? 1 : 2
+    const round = ports * (game.seaTime(vessel) + view.queue * view.turn + view.moor + boxes * view.each[vessel.fit])
+    return (boxes * game.freight(vessel, port) * port.rateFor(vessel.fit) * usual.worth - game.voyageCost(vessel)) / round
+  })
+  const retainers = sum(game.retainers(port).map(({ amount }) => amount))
+  return view.pays + sum(own) + (retainers - game.payroll(port)) / PAYDAY
 }

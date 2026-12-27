@@ -477,8 +477,8 @@ test('each port earns for itself while the game is closed', () => {
   game.company = 1e6
   game.expand()
   const [sound, amber] = game.ports
-  sound.rate = 10
-  amber.rate = 2
+  sound.steady = 10
+  amber.steady = 2
   const before = [sound.money, amber.money, game.company]
   game.save()
   const data = JSON.parse(localStorage.getItem('harbor-jelly-save-v2')!)
@@ -490,20 +490,21 @@ test('each port earns for itself while the game is closed', () => {
 })
 
 test('a sleep with the game open is paid like time with it closed, and does not count as a pace of earning', () => {
-  const { game, port, run } = sim()
+  const { game, port, terminal, run } = sim()
   run(300)
-  const { rate, money } = port
-  expect(rate).toBeGreaterThan(0)
+  terminal.snapshot()
+  const { rate, steady, money } = port
+  expect(steady).toBeGreaterThan(0)
   game.absence(60)
   expect(port.money).toBe(money)
   expect(game.awayNote).toBe('')
   game.absence(3600)
-  expect(port.money - money).toBeCloseTo(rate * 1800 * (1 - COMPANY_SHARE), -1)
+  expect(port.money - money).toBeCloseTo(steady * 1800 * (1 - COMPANY_SHARE), -1)
   expect(game.awayNote).not.toBe('')
   // Never more than eight hours of it.
   const before = port.money
   game.absence(48 * 3600)
-  expect(port.money - before).toBeCloseTo(rate * 4 * 3600 * (1 - COMPANY_SHARE), -1)
+  expect(port.money - before).toBeCloseTo(steady * 4 * 3600 * (1 - COMPANY_SHARE), -1)
   run(60)
   expect(port.rate).toBeLessThan(rate * 3)
 })
@@ -1495,21 +1496,6 @@ test('a save keeps the licences and what is chosen', () => {
   game.persist = true
   game.save()
   expect(Game.load().ports[0].trade).toEqual({ owned: ['perfume'], in: ['perfume'], out: ['perfume'], clock: 321 })
-})
-
-test('time away never pays more than a full quay could have earned', () => {
-  const { game, port } = sim()
-  port.owned = true
-  port.rate = 457_000
-  const before = port.money
-  game.absence(3600)
-  expect(port.money - before).toBeGreaterThan(0)
-  expect(port.money - before).toBeLessThan(160 * 60 * port.fee * port.worth * port.appeal)
-  // An honest pace is paid as it is.
-  port.rate = 5
-  const then = port.money
-  game.absence(3600)
-  expect((port.money - then) / (5 * 3600)).toBeGreaterThan(0.4)
 })
 
 // Ports opened after the game had been closed were once dead: whoever worked them had gone missing from the save. Now there is nobody to

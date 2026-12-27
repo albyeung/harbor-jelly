@@ -24,7 +24,9 @@ decided (where money moves, that a price is what the button said) are in `docs/i
 ## Progression and stability
 
 7. **God mode** makes prices free but still takes wages, voyages and what decisions cost, while `CLAUDE.md` says real balances are untouched.
-8. **Time away** is paid by `Port.rate`, for eight hours at most, at half the pace (71% with all homes). It ignores wages raised since and whether the yard would have filled up.
+8. **Time away** is paid for eight hours at most, at half of what the port steadily makes (71% with all homes). Settled 2026-12-26: the pace is `steady` in `outlook.ts`, with
+   bonuses, wages, own ships and a yard that fills up counted in. Until then it was the income of the last minutes, held to the box fees of a full quay without any bonus, so that
+   a grown port was paid some 15% and not 50%. Whether eight hours is the right most is still open.
 9. **A yard behind too slow a gate fills up, and the port all but stops:** at Jelly Sound with two berths more and no gate upgrades from $1,300 to $130 a minute, after some 45
    minutes in which nothing seems wrong. In sight and out of it alike. Is that a lesson or a trap?
 10. **Rush jobs** lose their risk once a port is fast (measured in `CLAUDE.md`).
