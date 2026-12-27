@@ -1,0 +1,28 @@
+young, $0, 100%                    tug, crane, craneSpeed, craneSpeed, carrier, carrierSpeed, yardBlock, sign intra; save for tug 1040 $225.243757 a minute more, on time 0.852743678 lines none locked none
+young, $50000, 100%                dredge, crane, crane, carrier, sign heavy; take dredge 3260+1p $745.015874 a minute more, on time 0.991375358 lines none locked none
+young, $1000000000, 100%           dredge, crane, crane, carrier, sign heavy; take dredge 3260+1p $745.015874 a minute more, on time 0.991375358 lines none locked none
+young, $50000, 45%                 crane; take crane 200 $19.1268755 a minute more, on time 0.999964462 lines none locked none
+middling, $0, 100%                 gardens; save for gardens 200 $6.04897973 a minute more, on time 0.0740859472 lines none locked none
+middling, $50000, 100%             tug, crane, yardBlock; take tug 3440 $115.956052 a minute more, on time 0.153000151 lines none locked none
+middling, $1000000000, 100%        tug, crane, yardBlock; take tug 3440 $115.956052 a minute more, on time 0.153000151 lines none locked none
+middling, $50000, 45%              drop skerry, drop feeder; take drop skerry 0 $1010.85842 a minute more, on time 0.992606878 lines none locked none
+finished, $0, 100%                 town gardens; save for town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
+finished, $50000, 100%             town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
+finished, $1000000000, 100%        town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
+finished, $50000, 45%              town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
+crowded, $0, 100%                  gate; save for gate 890 $3831.09511 a minute more, on time 0.00960561728 lines none locked none
+crowded, $50000, 100%              gate; take gate 890 $3831.09511 a minute more, on time 0.00960561728 lines none locked none
+crowded, $1000000000, 100%         gate; take gate 890 $3831.09511 a minute more, on time 0.00960561728 lines none locked none
+crowded, $50000, 45%               drop asiaeu, drop skerry, drop atlantic, drop mega, drop transpac, drop intra, drop grand, drop polar, drop titan; take drop asiaeu 0 $12292.4297 a minute more, on time 0.993497477 lines none locked none
+sound grown, $0, 100%              sign titan; take sign titan 0 $22574.1493 a minute more, on time 0.977581652 lines titan grand mega plant polar heavy locked none
+sound grown, $50000, 100%          sign titan; take sign titan 0 $22574.1493 a minute more, on time 0.977581652 lines titan grand mega plant polar heavy locked none
+sound grown, $1000000000, 100%     sign titan; take sign titan 0 $22574.1493 a minute more, on time 0.977581652 lines titan grand mega plant polar heavy locked none
+sound grown, $50000, 45%           homes; take homes 9830 $137.912826 a minute more, on time 0.999998801 lines none locked heavy
+rotterdam early, $0, 100%          gardens; save for gardens 350 $9.38272161 a minute more, on time 0.034939458 lines none locked none
+rotterdam early, $50000, 100%      gardens; take gardens 350 $9.38272161 a minute more, on time 0.034939458 lines none locked none
+rotterdam early, $1000000000, 100% gardens; take gardens 350 $9.38272161 a minute more, on time 0.034939458 lines none locked none
+rotterdam early, $50000, 45%       drop maas, drop oranje, drop hansa; take drop maas 0 $884.190101 a minute more, on time 0.967857697 lines none locked none
+malaga grown, $0, 100%             sign titan; take sign titan 0 $23797.9608 a minute more, on time 0.998599547 lines titan grand mega plant polar heavy locked none
+malaga grown, $50000, 100%         sign titan; take sign titan 0 $23797.9608 a minute more, on time 0.998599547 lines titan grand mega plant polar heavy locked none
+malaga grown, $1000000000, 100%    sign titan; take sign titan 0 $23797.9608 a minute more, on time 0.998599547 lines titan grand mega plant polar heavy locked none
+malaga grown, $50000, 45%          town homes; take town homes 22190 $275.844171 a minute more, on time 0.999999263 lines none locked heavy

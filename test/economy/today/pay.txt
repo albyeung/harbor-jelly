@@ -1,0 +1,378 @@
+# what a port comes to by the averages, a second: takings, steady, boxes, on time, late, turned away, wages a minute, an average box
+young                              3.24069662 2.82402995 0.0571428571 0.00474888857 0.0000130161935 0 25 1
+middling                           10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+finished                           1825.94463 1821.44463 2.6799731 0.0316549649 2.2656126e-8 0 270 12.2
+crowded                            655.844619 200.54786 0.790479253 0.00124111463 0.010249647 0.0201642259 255 12.2
+sound early                        10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+sound grown                        307.279455 304.529455 0.858279981 0.0218666015 2.62270497e-8 0 165 8
+amber early                        14.1820505 12.4320505 0.385804769 0.000714867858 0.00938578608 0.00667790275 105 1
+amber grown                        465.698162 462.948162 0.979356827 0.0225026408 5.3855102e-8 0 165 8
+rotterdam early                    16.4609151 14.7109151 0.359437037 0.000586233678 0.00882409355 0.00736822946 105 1
+rotterdam grown                    585.29197 582.54197 0.979356827 0.0225026566 3.80338668e-8 0 165 8
+yokohama early                     17.4142431 15.6642431 0.385181214 0.000610046901 0.00943221368 0.00660771389 105 1
+yokohama grown                     803.261237 800.761237 0.973626863 0.0224831957 1.12141982e-7 0 150 8
+losangeles early                   21.6304713 9.13911468 0.38856332 0.000812740725 0.00958548225 0.00638033372 141.75 1
+losangeles grown                   684.903035 681.190535 0.959674835 0.0225026359 5.86952535e-8 0 222.75 8
+shanghai early                     29.7122011 27.9622011 0.386779692 0.000506326823 0.00803570874 0.00666348668 105 1
+shanghai grown                     980.949816 978.199816 1.0009995 0.0204137982 5.73912703e-8 0 165 8
+portland early                     10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+portland grown                     307.279455 304.529455 0.858279981 0.0218666015 2.62270497e-8 0 165 8
+gulfport early                     10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+gulfport grown                     307.279455 304.529455 0.858279981 0.0218666015 2.62270497e-8 0 165 8
+bergen early                       10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+bergen grown                       307.279455 304.529455 0.858279981 0.0218666015 2.62270497e-8 0 165 8
+malaga early                       10.6122451 8.86224513 0.37720437 0.0012115873 0.0097974853 0.00534473462 105 1
+malaga grown                       300.041028 297.291028 0.858279981 0.0218666116 1.61136821e-8 0 165 8
+
+# a bonus of 1,200 by the share of her time used (0.4, 0.6, 0.9, 1) and the run of ships before her; a fine; a box of goods, food and machines
+young, run 0                       2400 1800 1200 1200 0 1 1 1
+young, run 3                       2760 2070 1380 1380 0 1 1 1
+young, run 14                      3600 2700 1800 1800 0 1 1 1
+middling, run 0                    2400 1800 1200 1200 0 1 1 1
+middling, run 3                    2760 2070 1380 1380 0 1 1 1
+middling, run 14                   3600 2700 1800 1800 0 1 1 1
+finished, run 0                    2400 1800 1200 1200 0 1 1 1
+finished, run 3                    2760 2070 1380 1380 0 1 1 1
+finished, run 14                   3600 2700 1800 1800 0 1 1 1
+crowded, run 0                     3670 2750 1840 1840 0 1.53 1.53 1.53
+crowded, run 3                     4220 3170 2110 2110 0 1.53 1.53 1.53
+crowded, run 14                    5510 4130 2750 2750 0 1.53 1.53 1.53
+sound early, run 0                 2400 1800 1200 1200 0 1 1 1
+sound early, run 3                 2760 2070 1380 1380 0 1 1 1
+sound early, run 14                3600 2700 1800 1800 0 1 1 1
+sound grown, run 0                 3050 2290 1520 1520 0 1.27 1.27 1.27
+sound grown, run 3                 3510 2630 1750 1750 0 1.27 1.27 1.27
+sound grown, run 14                4570 3430 2290 2290 0 1.27 1.27 1.27
+amber early, run 0                 2400 1800 1200 1200 0 1 1 1
+amber early, run 3                 2760 2070 1380 1380 0 1 1 1
+amber early, run 14                3600 2700 1800 1800 0 1 1 1
+amber grown, run 0                 3050 2290 1520 1520 0 1.27 1.27 1.27
+amber grown, run 3                 3510 2630 1750 1750 0 1.27 1.27 1.27
+amber grown, run 14                4570 3430 2290 2290 0 1.27 1.27 1.27
+rotterdam early, run 0             2400 1800 1200 1200 0 1 1 1
+rotterdam early, run 3             2760 2070 1380 1380 0 1 1 1
+rotterdam early, run 14            3600 2700 1800 1800 0 1 1 1
+rotterdam grown, run 0             3050 2290 1520 1520 0 1.27 1.27 1.27
+rotterdam grown, run 3             3510 2630 1750 1750 0 1.27 1.27 1.27
+rotterdam grown, run 14            4570 3430 2290 2290 0 1.27 1.27 1.27
+yokohama early, run 0              2400 1800 1200 1200 600 1 1 1
+yokohama early, run 3              2760 2070 1380 1380 600 1 1 1
+yokohama early, run 14             3600 2700 1800 1800 600 1 1 1
+yokohama grown, run 0              3050 2290 1520 1520 600 1.27 1.27 1.27
+yokohama grown, run 3              3510 2630 1750 1750 600 1.27 1.27 1.27
+yokohama grown, run 14             4570 3430 2290 2290 600 1.27 1.27 1.27
+losangeles early, run 0            2400 1800 1200 1200 0 1 1 1
+losangeles early, run 3            2760 2070 1380 1380 0 1 1 1
+losangeles early, run 14           3600 2700 1800 1800 0 1 1 1
+losangeles grown, run 0            3050 2290 1520 1520 0 1.27 1.27 1.27
+losangeles grown, run 3            3510 2630 1750 1750 0 1.27 1.27 1.27
+losangeles grown, run 14           4570 3430 2290 2290 0 1.27 1.27 1.27
+shanghai early, run 0              2400 1800 1200 1200 0 1 1 1
+shanghai early, run 3              2760 2070 1380 1380 0 1 1 1
+shanghai early, run 14             3600 2700 1800 1800 0 1 1 1
+shanghai grown, run 0              3050 2290 1520 1520 0 1.27 1.27 1.27
+shanghai grown, run 3              3510 2630 1750 1750 0 1.27 1.27 1.27
+shanghai grown, run 14             4570 3430 2290 2290 0 1.27 1.27 1.27
+portland early, run 0              2400 1800 1200 1200 0 1 1 1
+portland early, run 3              2760 2070 1380 1380 0 1 1 1
+portland early, run 14             3600 2700 1800 1800 0 1 1 1
+portland grown, run 0              3050 2290 1520 1520 0 1.27 1.27 1.27
+portland grown, run 3              3510 2630 1750 1750 0 1.27 1.27 1.27
+portland grown, run 14             4570 3430 2290 2290 0 1.27 1.27 1.27
+gulfport early, run 0              2400 1800 1200 1200 0 1 1 1
+gulfport early, run 3              2760 2070 1380 1380 0 1 1 1
+gulfport early, run 14             3600 2700 1800 1800 0 1 1 1
+gulfport grown, run 0              3050 2290 1520 1520 0 1.27 1.27 1.27
+gulfport grown, run 3              3510 2630 1750 1750 0 1.27 1.27 1.27
+gulfport grown, run 14             4570 3430 2290 2290 0 1.27 1.27 1.27
+bergen early, run 0                2400 1800 1200 1200 0 1 1 1
+bergen early, run 3                2760 2070 1380 1380 0 1 1 1
+bergen early, run 14               3600 2700 1800 1800 0 1 1 1
+bergen grown, run 0                3050 2290 1520 1520 0 1.27 1.27 1.27
+bergen grown, run 3                3510 2630 1750 1750 0 1.27 1.27 1.27
+bergen grown, run 14               4570 3430 2290 2290 0 1.27 1.27 1.27
+malaga early, run 0                2400 1800 1200 1200 0 1 1 1
+malaga early, run 3                2760 2070 1380 1380 0 1 1 1
+malaga early, run 14               3600 2700 1800 1800 0 1 1 1
+malaga grown, run 0                2980 2230 1490 1490 0 1.24 1.24 1.24
+malaga grown, run 3                3420 2570 1710 1710 0 1.24 1.24 1.24
+malaga grown, run 14               4460 3350 2230 2230 0 1.24 1.24 1.24
+
+# what is in the boxes, and what each sight does for pay
+share in and out                   0.15 0.15 0.15 0.15 0.15 0.15 0.15 0.15
+pays by colour                     4 8 16 32 4 4.86220636 11 18 26 19.089987 52 80
+hopes at 40%, and all in all       1.6 4.86220636 11 14.1428571 10.4 19.089987 52 62.8571429 12.8302532
+hopes at 100%, and all in all      4 4.86220636 11 14.1428571 26 19.089987 52 62.8571429 12.9502532
+farola 1                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+farola 2                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+farola 3                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+atarazanas 1                       1 1 1 12.9502532 1800 2 0.5 1 1 1 1
+atarazanas 2                       1 1 1 12.9502532 1800 3 0.5 1 1 1 1
+atarazanas 3                       1 1 1 12.9502532 1800 3 0.5 1 1 1 1
+teatro 1                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+teatro 2                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+teatro 3                           1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+malagueta 1                        1 1 3 12.9502532 5400 1 0.5 1 1 1 1
+malagueta 2                        1 1 3 12.9502532 5400 1 0.5 1 1 1 1
+malagueta 3                        1 1 3 12.9502532 5400 1 0.5 1 1 1 1
+cubo 1                             1 1 1 17.6002532 1800 1 0.5 1 1 1 1
+cubo 2                             1 1 1 18.9502532 1800 1 0.5 1 1 1 1
+cubo 3                             1 1 1 18.9502532 1800 1 0.5 1 1 1 1
+catedral 1                         1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+catedral 2                         1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+catedral 3                         1 1 1 12.9502532 1800 1 0.5 1 1 1 1
+alcazaba 1                         1 0.85 1 12.9502532 1800 1 0.5 1 1 1 1
+alcazaba 2                         1 0.7 1 12.9502532 1800 1 0.5 1 1 1 1
+alcazaba 3                         1 0.7 1 12.9502532 1800 1 0.5 1 1 1 1
+gibralfaro 1                       1.5 1 1 12.9502532 2700 1.5 0.5 1 1 1 1
+gibralfaro 2                       2 1 1 12.9502532 3600 2 0.5 1 1 1 1
+gibralfaro 3                       2 1 1 12.9502532 3600 2 0.5 1 1 1 1
+every part of the town at 1        1 0.5 1 1 1 1 0
+every part of the town at 2        1.12 0.53 1.12 1.15 1.02 1.0608 1
+every part of the town at 3        1.24 0.56 1.24 1.3 1.04 1.1232 2
+every part of the town at 4        1.36 0.59 1.36 1.45 1.06 1.1872 2
+every part of the town at 5        1.48 0.62 1.48 1.6 1.08 1.2528 3
+
+# a name: seven ships on time, three late, one turned away, with gardens at 1 and at 5; stamps and permits after each
+gardens 1                          74.5/1/0 78.325/2/0 81.57625/3/0 84.3398125/4/0 86.6888406/5/0 88.6855145/6/0 90.3826874/7/0 91.8252842/8/0 93.0514916/9/0 94.0937679/0/1 94.9797027/1/1 95.7327473/2/1 96.3728352/3/1 81.9169099/1/1 69.6293734/0/1 59.1849674/0/1 65.3072223/1/1 55.511139/0/1
+gardens 5                          74.5/1/0 78.325/2/0 81.57625/3/0 84.3398125/4/0 86.6888406/5/0 88.6855145/6/0 90.3826874/7/0 91.8252842/8/0 93.0514916/9/0 94.0937679/0/1 94.9797027/1/1 95.7327473/2/1 96.3728352/3/1 88.855754/1/1 81.9250052/0/1 75.5348548/0/1 79.2046266/1/1 73.0266657/0/1
+
+# money: takings and a cost shared out, a payday, two hours and two days away
+young                              1550/50 1150/50 1050/50 1025/50 10683.65/558.35 49316.35/2591.65 49316.35/2591.65
+middling                           1550/50 1150/50 1050/50 945/50 31253.8/1645.2 152489/8026 152489/8026
+finished                           1550/50 1150/50 1050/50 780/50 6230120.95/327910.05 31147483.8/1639350.2 31147483.8/1639350.2
+
+# ships of one's own: freight a box and what a voyage costs, from each port overseas and to the next
+sound                              52/656/800s 47/253/308s 52/760/600s 47/293/231s 52/1129/428.571429s 47/435/165s 70/656/800s 64/253/308s 70/760/600s 64/293/231s 70/1129/428.571429s 64/435/165s 83/656/800s 76/253/308s 83/760/600s 76/293/231s 83/1129/428.571429s 76/435/165s
+amber                              73/656/800s 63/217/264s 73/760/600s 63/251/198s 73/1129/428.571429s 63/373/141.428571s 98/656/800s 85/217/264s 98/760/600s 85/251/198s 98/1129/428.571429s 85/373/141.428571s 116/656/800s 101/217/264s 116/760/600s 101/251/198s 116/1129/428.571429s 101/373/141.428571s
+rotterdam                          91/656/800s 115/545/664s 91/760/600s 115/631/498s 91/1129/428.571429s 115/937/355.714286s 123/656/800s 155/545/664s 123/760/600s 155/631/498s 123/1129/428.571429s 155/937/355.714286s 146/656/800s 184/545/664s 146/760/600s 184/631/498s 146/1129/428.571429s 184/937/355.714286s
+yokohama                           127/656/800s 157/518/632s 127/760/600s 157/600/474s 127/1129/428.571429s 157/892/338.571429s 172/656/800s 212/518/632s 172/760/600s 212/600/474s 172/1129/428.571429s 212/892/338.571429s 204/656/800s 251/518/632s 204/760/600s 251/600/474s 204/1129/428.571429s 251/892/338.571429s
+losangeles                         109/656/800s 144/587/716s 109/760/600s 144/680/537s 109/1129/428.571429s 144/1011/383.571429s 147/656/800s 194/587/716s 147/760/600s 194/680/537s 147/1129/428.571429s 194/1011/383.571429s 175/656/800s 230/587/716s 175/760/600s 230/680/537s 175/1129/428.571429s 230/1011/383.571429s
+shanghai                           153/656/800s 211/638/777.333333s 153/760/600s 211/738/583s 153/1129/428.571429s 211/1097/416.428571s 207/656/800s 285/638/777.333333s 207/760/600s 285/738/583s 207/1129/428.571429s 285/1097/416.428571s 245/656/800s 338/638/777.333333s 245/760/600s 338/738/583s 245/1129/428.571429s 338/1097/416.428571s
+portland                           52/656/800s 46/231/281.333333s 52/760/600s 46/267/211s 52/1129/428.571429s 46/397/150.714286s 70/656/800s 62/231/281.333333s 70/760/600s 62/267/211s 70/1129/428.571429s 62/397/150.714286s 83/656/800s 73/231/281.333333s 83/760/600s 73/267/211s 83/1129/428.571429s 73/397/150.714286s
+gulfport                           52/656/800s 60/454/553.333333s 52/760/600s 60/526/415s 52/1129/428.571429s 60/781/296.428571s 70/656/800s 81/454/553.333333s 70/760/600s 81/526/415s 70/1129/428.571429s 81/781/296.428571s 83/656/800s 96/454/553.333333s 83/760/600s 96/526/415s 83/1129/428.571429s 96/781/296.428571s
+bergen                             52/656/800s 47/246/300s 52/760/600s 47/285/225s 52/1129/428.571429s 47/423/160.714286s 70/656/800s 63/246/300s 70/760/600s 63/285/225s 70/1129/428.571429s 63/423/160.714286s 83/656/800s 75/246/300s 83/760/600s 75/285/225s 83/1129/428.571429s 75/423/160.714286s
+malaga                             52/656/800s 47/246/300s 52/760/600s 47/285/225s 52/1129/428.571429s 47/423/160.714286s 70/656/800s 63/246/300s 70/760/600s 63/285/225s 70/1129/428.571429s 63/423/160.714286s 83/656/800s 75/246/300s 83/760/600s 75/285/225s 83/1129/428.571429s 75/423/160.714286s
+a panamax sold                     5760
+
+# ships off the timetable and rush jobs, twelve of each as chance has them
+middling                           coaster food 9 34 240 276 | panamax 30 150 5 6750 10130
+middling                           coaster food 12 34 330 288 | panamax 22 125 5 4950 7430
+middling                           feeder food 22 34 600 328 | panamax 32 155 5 7200 10800
+middling                           panamax goods 49 25 980 436 | panamax 22 200 3 2970 4460
+middling                           feeder goods 18 25 360 312 | panamax 39 170 5 8780 13170
+middling                           panamax machines 55 40 1760 570 | panamax 34 160 5 7650 11480
+middling                           feeder goods 19 25 380 316 | panamax 38 170 5 8550 12830
+middling                           panamax food 43 34 1170 412 | panamax 38 260 3 5130 7700
+middling                           feeder food 18 34 490 312 | feeder 11 155 3 1490 2240
+middling                           panamax goods 53 25 1060 452 | panamax 22 160 4 3960 5940
+middling                           panamax machines 55 40 1760 570 | panamax 36 255 3 4860 7290
+middling                           feeder food 19 34 520 316 | panamax 23 165 4 4140 6210
+finished                           titan goods 364 25 7280 1696 | titan 196 895 3 191100 286650
+finished                           coaster food 14 34 380 296 | titan 195 575 5 316880 475320
+finished                           mega goods 152 25 3040 848 | panamax 29 145 5 47130 70700
+finished                           coaster food 12 34 330 288 | malacca 139 665 3 135530 203300
+finished                           feeder goods 17 25 340 308 | titan 197 720 4 256100 384150
+finished                           feeder goods 21 25 420 324 | mega 106 430 4 137800 206700
+finished                           coaster food 8 34 220 272 | malacca 102 520 3 99450 149180
+finished                           coaster food 10 34 270 280 | neo 55 215 5 89380 134070
+finished                           panamax goods 71 25 1420 524 | feeder 10 120 4 13000 19500
+finished                           panamax food 47 34 1280 428 | feeder 12 130 4 15600 23400
+finished                           coaster goods 12 25 240 288 | titan 144 550 4 187200 280800
+finished                           coaster goods 10 25 200 280 | malacca 133 515 4 172900 259350
+yokohama grown                     panamax food 52 83 3450 448 | malacca 116 575 3 238220 357330
+yokohama grown                     panamax food 36 83 2390 384 | malacca 136 425 5 465480 698220
+yokohama grown                     feeder goods 18 61 880 312 | malacca 144 685 3 295720 443580
+yokohama grown                     titan machines 288 98 22580 1968 | malacca 101 415 4 276550 414830
+yokohama grown                     coaster machines 10 98 780 300 | feeder 16 175 3 32860 49290
+yokohama grown                     coaster goods 12 61 590 288 | titan 147 450 5 503130 754700
+yokohama grown                     coaster food 10 83 660 280 | feeder 13 105 5 44490 66740
+yokohama grown                     titan food 244 83 16200 1216 | titan 187 860 3 384020 576030
+yokohama grown                     panamax food 37 83 2460 388 | mega 70 390 3 143750 215630
+yokohama grown                     malacca goods 162 61 7910 888 | panamax 38 210 4 104050 156080
+yokohama grown                     panamax goods 34 61 1660 376 | titan 193 880 3 396340 594510
+yokohama grown                     mega goods 167 61 8150 908 | titan 180 830 3 369650 554480
+
+# rare decisions: what each says, and for every answer the money, permits, wages and standstill it comes to
+storm with $900: High wind is due within the minute. Cranes cannot work safely in it. Fallback 0, 60 s.
+   Secure the cranes               Stop work now for about 45 seconds. No risk. -> 0 0 1 45 45 0 []
+   Work until it hits              Lose only about 20 seconds, but a 1 in 3 chance of crane damage. -> -200 0 1 20 20 0 []
+charter with $900: A diverted ship, the STORMPETREL, asks to discharge 24 boxes and load 16. Turn her round in 6 minutes and the line pays a $1,430 bonus. A late departure hurts your reliability. Fallback 1, 75 s.
+   Accept the call                 She joins the queue now. -> 0 0 1 0 0 0 [{"name":"STORMPETREL","ship":"feeder","hull":"#b03a5b","unload":24,"load":16,"fee":28,"bonus":1430,"window":360,"arrivedAt":0,"contract":null,"cargo":"goods"}]
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+wages with $900: The union wants better pay. Agreeing raises wages at every port for good. Refusing risks a walkout here. Fallback 0, 90 s.
+   Agree to the raise              Wages rise by 10% for good. -> 0 0 1.1 0 0 0 []
+   Refuse                          40% chance of a 90 second strike. -> 0 0 1 90 0 0 []
+customs with $900: Inspectors are checking every truck. The gate will run at half speed for five minutes unless you pay for extra inspection lanes. Fallback 1, 75 s.
+   Pay $150                        The gate keeps its normal pace. -> -150 0 1 0 0 0 []
+   Wait it out                     Half-speed gate for five minutes. -> 0 0 1 0 0 300 []
+hearing with $900: Residents want the waterfront tidied before the council approves anything more. Pay for a harbour park and it will issue a permit now. Fallback 1, 90 s.
+   Fund the park for $600          One permit, straight away. -> -600 1 1 0 0 0 []
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+storm with $2500000: High wind is due within the minute. Cranes cannot work safely in it. Fallback 0, 60 s.
+   Secure the cranes               Stop work now for about 45 seconds. No risk. -> 0 0 1 45 45 0 []
+   Work until it hits              Lose only about 20 seconds, but a 1 in 3 chance of crane damage. -> -300000 0 1 20 20 0 []
+charter with $2500000: A diverted ship, the STORMPETREL, asks to discharge 24 boxes and load 16. Turn her round in 6 minutes and the line pays a $1,430 bonus. A late departure hurts your reliability. Fallback 1, 75 s.
+   Accept the call                 She joins the queue now. -> 0 0 1 0 0 0 [{"name":"STORMPETREL","ship":"feeder","hull":"#b03a5b","unload":24,"load":16,"fee":28,"bonus":1430,"window":360,"arrivedAt":0,"contract":null,"cargo":"goods"}]
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+wages with $2500000: The union wants better pay. Agreeing raises wages at every port for good. Refusing risks a walkout here. Fallback 0, 90 s.
+   Agree to the raise              Wages rise by 10% for good. -> 0 0 1.1 0 0 0 []
+   Refuse                          40% chance of a 90 second strike. -> 0 0 1 90 0 0 []
+customs with $2500000: Inspectors are checking every truck. The gate will run at half speed for five minutes unless you pay for extra inspection lanes. Fallback 1, 75 s.
+   Pay $200,000                    The gate keeps its normal pace. -> -200000 0 1 0 0 0 []
+   Wait it out                     Half-speed gate for five minutes. -> 0 0 1 0 0 300 []
+hearing with $2500000: Residents want the waterfront tidied before the council approves anything more. Pay for a harbour park and it will issue a permit now. Fallback 1, 90 s.
+   Fund the park for $375,000      One permit, straight away. -> -375000 1 1 0 0 0 []
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+storm with $40000: High wind is due within the minute. Cranes cannot work safely in it. Fallback 0, 60 s.
+   Secure the cranes               Stop work now for about 45 seconds. No risk. -> 0 0 1 45 45 0 []
+   Work until it hits              Lose only about 20 seconds, but a 1 in 3 chance of crane damage. -> -4800 0 1 20 20 0 []
+   Sit it out in the theatre       Only 10 seconds lost. No risk. -> 0 0 1 10 10 0 []
+charter with $40000: A diverted ship, the STORMPETREL, asks to discharge 24 boxes and load 16. Turn her round in 6 minutes and the line pays a $1,430 bonus. A late departure hurts your reliability. Fallback 1, 75 s.
+   Accept the call                 She joins the queue now. -> 0 0 1 0 0 0 [{"name":"STORMPETREL","ship":"feeder","hull":"#b03a5b","unload":24,"load":16,"fee":28,"bonus":1430,"window":360,"arrivedAt":0,"contract":null,"cargo":"goods"}]
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+   Welcome her with a show         Twice the bonus, and 10 minutes to do it. -> 0 0 1 0 0 0 [{"name":"STORMPETREL","ship":"feeder","hull":"#b03a5b","unload":24,"load":16,"fee":28,"bonus":2860,"window":600,"arrivedAt":0,"contract":null,"cargo":"goods"}]
+wages with $40000: The union wants better pay. Agreeing raises wages at every port for good. Refusing risks a walkout here. Fallback 0, 90 s.
+   Agree to the raise              Wages rise by 10% for good. -> 0 0 1.1 0 0 0 []
+   Refuse                          40% chance of a 90 second strike. -> 0 0 1 90 0 0 []
+   Offer them theatre seats        No raise and no strike. -> 0 0 1 0 0 0 []
+customs with $40000: Inspectors are checking every truck. The gate will run at half speed for five minutes unless you pay for extra inspection lanes. Fallback 1, 75 s.
+   Pay $3,200                      The gate keeps its normal pace. -> -3200 0 1 0 0 0 []
+   Wait it out                     Half-speed gate for five minutes. -> 0 0 1 0 0 300 []
+   Ask them to the play            The gate keeps its pace, for nothing. -> 0 0 1 0 0 0 []
+hearing with $40000: Residents want the waterfront tidied before the council approves anything more. Pay for a harbour park and it will issue a permit now. Fallback 1, 90 s.
+   Fund the park for $6,000        One permit, straight away. -> -6000 1 1 0 0 0 []
+   Decline                         Nothing changes. -> 0 0 1 0 0 0 []
+   Hold it in the theatre          One permit, for nothing. -> 0 1 1 0 0 0 []
+
+# the lines, as their cards have them: fee, bonus, boxes in and out, seconds between ships by how often they sail, window, name wanted
+sound feeder                       27 150 6 6 283.5 210 157.5 300 0 coaster goods
+sound intra                        22 400 14 10 405 300 225 420 60 feeder goods
+sound skerry                       23 520 20 16 364.5 270 202.5 400 66 feeder goods
+sound transpac                     26 1200 32 24 567 420 315 480 72 panamax goods
+sound atlantic                     28 1700 40 32 621 460 345 520 78 panamax goods
+sound asiaeu                       30 3600 72 56 810 600 450 720 82 neo goods
+sound fresh                        30 620 12 10 351 260 195 290 68 feeder food
+sound heavy                        44 1900 22 12 729 540 405 540 76 panamax machines
+sound polar                        46 5200 56 48 567 420 315 420 84 neo food
+sound mega                         40 9000 120 100 810 600 450 660 85 mega goods
+sound plant                        80 9500 70 40 972 720 540 660 86 mega machines
+sound grand                        48 18000 180 150 972 720 540 780 88 malacca goods
+sound titan                        60 36000 260 220 1215 900 675 900 90 titan goods
+amber coastal                      37 220 6 6 283.5 210 157.5 300 0 coaster goods
+amber sunbelt                      30 520 16 12 391.5 290 217.5 420 60 feeder goods
+amber reef                         31 680 22 18 351 260 195 400 66 feeder goods
+amber pacific                      36 1600 36 28 540 400 300 480 72 panamax goods
+amber andes                        38 2200 44 34 607.5 450 337.5 520 78 panamax goods
+amber meridian                     42 4800 76 60 783 580 435 720 82 neo goods
+amber citrus                       40 820 14 12 337.5 250 187.5 300 68 feeder food
+amber sierra                       56 2500 24 14 702 520 390 560 76 panamax machines
+amber polar                        64 7300 56 48 567 420 315 420 84 neo food
+amber mega                         56 12600 120 100 810 600 450 660 85 mega goods
+amber plant                        112 13300 70 40 972 720 540 660 86 mega machines
+amber grand                        67 25200 180 150 972 720 540 780 88 malacca goods
+amber titan                        84 50400 260 220 1215 900 675 900 90 titan goods
+rotterdam maas                     47 280 6 6 283.5 210 157.5 300 0 coaster goods
+rotterdam hansa                    38 650 16 12 391.5 290 217.5 420 60 feeder goods
+rotterdam dogger                   39 850 22 18 351 260 195 400 66 feeder goods
+rotterdam oranje                   45 2000 36 28 540 400 300 540 72 panamax goods
+rotterdam kaap                     48 2750 44 34 607.5 450 337.5 580 78 panamax goods
+rotterdam zijde                    53 6000 76 60 783 580 435 780 82 neo goods
+rotterdam bloem                    50 1000 14 12 337.5 250 187.5 300 68 feeder food
+rotterdam rijn                     70 3100 24 14 702 520 390 600 76 panamax machines
+rotterdam polar                    81 9100 56 48 567 420 315 420 84 neo food
+rotterdam mega                     70 15800 120 100 810 600 450 660 85 mega goods
+rotterdam plant                    140 16600 70 40 972 720 540 660 86 mega machines
+rotterdam grand                    84 31500 180 150 972 720 540 780 88 malacca goods
+rotterdam titan                    105 63000 260 220 1215 900 675 900 90 titan goods
+yokohama bay                       65 380 6 6 283.5 210 157.5 280 0 coaster goods
+yokohama seto                      53 900 16 14 378 280 210 390 62 feeder goods
+yokohama kuroshio                  54 1190 22 18 364.5 270 202.5 380 68 feeder goods
+yokohama hokuto                    62 2760 36 30 553.5 410 307.5 450 74 panamax goods
+yokohama minami                    66 3840 42 34 621 460 345 490 80 panamax goods
+yokohama asahi                     73 8400 76 60 810 600 450 680 84 neo goods
+yokohama sanriku                   70 1440 14 12 324 240 180 280 70 feeder food
+yokohama keihin                    97 4320 24 18 675 500 375 520 78 panamax machines
+yokohama polar                     113 12700 56 48 567 420 315 420 84 neo food
+yokohama mega                      98 22100 120 100 810 600 450 660 85 mega goods
+yokohama plant                     196 23300 70 40 972 720 540 660 86 mega machines
+yokohama grand                     118 44100 180 150 972 720 540 780 88 malacca goods
+yokohama titan                     147 88200 260 220 1215 900 675 900 90 titan goods
+losangeles catalina                56 330 6 6 283.5 210 157.5 300 0 coaster goods
+losangeles baja                    45 770 16 12 391.5 290 217.5 420 60 feeder goods
+losangeles aloha                   47 1020 22 18 351 260 195 400 66 feeder goods
+losangeles jade                    54 2380 40 22 540 400 300 480 72 panamax goods
+losangeles southern                57 3260 48 26 607.5 450 337.5 520 78 panamax goods
+losangeles sunset                  62 7200 88 40 783 580 435 720 82 neo goods
+losangeles valley                  60 1230 12 16 337.5 250 187.5 300 68 feeder food
+losangeles mojave                  84 3740 24 14 702 520 390 560 76 panamax machines
+losangeles polar                   97 10900 56 48 567 420 315 420 84 neo food
+losangeles mega                    84 18900 120 100 810 600 450 660 85 mega goods
+losangeles plant                   168 20000 70 40 972 720 540 660 86 mega machines
+losangeles grand                   101 37800 180 150 972 720 540 780 88 malacca goods
+losangeles titan                   126 75600 260 220 1215 900 675 900 90 titan goods
+shanghai yangtze                   79 480 6 6 270 200 150 300 0 coaster goods
+shanghai bohai                     63 1150 18 14 405 300 225 420 60 feeder goods
+shanghai strait                    65 1500 24 20 391.5 290 217.5 440 66 feeder goods
+shanghai dragon                    76 3900 48 36 621 460 345 540 72 panamax goods
+shanghai silk                      80 8600 84 66 1080 800 600 840 78 neo goods
+shanghai pearl                     88 12500 104 84 1296 960 720 1000 84 neo goods
+shanghai zhoushan                  84 1900 16 12 324 240 180 300 68 feeder food
+shanghai baoshan                   118 5600 28 18 675 500 375 600 76 panamax machines
+shanghai polar                     136 15300 56 48 567 420 315 420 84 neo food
+shanghai mega                      118 26600 120 100 810 600 450 660 85 mega goods
+shanghai plant                     236 28000 70 40 972 720 540 660 86 mega machines
+shanghai grand                     142 53100 180 150 972 720 540 780 88 malacca goods
+shanghai titan                     177 106200 260 220 1215 900 675 900 90 titan goods
+portland feeder                    27 150 6 6 283.5 210 157.5 300 0 coaster goods
+portland intra                     22 400 14 10 405 300 225 420 60 feeder goods
+portland coast                     23 520 20 16 364.5 270 202.5 400 66 feeder goods
+portland ocean                     26 1200 32 24 567 420 315 480 72 panamax goods
+portland long                      28 1700 40 32 621 460 345 520 78 panamax goods
+portland world                     30 3600 72 56 810 600 450 720 82 neo goods
+portland fresh                     30 620 12 10 351 260 195 290 68 feeder food
+portland heavy                     44 1900 22 12 729 540 405 540 76 panamax machines
+portland polar                     46 5200 56 48 567 420 315 420 84 neo food
+portland mega                      40 9000 120 100 810 600 450 660 85 mega goods
+portland plant                     80 9500 70 40 972 720 540 660 86 mega machines
+portland grand                     48 18000 180 150 972 720 540 780 88 malacca goods
+portland titan                     60 36000 260 220 1215 900 675 900 90 titan goods
+gulfport feeder                    27 150 6 6 283.5 210 157.5 300 0 coaster goods
+gulfport intra                     22 400 14 10 405 300 225 420 60 feeder goods
+gulfport coast                     23 520 20 16 364.5 270 202.5 400 66 feeder goods
+gulfport ocean                     26 1200 32 24 567 420 315 480 72 panamax goods
+gulfport long                      28 1700 40 32 621 460 345 520 78 panamax goods
+gulfport world                     30 3600 72 56 810 600 450 720 82 neo goods
+gulfport fresh                     30 620 12 10 351 260 195 290 68 feeder food
+gulfport heavy                     44 1900 22 12 729 540 405 540 76 panamax machines
+gulfport polar                     46 5200 56 48 567 420 315 420 84 neo food
+gulfport mega                      40 9000 120 100 810 600 450 660 85 mega goods
+gulfport plant                     80 9500 70 40 972 720 540 660 86 mega machines
+gulfport grand                     48 18000 180 150 972 720 540 780 88 malacca goods
+gulfport titan                     60 36000 260 220 1215 900 675 900 90 titan goods
+bergen feeder                      27 150 6 6 283.5 210 157.5 300 0 coaster goods
+bergen intra                       22 400 14 10 405 300 225 420 60 feeder goods
+bergen coast                       23 520 20 16 364.5 270 202.5 400 66 feeder goods
+bergen ocean                       26 1200 32 24 567 420 315 480 72 panamax goods
+bergen long                        28 1700 40 32 621 460 345 520 78 panamax goods
+bergen world                       30 3600 72 56 810 600 450 720 82 neo goods
+bergen fresh                       30 620 12 10 351 260 195 290 68 feeder food
+bergen heavy                       44 1900 22 12 729 540 405 540 76 panamax machines
+bergen polar                       46 5200 56 48 567 420 315 420 84 neo food
+bergen mega                        40 9000 120 100 810 600 450 660 85 mega goods
+bergen plant                       80 9500 70 40 972 720 540 660 86 mega machines
+bergen grand                       48 18000 180 150 972 720 540 780 88 malacca goods
+bergen titan                       60 36000 260 220 1215 900 675 900 90 titan goods
+malaga feeder                      27 150 6 6 283.5 210 157.5 300 0 coaster goods
+malaga intra                       22 400 14 10 405 300 225 420 60 feeder goods
+malaga coast                       23 520 20 16 364.5 270 202.5 400 66 feeder goods
+malaga ocean                       26 1200 32 24 567 420 315 480 72 panamax goods
+malaga long                        28 1700 40 32 621 460 345 520 78 panamax goods
+malaga world                       30 3600 72 56 810 600 450 720 82 neo goods
+malaga fresh                       30 620 12 10 351 260 195 290 68 feeder food
+malaga heavy                       44 1900 22 12 729 540 405 540 76 panamax machines
+malaga polar                       46 5200 56 48 567 420 315 420 84 neo food
+malaga mega                        40 9000 120 100 810 600 450 660 85 mega goods
+malaga plant                       80 9500 70 40 972 720 540 660 86 mega machines
+malaga grand                       48 18000 180 150 972 720 540 780 88 malacca goods
+malaga titan                       60 36000 260 220 1215 900 675 900 90 titan goods
