@@ -29,6 +29,16 @@ passes. The linter finds it if you forget.
 
 Never make a test pass by taking a move away or widening a tolerance without saying why in `docs/invariants.md`.
 
+## Playing whole days
+
+`test/playtest/` plays the game as different people would (someone who follows the advice, someone who looks in now and then, and so on; `players.ts`), for hours or days, and
+writes down what came of it. It is for questions about the economy, not a check, and nothing fails by it: `node test/playtest/run.mjs --players=advice,casual --seeds=1-8 --length=8h --out=<file>`
+says at its top what else it takes. It never touches the player's save. `test/playtest.test.ts` holds the harness it runs on (`Play` in `test/harness.ts`) to the game,
+and has to follow `main.ts` as `test/world.ts` does.
+
+- **Not yet up to date (2026-12-26):** its players still read the old figure on a line's card and pass over the line that the advice now names. Measure nothing with them before that is mended.
+- `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one.
+
 ## When a save cannot be read
 
 It is in the same place as the save (the program's `localStorage`), under `harbor-jelly-save-spoilt`, `…-spoilt-2` and so on, each whole and never written over. The last good
