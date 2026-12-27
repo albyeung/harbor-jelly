@@ -5,6 +5,10 @@
 // The rule by which one step comes before another: the one that has been paid for and has paid for itself soonest, the time to save up for it
 // counted in. While something is being saved for, only what pays for itself before then is worth buying. It is a rule of thumb and not the best
 // there is, and it leaves out what is a matter of taste or nerve: other yards, risky goods, ships of one's own, berths kept for a line, rush jobs.
+//
+// It is a policy worked out from the economy, not a road laid down beforehand and not the truth about how to play: it knows no price and no step by name,
+// so whatever is changed in `balance/` it follows by itself. What it takes for worth doing are the limits below, which are its own and no balance.
+// Whether it is any good is judged from outside, against players who never hear it (`docs/economy.md`).
 import { LEVELS, LEVEL_KINDS, type LevelKind } from './city'
 import { keeps } from './economy'
 import { GOODS, SAILINGS, STAMPS_LOST, STAMPS_PER_PERMIT, TOWN, UPGRADES, type Game, type Port, type Price, type UpgradeId } from './game'
@@ -20,10 +24,18 @@ export type Step =
 // Steps to be taken one after the other, and what they come to: the price of all of them, the money a second the port would keep over what it
 // keeps now, and the share of its ships that would leave in time.
 export interface Plan { steps: Step[]; price: Price; gain: number; onTime: number }
-// What to do: the plan, the step of it to take now, and whether that has to be saved for first. `wait` is in seconds.
-export interface Choice { plan: Plan; step: Step; save: boolean; wait: number }
+// What a plan is for. `recovery`: the port loses money, is in debt or has its ships leave late, and this is a way out. `growth`: it pays for itself within
+// `PATIENCE`. `development`: it does not, so soon, and the advice never names it: there is more to build all the same.
+export type Goal = 'recovery' | 'growth' | 'development'
+// What to do: the plan, what it is for, the step of it to take now, and whether that has to be saved for first. `wait` is in seconds.
+export interface Choice { plan: Plan; goal: Goal; step: Step; save: boolean; wait: number }
+// How a port stands: what ails it, if anything, and the plans there are for each end. That there is none for growth only means that nothing the advice
+// knows of pays soon. It says nothing of how far the port is built: `unbuilt` counts what is still for sale here, whatever it would bring.
+export interface Standing { ails: 'debt' | 'losing' | 'late' | null; recovery: Plan[]; growth: Plan[]; development: Plan[]; unbuilt: number }
 
-// What is a matter of balance here. A step has to add this share of what the port keeps, or it is lost in what the averages cannot tell.
+// ---- What the advice goes by. These are its own, and no numbers of the economy. ----
+
+// A step has to add this share of what the port keeps, or it is lost in what the averages cannot tell.
 const FELT = 0.005
 // Seconds of running within which a step has to pay for itself to be advised at all. Provisional, and never a measure of when a port is finished:
 // it only says when the advice has nothing more to say.
@@ -72,6 +84,8 @@ function take(port: Port, step: Step): void {
     case 'sail': port.sailings[step.line] = (port.sailings[step.line] ?? 1) + step.by
   }
 }
+// Pays for itself soon enough to be advised.
+const soon = ({ price, gain }: Pick<Plan, 'price' | 'gain'>): boolean => gain > 0 && price.cash / gain <= PATIENCE
 const FREE: Price = { cash: 0, permits: 0 }
 const priceOf = (game: Game, port: Port, step: Step): Price =>
   (game.god ? FREE : step.do === 'buy' ? game.price(port, step.id) : step.do === 'level' ? game.levelPrice(port, step.kind) : FREE)
@@ -294,6 +308,26 @@ export class Advisor {
     return Math.max(keeps > 0 ? price.cash / keeps : 0, permits > 0 ? price.permits / permits : 0) + price.cash / gain
   }
 
+  // What is wrong at the port just now, the worst first.
+  private get ails(): Standing['ails'] {
+    return this.port.money < 0 ? 'debt' : this.now!.keeps < 0 ? 'losing' : this.late ? 'late' : null
+  }
+  private goal(plan: Plan): Goal {
+    return this.ails ? 'recovery' : soon(plan) ? 'growth' : 'development'
+  }
+  // Everything that was looked at, by what it would be for. For the tools that judge the advice and for tests: the panel shows none of it yet.
+  get standing(): Standing {
+    this.ready()
+    const { port, ails } = this
+    const worthy = this.worthy()
+    const sold = [...QUAY, ...SIDE].reduce((sum, id) => sum + (id === 'gang' || (port.city && TOWN.some((one) => one.id === id)) ? 0 : port.maxLevel(id) - port.levels[id]), 0)
+    const levels = port.city ? LEVEL_KINDS.reduce((sum, kind) => sum + LEVELS[kind].max - port.city!.levels[kind], 0) : 0
+    return {
+      ails, recovery: ails ? worthy : [], growth: ails ? [] : worthy,
+      development: this.plans.filter((plan) => plan.price.cash > 0 && !soon(plan)), unbuilt: sold + levels,
+    }
+  }
+
   // Ships leave late here, by the averages and by what has happened.
   private get late(): boolean {
     return this.now!.onTime < SAFE && this.port.reliability < SAFE * 100
@@ -323,7 +357,7 @@ export class Advisor {
       if (more && (onTime < SAFE || (allowed && (!reach || (!well && steps.length === 1))))) return false
       // Nothing that is paid for may make ships late either.
       if (!more && onTime < Math.min(SAFE, now.onTime) - 0.02) return false
-      return gain > Math.max(1e-6, Math.abs(now.keeps)) * (price.cash ? FELT : LINE_PAYS) && price.cash / gain <= PATIENCE
+      return gain > Math.max(1e-6, Math.abs(now.keeps)) * (price.cash ? FELT : LINE_PAYS) && soon({ price, gain })
     })
     // More ships of a line take the room that another line would need, so they come after every line worth having.
     const room = fit.some(({ steps }) => steps.at(-1)!.do === 'sign')
@@ -340,7 +374,7 @@ export class Advisor {
     const soonest = (plans: Plan[], by: (plan: Plan) => number) => plans.reduce<Plan | null>((best, one) =>
       (!best || by(one) < by(best) || (by(one) === by(best) && one.gain > best.gain) ? one : best), null)
     const can = (step: Step) => (step.do !== 'buy' || open(port, step.id)) && wait(priceOf(game, port, step)) === 0
-    const start = (plan: Plan | null): Choice | null => plan && { plan, step: plan.steps[0], save: false, wait: 0 }
+    const start = (plan: Plan | null): Choice | null => plan && { plan, goal: this.goal(plan), step: plan.steps[0], save: false, wait: 0 }
     const best = soonest(good.filter(({ price }) => wait(price) < Infinity), (plan) => wait(plan.price) + back(plan))
     // Nothing can ever be saved up for: whatever can be paid for and helps is a way out.
     if (!best) return start(soonest(good.filter(({ price }) => wait(price) === 0), back))
@@ -351,6 +385,7 @@ export class Advisor {
     if (meanwhile) return start(meanwhile)
     // The way there is begun with whatever of it can be had.
     const step = best.steps.find((one) => one.do === 'buy' && can(one))
-    return step ? { plan: best, step, save: false, wait: left } : { plan: best, step: best.steps[0], save: true, wait: wait(priceOf(game, port, best.steps[0])) }
+    const goal = this.goal(best)
+    return step ? { plan: best, goal, step, save: false, wait: left } : { plan: best, goal, step: best.steps[0], save: true, wait: wait(priceOf(game, port, best.steps[0])) }
   }
 }

@@ -1,6 +1,6 @@
 // What the port advises. The aim is not the best there is, only something safe, plain and worth doing; each test holds one part of that.
 import { expect, test } from 'vitest'
-import { Advisor, SAFE, type Choice, type Step } from '../src/sim/advice'
+import { Advisor, PATIENCE, SAFE, type Choice, type Step } from '../src/sim/advice'
 import { LEVEL_KINDS } from '../src/sim/city'
 import { COMPANY_SHARE, GOODS, PAYDAY, TOWN, UPGRADES, type Game, type Port, type UpgradeId } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
@@ -401,3 +401,69 @@ test('the town and the goods yard are named when they pay best', () => {
   }
   expect([...named].sort()).toEqual(['goods', 'level', 'quay', 'town'])
 }, 60000)
+
+test('what is advised says what it is for, and that nothing pays soon is not taken for a port that is built', () => {
+  const { game, port } = made('sound', (one) => { one.contracts = one.def.contracts.slice(0, 2).map(({ id }) => id) })
+  const growing = new Advisor(game, port)
+  expect(growing.choose()!.goal).toBe('growth')
+  expect(growing.standing.ails).toBe(null)
+  // The same port with far more ships than it can turn round, and thought badly of for it.
+  port.contracts = port.def.contracts.slice(0, 4).map(({ id }) => id)
+  port.reliability = 30
+  const late = new Advisor(game, port)
+  expect(late.standing.ails).toBe('late')
+  expect(late.choose()!.goal).toBe('recovery')
+  port.money = -500
+  expect(new Advisor(game, port).standing.ails).toBe('debt')
+
+  // A week of following the advice, as played in the third audit: nothing on offer pays for itself within `PATIENCE`, and half the quay is still for sale.
+  const old = made('sound', weekOld)
+  const { ails, growth, development, unbuilt } = new Advisor(old.game, old.port).standing
+  expect(ails).toBe(null)
+  expect(growth).toEqual([])
+  expect(unbuilt).toBeGreaterThan(30)
+  expect(development.length).toBeGreaterThan(8)
+  for (const { price, gain } of development) expect(gain <= 0 || price.cash / gain > PATIENCE).toBe(true)
+})
+
+// A port as a player who only follows the advice has it after a week (`docs/economy-audit-3/runs`, seed 1), with twelve of its thirteen lines.
+function weekOld(port: Port): void {
+  Object.assign(port.levels, {
+    berth: 3, dredge: 4, tug: 6, crane: 11, craneSpeed: 10, carrier: 16, carrierSpeed: 5, yardBlock: 10, stackHeight: 2, yardCrane: 5, gate: 4,
+    spreader: 1, trailer: 1, yardSpreader: 1, truckSpeed: 4, truckLoad: 1, dispatch: 1,
+  })
+  for (const { id, max } of [...GOODS, ...TOWN]) port.levels[id] = max
+  port.contracts = port.def.contracts.map(({ id }) => id).filter((id) => id !== 'titan')
+  Object.assign(port, { money: 236e6, permits: 180 })
+}
+
+// The same for somebody who does more than the advice says (seed 1 of the enthusiast there).
+function keenly(port: Port): void {
+  weekOld(port)
+  Object.assign(port.levels, { carrierSpeed: 6, gate: 5, truckLoad: 2 })
+}
+
+// KNOWN GAP, to be closed before the numbers are balanced: the advice adds lines and lets them go, but never one for another. Here the biggest line in place of
+// a small one, with the dredging she needs, brings a third more and is paid back in 83 hours. (Where only the advice was followed there are fewer gate lanes, and it
+// takes 102 to 104, just past `PATIENCE`.) Once such a plan is found this test fails, and its `fails` goes.
+test.fails('a line that would do more good in place of another is found', () => {
+  const { game, port } = made('sound', keenly)
+  const plans = new Advisor(game, port).standing.growth
+  expect(plans.some(({ steps }) => steps.some((step) => step.do === 'sign') && steps.some((step) => step.do === 'drop'))).toBe(true)
+})
+test('and it is there to be found', () => {
+  const { game, port } = made('sound', keenly)
+  const before = comes(game, port)
+  const price = game.price(port, 'dredge').cash
+  buy(game, port, 'dredge')
+  const best = port.contracts.map((gone) => {
+    const twin = made('sound', (one) => {
+      keenly(one)
+      one.levels.dredge = port.levels.dredge
+      one.contracts = [...one.contracts.filter((id) => id !== gone), 'titan']
+    })
+    return comes(twin.game, twin.port)
+  }).filter(({ onTime }) => onTime >= SAFE).reduce((most, one) => (one.keeps > most.keeps ? one : most))
+  expect(best.keeps / before.keeps).toBeGreaterThan(1.2)
+  expect(price / (best.keeps - before.keeps)).toBeLessThan(PATIENCE)
+})
