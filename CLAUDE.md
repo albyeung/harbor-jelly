@@ -138,7 +138,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   to the head of the queue and takes any clear berth. Only the player can take one on, one at a time, at a port with
   a second berth and `URGENT.trust` reliability; none is offered that a typhoon or the tide would spoil, and no
   event starts while one is under way. Closing the game never loses one: she comes in again with her whole time to
-  run. Her pay is kept out of `Port.rate` (`Port.regauge`), or one job would be paid for all over again as time away.
+  run. Her pay is kept out of `Port.rate` (`Port.regauge`), or one job would look like a pace of earning.
   `Terminal.reckon` tells the player how long she would take, slow cargo counted in. The stake makes three wins in five the
   break-even. Measured: at a young port 11 in 20 taken blindly are done in time, which loses money (×3 8 in 10, ×5 1 in 3); taking
   only those the estimate gives a seventh to spare, 74 out of 74 were, at a young and at a middling port. A finished port
@@ -186,7 +186,8 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   With two lines at one berth it is too gloomy about ships being late.
 - Never work a payment out from what a port has earned so far (`stats.earned`): time away counts in it and is itself paid by the
   pace of earning, so the two drive each other up. A diverted ship's bonus once did, and one save came to be paid $715 million
-  for 52 minutes. Time away is also held to what a full quay could have moved (`FULL_QUAY`).
+  for 52 minutes. So time away goes by `Port.steady`: what the port clears in the long run by the averages
+  (`steady` in `outlook.ts`), bonuses counted in, with no payment looked at. A new way for a port to earn has to be in there too.
 - God mode (`Game.god`, a switch in the settings) makes every price free: nothing is short and nothing is
   deducted, so real balances are untouched. Prerequisites still apply. Keep it working when adding a resource:
   `Game.lacks` and `Game.pay` are the only two places that need to know.

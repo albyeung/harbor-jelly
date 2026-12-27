@@ -11,7 +11,7 @@ changed by whoever has a reason. What the code does today is no proof that it is
 | M2 | A decision costs what its button said, once, at the port it was made at. What cannot be had costs nothing and changes nothing. Buying never puts a port in debt | `books` |
 | M3 | One port's cash never reaches another. The company has its share of what is taken in, and a cost falls on the port alone | `books` |
 | M4 | A box, a stake, a stage of a hull is paid for once, whoever is looking and however often the game is closed | `play`, `save`, `quiet` |
-| M5 | Nothing is paid by what has been earned so far, and time away never pays more than a full quay could make | `books`, `sim` |
+| M5 | Nothing is paid by what has been earned so far. Time away pays a share (`Port.unwatched`) of what the port steadily clears by the averages (`steady`), its bonuses for leaving in time counted in. What comes once, a rush job or a gift or the last ship before closing, never counts | `books`, `away` |
 | C1 | No box is made or lost between ship, yard and gate, beyond what is on a hook or on wheels at that moment | `play`, `sim` |
 | T1 | Every second is played once: at any number of pictures, at any speed, in sight and out of it | `ledger`, `play`, `show` |
 | T2 | What is due at a port (wages, strikes, storms, typhoons, rush jobs, ships asking) is neither put off nor brought on by looking away, coming back, closing or opening | `play`, `save`, `quiet` |

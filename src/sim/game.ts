@@ -794,6 +794,7 @@ interface PortSave {
   permits: number
   stamps: number
   rate: number
+  steady: number
   keels: Port['keels']
   streak: number
   yards: Industry[]
@@ -844,8 +845,11 @@ export class Port {
   // Permits from the local council, and stamps towards the next one.
   permits = 0
   stamps = 0
-  // Recent income after wages, in dollars a second. Also used to pay for time away.
+  // Recent income after wages, in dollars a second. Any one payment shows in it for minutes, so it is for looking at and pays for nothing.
   rate = 0
+  // What the port clears a second in the long run (`steady` in `outlook.ts`), which time away is paid by. Whoever works the port, in sight or
+  // out of it, keeps it up to date.
+  steady = 0
   private earnedMark: number | null = null
   // What each stretch of quay is given over to, and the gangs at each yard that is not a container berth.
   yards: Industry[] = BERTH_X.map(() => 'boxes')
@@ -1035,9 +1039,14 @@ export class Port {
 
   // What a ware brings on average as things are now, its risk counted in, in ordinary boxes.
   hopes(ware: Ware): number {
-    const pays = ware.pays * market(ware, this.trade.clock)
+    const pays = ware.pays * this.fetches(ware)
     if (ware.risk === 'late') return (pays * this.reliability) / 100
     return ware.risk === 'breaks' ? pays * (1 - (1 + DROPS.costs) / DROPS.one) : pays
+  }
+
+  // How many times its usual price a ware fetches just now.
+  fetches(ware: Ware): number {
+    return market(ware, this.trade.clock)
   }
 
   // Takes a ware in, or sends it out, from the next boxes on; asked again, stops. With as many chosen as there is
@@ -1397,11 +1406,11 @@ export class Port {
   toJSON(): PortSave {
     const { owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak } = this
     const { homes, first, last, sailings, yards, gangs, products, keels } = this
-    const { money, permits, stamps, rate, urgent, city, trade } = this
+    const { money, permits, stamps, rate, steady, urgent, city, trade } = this
     return {
       owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak,
       homes, first, last, sailings, yards, gangs, products, keels,
-      money, permits, stamps, rate, urgent, city, trade,
+      money, permits, stamps, rate, steady, urgent, city, trade,
     }
   }
 
@@ -1433,7 +1442,7 @@ export class Port {
     Object.assign(this.stats, data.stats)
     const kept = [
       'owned', 'reliability', 'yardImports', 'yardExports', 'streak', 'homes', 'first', 'last', 'sailings',
-      'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'urgent',
+      'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'steady', 'urgent',
     ] as const
     // A ware that is no longer dealt in is dropped.
     const known = (list: WareId[] = []) => list.filter((id) => WARES.some((ware) => ware.id === id))
@@ -1938,10 +1947,15 @@ export class Game {
   // Pays the wages, and takes in what a yard is paid for being kept ready, as long as the port can be relied on. Says how much.
   payday(port: Port): { wages: number; retainers: { berth: number; amount: number }[] } {
     const wages = this.payWages(port)
-    const retainers = port.works.map((berth) => ({ berth, amount: WORKS[port.yards[berth] as Works].retainer }))
-      .filter(({ amount }) => amount && port.reliability >= RETAINER_FLOOR)
+    const retainers = this.retainers(port)
     for (const { amount } of retainers) this.earn(amount, port)
     return { wages, retainers }
+  }
+
+  // What each yard is paid at a payday only for standing ready, while the port is well thought of.
+  retainers(port: Port): { berth: number; amount: number }[] {
+    return port.works.map((berth) => ({ berth, amount: WORKS[port.yards[berth] as Works].retainer }))
+      .filter(({ amount }) => amount && port.reliability >= RETAINER_FLOOR)
   }
 
   // Money taken in at a port. The company has its cut of it; a cost (a fine, a voyage) falls on the port alone.
@@ -2079,10 +2093,7 @@ export class Game {
     if (!(away >= 120)) return
     let sum = 0
     for (const port of this.owned) {
-      // One great bonus just before closing is not a pace that goes on for hours.
-      const most = (FULL_QUAY * port.fee * port.worth * port.appeal) / 60
-      port.rate = Math.min(port.rate, most)
-      const cleared = Math.max(0, Math.round(port.rate * away * port.unwatched))
+      const cleared = Math.max(0, Math.round(port.steady * away * port.unwatched))
       this.earn(cleared, port)
       port.regauge()
       sum += cleared
@@ -2154,6 +2165,11 @@ export class Game {
     // The ports once shared one purse and one council: what was in them goes to the port on screen.
     for (const key of ['money', 'permits', 'stamps', 'rate'] as const) {
       if (data[key] !== undefined) game.port[key] = data[key]
+    }
+    // A save from before there was `Port.steady` knows only what came in last, and one great bonus just before closing is not a pace that goes on
+    // for hours. So the first time it is held to the fees of a full quay, as time away then was.
+    for (const port of game.owned) {
+      if (data.ports?.[port.def.id]?.steady === undefined) port.steady = Math.min(port.rate, (FULL_QUAY * port.fee * port.worth * port.appeal) / 60)
     }
     const away = data.savedAt ? Math.max(0, (Date.now() - data.savedAt) / 1000) : 0
     for (const port of game.owned) {

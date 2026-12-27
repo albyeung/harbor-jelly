@@ -90,16 +90,16 @@ describe('the playtesting harness', () => {
     expect(on()).toBe(on())
   })
 
-  it('pays half the going rate for time away, for eight hours at most, and gives no permits', () => {
+  it('pays half the steady pace for time away, for eight hours at most, and gives no permits', () => {
     const save = played(20).save()
     const away = (seconds: number) => {
       const play = new Play({ from: { save, away: 0 } })
       const [port] = play.game.owned
-      const { rate, permits, stamps, stats: { earned } } = port
+      const { permits, stamps, stats: { earned } } = port
       play.close(seconds)
       const [after] = play.game.owned
       expect([after.permits, after.stamps]).toEqual([permits, stamps])
-      return (after.stats.earned - earned) / rate
+      return (after.stats.earned - earned) / after.steady
     }
     expect(away(60)).toBe(0)
     expect(away(3600)).toBeCloseTo(1800, -1)

@@ -5,7 +5,7 @@ import { BOOTHS, RIGS, TRACTORS, barrier, booth, signalMast } from '../models/ve
 import { C } from '../style'
 import type { Water } from '../water'
 import { callOf, workCall, type Scene } from './quiet'
-import { outlook, type Outlook } from './outlook'
+import { outlook, steady, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
@@ -1330,7 +1330,7 @@ export class Terminal {
     if (amount) this.onPay(crane.hook, amount)
   }
 
-  // Records what is in the yard, so a saved port reopens about as full as it was left.
+  // Records what is in the yard, so a saved port reopens about as full as it was left, and what the port is good for while it is closed.
   snapshot(): void {
     this.port.yardImports = this.yard.count('import')
     this.port.yardExports = this.yard.count('export')
@@ -1339,6 +1339,7 @@ export class Terminal {
       const ship = this.ships[Number(berth)]
       if (ship.stage === 'work' && ship.call?.work?.own) keel.done = ship.progress
     }
+    this.port.steady = steady(this.game, this.port)
   }
 
   update(dt: number): void {

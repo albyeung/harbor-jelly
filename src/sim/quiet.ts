@@ -5,7 +5,7 @@
 // where, how many seconds each has to go, and when each line's next is due. So whoever comes straight back finds the same ships further on.
 // After that the list is thrown away, and the port opens on one of a few likely pictures (`picture`), worked out from the same outlook.
 import { MAX_QUEUE, WORKS, type Contract, type Game, type Job, type Port, type Works } from './game'
-import { outlook, type Outlook } from './outlook'
+import { outlook, steady, type Outlook } from './outlook'
 import { seeded } from './random'
 import type { Call } from './ship'
 
@@ -61,6 +61,7 @@ export class Quiet {
     port.settle()
     this.stock = port.yardImports
     this.view = outlook(game, port, this.stock)
+    port.steady = steady(game, port, this.view)
     // Not every port in the same breath.
     this.reckoned = game.time - (hash(port.def.id) % RECKON)
     if (left) this.note(left)
@@ -110,6 +111,7 @@ export class Quiet {
     const { game, port } = this
     if (game.time - this.reckoned >= RECKON) {
       this.view = outlook(game, port, this.stock)
+      port.steady = steady(game, port, this.view)
       this.reckoned = game.time
     }
     port.trade.clock += dt

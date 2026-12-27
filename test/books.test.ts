@@ -102,11 +102,11 @@ test('a company comes out of its save as it went in, whatever has been decided',
   }), tries(200))
 })
 
-test('time away pays the pace of each port for as long as it counts, and no pace a full quay could not keep', async () => {
-  await fc.assert(fc.property(setups(), fc.double({ min: -50, max: 1e6, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }), (setup, rate, one, other) => {
+test('time away pays the steady pace of each port for as long as it counts, whatever came in last', async () => {
+  await fc.assert(fc.property(setups(), fc.double({ min: -50, max: 1e6, noNaN: true }), fc.double({ min: -1e6, max: 1e9, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }), (setup, steady, rate, one, other) => {
     const paid = (seconds: number) => {
       const game = founded(setup)
-      game.port.rate = rate
+      Object.assign(game.port, { steady, rate })
       const before = game.port.money + game.company
       game.absence(seconds)
       return game.port.money + game.company - before
@@ -117,10 +117,10 @@ test('time away pays the pace of each port for as long as it counts, and no pace
     // Eight hours at the most, and nothing for a moment.
     expect(Math.abs(paid(8 * 3600) - paid(1e7))).toBeLessThan(1e-3)
     expect(paid(119)).toBe(0)
-    expect(paid(long)).toBeLessThanOrEqual(Math.max(0, rate) * Math.min(long, 8 * 3600) + 1)
-    // To the dollar: the pace, held to what 160 of its boxes a minute would bring, for the share of it the port keeps up alone.
+    expect(paid(long)).toBeLessThanOrEqual(Math.max(0, steady) * Math.min(long, 8 * 3600) + 1)
+    // To the dollar: the steady pace, for the share of it the port keeps up alone.
     const { port } = founded(setup)
-    const pace = Math.max(0, Math.min(rate, (160 / 60) * port.fee * port.worth * port.appeal))
+    const pace = Math.max(0, steady)
     expect(Math.abs(paid(1000) - pace * 1000 * port.unwatched)).toBeLessThanOrEqual(1)
   }), tries(150))
 })
