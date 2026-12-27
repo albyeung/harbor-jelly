@@ -38,7 +38,7 @@ and has to follow `main.ts` as `test/world.ts` does.
 
 - The players read the screen's own words (`desk.ts`): change the advice or what a line's card says, and they have to be taught it. A test names any advice they do not know.
 - `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one. Its runs and
-  tools are kept on the branch `economy-audit-1`. `docs/economy-audit-2/` holds the same for commit `f8ffce3`.
+  tools are kept on the branch `economy-audit-1`. `docs/economy-audit-2/` holds the same for commit `f8ffce3`. `docs/economy-audit-3/` measures the tag `economy-baseline-3`.
 
 ## When a save cannot be read
 

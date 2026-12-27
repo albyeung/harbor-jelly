@@ -1,6 +1,6 @@
 // Ways to play. Each is a rule that can be read and argued with, not a claim about how many people play like that.
 import type { PortEvent } from '../../src/sim/events'
-import { UPGRADES, type UpgradeId } from '../../src/sim/game'
+import { GOODS, TOWN, UPGRADES, type Contract, type UpgradeId } from '../../src/sim/game'
 import { CHAIN, Desk, type Fit } from './desk'
 
 export interface Mind { roll: () => number; signedAt: Record<string, number>; now: number; memo: Record<string, number> }
@@ -22,6 +22,8 @@ const id = ({ port }: Desk) => port.def.id
 const since = (desk: Desk, mind: Mind) => mind.now - (mind.signedAt[id(desk)] ?? -Infinity)
 const ignored = (event: PortEvent) => event.fallback
 const SELDOM = every(600, 1800)
+// The berths busier than this are taken to have no room for another line, by whoever goes by that figure alone.
+const ROOM_TO_GROW = 0.6
 
 // Does what the port's advice says, and nothing it does not. Returns false when there was nothing to be done. `heed` is what the card of the
 // line it names has to say as well.
@@ -126,6 +128,19 @@ const shed = (desk: Desk, mind: Mind, floor: number) => {
   desk.drop(port.contracts.at(-1)!)
 }
 
+const MOVERS: UpgradeId[] = ['berth', 'crane', 'craneSpeed', 'spreader', 'carrier', 'carrierSpeed', 'trailer', 'yardCrane', 'yardBlock', 'tug']
+// Lines taken and let go by somebody who only watches the ships: one more once the port has kept up for a quarter of an hour, the last one gone when it does not.
+function unread(desk: Desk, mind: Mind, order: (a: Contract, b: Contract) => number): void {
+  const { port, terminal } = desk
+  shed(desk, mind, 50)
+  if (since(desk, mind) < 900 || port.reliability < 95 || terminal.waiting > 0 || terminal.load > ROOM_TO_GROW) return
+  const [next] = desk.signable.sort(order)
+  if (next) {
+    mind.signedAt[id(desk)] = mind.now
+    desk.sign(next)
+  } else if (port.def.contracts.some((c) => port.blocker(c.id) === 'Needs dredging')) desk.buy('dredge')
+}
+
 const shipowner = (stubborn: boolean): Player => ({
   about: 'Opens the second stretch of quay as a shipyard and builds ships of its own as fast as the slip allows, for as long as the berths are said to be under 60% busy. Otherwise follows the advice.',
   every: every(60), alert: 0.6, answer: weigh, founds: true,
@@ -221,6 +236,27 @@ export const PLAYERS: Record<string, Player> = {
   'advice seldom': {
     about: 'Does what the advice says and nothing else, as the advice follower, but looks in every 10 to 30 minutes and then does all of it.',
     every: SELDOM, alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(12, () => follow(desk, mind)),
+  },
+  // Two who never read the advice, nor what a card foretells: they measure the advice from outside. Both go by what can be seen in the port and by prices.
+  cheapest: {
+    about: 'Looks every minute. Buys whatever on the quay costs least, and signs the next line on the list once every ship has left on time for a while and none waits.',
+    every: every(60), alert: 0, answer: ignored, founds: true,
+    look: (desk, mind) => {
+      unread(desk, mind, (a, b) => desk.port.def.contracts.indexOf(a) - desk.port.def.contracts.indexOf(b))
+      times(3, () => { const id = desk.cheapest(CHAIN); return id !== null && desk.buy(id) })
+    },
+  },
+  'by eye': {
+    about: 'Looks every minute. While ships wait offshore it buys for the quay whatever costs least of what moves boxes, else what costs least anywhere, goods yard and town too. Signs the richest line by its terms once the port keeps up.',
+    every: every(60), alert: 0, answer: ignored, founds: true,
+    look: (desk, mind) => {
+      unread(desk, mind, (a, b) => desk.value(b) - desk.value(a))
+      times(3, () => {
+        const { port, game, terminal } = desk
+        const id = terminal.waiting > 0 ? desk.cheapest(MOVERS) : desk.cheapest([...CHAIN, ...GOODS.map((one) => one.id), ...TOWN.map((one) => one.id)])
+        return id !== null && game.canBuy(port, id) && desk.buy(id)
+      })
+    },
   },
   careful: {
     about: 'As the advice follower, but leaves a line alone whose own card says that ships may leave late.',
