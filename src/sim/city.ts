@@ -2,6 +2,10 @@
 // the player has dressed it, and what each part of it does for the port. How any of it looks is in `src/malaga/`.
 import type { TownId } from './game'
 
+export { CITY_PAYS } from './balance/pay'
+export { CITY_RANKS } from './balance/standing'
+export { JOB } from './balance/effects'
+
 export type LevelKind = 'homes' | 'cafes' | 'gardens' | 'boats' | 'lamps' | 'promenade'
 export type KindId = LevelKind | 'sights' | 'cats'
 export type SightId = 'farola' | 'atarazanas' | 'teatro' | 'malagueta' | 'cubo' | 'catedral' | 'alcazaba' | 'gibralfaro'
@@ -29,48 +33,34 @@ export interface CityState {
 }
 
 // Every level opens styles, and does a little more of the kind's one job. Everything starts at the first level, which
-// does nothing yet. Early levels cost pocket money, and the last about a day's takings.
-export const LEVELS: Record<LevelKind, { name: string; one: string; job: string; max: number; first: number; step: number }> = {
-  homes: { name: 'Homes', one: 'home', job: 'The port earns more while you are away', max: 8, first: 1200, step: 4.3 },
-  cafes: { name: 'Cafés', one: 'café', job: 'Everyone in the port works a little faster', max: 5, first: 1500, step: 9 },
-  gardens: { name: 'Gardens', one: 'garden', job: 'A late ship costs you less trust', max: 5, first: 800, step: 9.2 },
-  boats: { name: 'Boats', one: 'boat', job: 'Rush jobs turn up more often', max: 5, first: 1500, step: 8.7 },
-  lamps: { name: 'Lamps', one: 'lamp', job: 'The night shift works faster', max: 5, first: 1000, step: 9 },
-  promenade: { name: 'Promenade', one: 'promenade', job: 'More ships ask to call here', max: 5, first: 1500, step: 9.4 },
+// does nothing yet. What each level costs and does is in `balance/`.
+export const LEVELS: Record<LevelKind, { name: string; one: string; job: string; max: number }> = {
+  homes: { name: 'Homes', one: 'home', job: 'The port earns more while you are away', max: 8 },
+  cafes: { name: 'Cafés', one: 'café', job: 'Everyone in the port works a little faster', max: 5 },
+  gardens: { name: 'Gardens', one: 'garden', job: 'A late ship costs you less trust', max: 5 },
+  boats: { name: 'Boats', one: 'boat', job: 'Rush jobs turn up more often', max: 5 },
+  lamps: { name: 'Lamps', one: 'lamp', job: 'The night shift works faster', max: 5 },
+  promenade: { name: 'Promenade', one: 'promenade', job: 'More ships ask to call here', max: 5 },
 }
 export const LEVEL_KINDS = Object.keys(LEVELS) as LevelKind[]
-
-// What each level past the first does: the share of its pace the port keeps up while the player is away, the pace of
-// everyone at work, the share of lost trust that is spared, how much oftener rush jobs come, the pace of the night
-// shift, and how much oftener ships ask to call.
-export const JOB = { homes: 0.03, cafes: 0.02, gardens: 0.12, boats: 0.12, lamps: 0.04, promenade: 0.15 }
-
-// What each level past the first adds to what ships pay. A whole town comes to about what the other ports' towns do.
-export const CITY_PAYS = 0.02
-
-export const CITY_RANKS = [
-  { from: 0, name: 'Hamlet' }, { from: 10, name: 'Village' }, { from: 18, name: 'Town' }, { from: 26, name: 'City' },
-  { from: 33, name: 'Pride of the coast' },
-]
 
 // The sights, which no other port has. Each helps in a way of its own as soon as it stands, and more once it is
 // restored; the third stage is for its looks. `waits` is the rank the town needs first.
 export const SIGHT_STAGES = 3
-export const SIGHTS: { id: SightId; price: number; waits: number; boost: [string, string] }[] = [
-  { id: 'farola', price: 4e6, waits: 0, boost: ['Storms never stop work here', 'Ships reach their berth 25% sooner'] },
-  { id: 'atarazanas', price: 9e6, waits: 0, boost: ['Chilled boxes pay double', 'Chilled boxes pay triple'] },
-  { id: 'teatro', price: 18e6, waits: 1, boost: ['Every event has a third, better choice', 'Good news comes twice as often'] },
-  { id: 'malagueta', price: 35e6, waits: 1, boost: ['Every tenth ship on time pays a triple bonus', 'Every fifth ship on time pays a triple bonus'] },
-  { id: 'cubo', price: 70e6, waits: 2, boost: ['Luxury goods fill twice as many boxes', 'Medicine and electronics fill half as many boxes again'] },
-  { id: 'catedral', price: 140e6, waits: 3, boost: ['One late ship a day is forgiven', 'Late ships are always forgiven here'] },
-  { id: 'alcazaba', price: 260e6, waits: 3, boost: ['Everything built here costs 15% less', 'Everything built here costs 30% less'] },
-  { id: 'gibralfaro', price: 450e6, waits: 4, boost: ['Every ship here pays half as much again', 'Every ship here pays double'] },
+export const SIGHTS: { id: SightId; waits: number; boost: [string, string] }[] = [
+  { id: 'farola', waits: 0, boost: ['Storms never stop work here', 'Ships reach their berth 25% sooner'] },
+  { id: 'atarazanas', waits: 0, boost: ['Chilled boxes pay double', 'Chilled boxes pay triple'] },
+  { id: 'teatro', waits: 1, boost: ['Every event has a third, better choice', 'Good news comes twice as often'] },
+  { id: 'malagueta', waits: 1, boost: ['Every tenth ship on time pays a triple bonus', 'Every fifth ship on time pays a triple bonus'] },
+  { id: 'cubo', waits: 2, boost: ['Luxury goods fill twice as many boxes', 'Medicine and electronics fill half as many boxes again'] },
+  { id: 'catedral', waits: 3, boost: ['One late ship a day is forgiven', 'Late ships are always forgiven here'] },
+  { id: 'alcazaba', waits: 3, boost: ['Everything built here costs 15% less', 'Everything built here costs 30% less'] },
+  { id: 'gibralfaro', waits: 4, boost: ['Every ship here pays half as much again', 'Every ship here pays double'] },
 ]
 
 export const CATS = [
   'naranja', 'negro', 'calico', 'gris', 'siames', 'esmoquin', 'sardina', 'marinero', 'pintor', 'flamenca', 'guitarra', 'rey',
 ]
-export const catCost = (id: string): number => 500 * 2.2 ** CATS.indexOf(id)
 
 export const newCity = (): CityState => ({
   levels: { homes: 1, cafes: 1, gardens: 1, boats: 1, lamps: 1, promenade: 1 }, things: [], seen: [],

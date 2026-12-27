@@ -1,4 +1,9 @@
 import { LIVERIES, WARES_FROM } from '../kit'
+import { SWING, WARE_PAY } from './balance/pay'
+import { LICENCES } from './balance/prices'
+
+export { HEFTY } from './balance/effects'
+export { DROPS, WARE_SHARE } from './balance/pay'
 
 // Goods with a risk to them. The player takes out a licence for each and says which are taken in and which are sent
 // out just now. Each comes in a box of its own shape (`models/wares.ts`), and each has one way to go wrong:
@@ -21,28 +26,23 @@ export interface Ware {
   livery: number
 }
 
-const list: Omit<Ware, 'livery'>[] = [
-  { id: 'peaches', name: 'Peaches', risk: 'late', pays: 4, licence: 40_000, needs: 'cars' },
-  { id: 'coffee', name: 'Coffee', risk: 'price', pays: 6, licence: 100_000, needs: 'cars' },
-  { id: 'marble', name: 'Marble', risk: 'heavy', pays: 11, licence: 350_000, needs: 'medicine' },
-  { id: 'glassware', name: 'Glassware', risk: 'breaks', pays: 18, licence: 900_000, needs: 'medicine' },
-  { id: 'flowers', name: 'Cut flowers', risk: 'late', pays: 26, licence: 2_500_000, needs: 'electronics' },
-  { id: 'perfume', name: 'Perfume', risk: 'price', pays: 34, licence: 6_000_000, needs: 'electronics' },
-  { id: 'bells', name: 'Church bells', risk: 'heavy', pays: 52, licence: 14_000_000, needs: 'luxury' },
-  { id: 'paintings', name: 'Paintings', risk: 'breaks', pays: 80, licence: 30_000_000, needs: 'luxury' },
+const list: Omit<Ware, 'livery' | 'pays' | 'licence'>[] = [
+  { id: 'peaches', name: 'Peaches', risk: 'late', needs: 'cars' },
+  { id: 'coffee', name: 'Coffee', risk: 'price', needs: 'cars' },
+  { id: 'marble', name: 'Marble', risk: 'heavy', needs: 'medicine' },
+  { id: 'glassware', name: 'Glassware', risk: 'breaks', needs: 'medicine' },
+  { id: 'flowers', name: 'Cut flowers', risk: 'late', needs: 'electronics' },
+  { id: 'perfume', name: 'Perfume', risk: 'price', needs: 'electronics' },
+  { id: 'bells', name: 'Church bells', risk: 'heavy', needs: 'luxury' },
+  { id: 'paintings', name: 'Paintings', risk: 'breaks', needs: 'luxury' },
 ]
-export const WARES: Ware[] = list.map((ware, i) => ({ ...ware, livery: WARES_FROM + i }))
+export const WARES: Ware[] = list.map((ware, i) => ({ ...ware, pays: WARE_PAY[ware.id], licence: LICENCES[ware.id], livery: WARES_FROM + i }))
 export const wareOf = (id: WareId): Ware => WARES.find((ware) => ware.id === id)!
 export const wareIn = (color: number): Ware | undefined => (color < WARES_FROM ? undefined : WARES[color - WARES_FROM])
 export const swatch = (ware: Ware): string => LIVERIES[ware.livery]
 
-// One box in so many is each ware that is chosen, and so many can be chosen each way at once.
-export const WARE_SHARE = 0.1
+// So many can be chosen each way at once.
 export const WARES_AT_ONCE = 2
-// How much slower a crane goes with something heavy on the hook.
-export const HEFTY = 1.8
-// One in so many is dropped, and costs the port so many times what it would have paid.
-export const DROPS = { one: 14, costs: 2 }
 
 export interface Dealings { owned: WareId[]; in: WareId[]; out: WareId[]; clock: number }
 export const newTrade = (): Dealings => ({ owned: [], in: [], out: [], clock: 0 })
@@ -52,5 +52,5 @@ export const newTrade = (): Dealings => ({ owned: [], in: [], out: [], clock: 0 
 export function market(ware: Ware, clock: number): number {
   if (ware.risk !== 'price') return 1
   const wave = (minutes: number, on: number) => Math.sin((clock / (minutes * 60)) * Math.PI * 2 + on * ware.livery)
-  return 1 + 0.75 * (0.6 * wave(19, 1) + 0.4 * wave(7.3, 2.1))
+  return 1 + SWING * (0.6 * wave(19, 1) + 0.4 * wave(7.3, 2.1))
 }

@@ -10,8 +10,10 @@ import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
 import { Advisor, type Step } from './advice'
+import { URGENT } from './balance/pay'
 import { LEVELS, type LevelKind } from './city'
-import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId, upgradeOf } from './game'
+import { portsOwn, restPay, rushPay, rushStake, spotBonus, spotFee, stagePay, usualBox, windowFor } from './economy'
+import { CARGO, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STEP, TOWN, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId, upgradeOf } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -32,23 +34,14 @@ import { ROLL, SAIL, YARD_LIFT } from './motion'
 import { random } from './random'
 import { riseOf } from './rates'
 
+export { URGENT } from './balance/pay'
 // Ships with no contract ask for a berth now and then. A request stands for a while, then goes elsewhere.
 export const ASKING = { gap: [150, 300], stands: 150, most: 2 }
-// What a ship off the timetable pays over the port's going rate, and what share of that comes as her bonus.
-const SPOT = { premium: 1.25, bonus: 0.8, fee: { goods: 1, food: 1.35, machines: 1.6 } }
 const TRAMPS = ['WANDERER', 'OSPREY', 'DRIFTWOOD', 'CORMORANT', 'SALTWIND', 'LODESTAR', 'HALCYON', 'MARLIN', 'TERN', 'BRIGHTWATER']
 const TRAMP_HULLS = [C.berry, C.navy, C.tealDeep, C.maroon, C.iron]
 // How many boxes a ship of each size brings when she comes off the timetable, least and most.
 const TRAMP_LOAD: Record<ClassId, [number, number]> = {
   coaster: [5, 9], feeder: [8, 16], panamax: [20, 40], neo: [40, 70], mega: [70, 110], malacca: [100, 150], titan: [140, 200],
-}
-// Rush jobs: a ship with boxes to be landed by the hour, for a port with a second berth. She pays nothing by the box:
-// all of it comes as she leaves in time, `times` over what as many boxes have lately been bringing in here, and the
-// port puts up a stake for it, `stake` times that sum, which is lost if she is late. The better the pay, the tighter
-// the time: a start, and so long for every box.
-export const URGENT = {
-  gap: [360, 660], stands: 180, stake: 1.5, trust: 60,
-  terms: [{ times: 3, base: 110, perBox: 4 }, { times: 4, base: 90, perBox: 3.2 }, { times: 5, base: 70, perBox: 2.6 }],
 }
 const RUNNERS = ['SWIFTSURE', 'MERCURY', 'HOTSPUR', 'COMET', 'GREYHOUND', 'KESTREL', 'FIREFLY', 'ARROW']
 const ERRANDS: Record<CargoId, string[]> = {
@@ -511,7 +504,7 @@ export class Terminal {
     const [least, most] = TRAMP_LOAD[ship]
     const unload = Math.round(least + this.roll() * (most - least))
     const load = Math.round(unload * (0.5 + this.roll() * 0.4))
-    const fee = Math.round(port.fee * SPOT.premium * SPOT.fee[cargo])
+    const fee = spotFee(port.fee, cargo)
     const boxes = unload + load
     this.requests.push({
       id: ++this.asked,
@@ -519,8 +512,8 @@ export class Terminal {
       call: {
         name: TRAMPS[Math.floor(this.roll() * TRAMPS.length)], ship, cargo, unload, load, fee,
         hull: TRAMP_HULLS[Math.floor(this.roll() * TRAMP_HULLS.length)],
-        bonus: Math.round((boxes * fee * SPOT.bonus) / 10) * 10,
-        window: WINDOW.base + WINDOW.perBox * boxes * CARGO[cargo].heft, arrivedAt: g.time, contract: null,
+        bonus: spotBonus(boxes, fee),
+        window: windowFor(boxes, CARGO[cargo].heft), arrivedAt: g.time, contract: null,
       },
     })
   }
@@ -538,8 +531,7 @@ export class Terminal {
   // tell, what a ship off the timetable would pay.
   private get perBox(): number {
     const { port } = this
-    return this.moved > 10 ? this.grossed / this.moved
-      : port.fee * SPOT.premium * (port.worth + SPOT.bonus) * port.appeal
+    return this.moved > 10 ? this.grossed / this.moved : usualBox(port.fee, port.worth, port.appeal)
   }
 
   // A rush job comes up, if the port can take one on: never two at once, nor one that a typhoon or the tide would spoil.
@@ -561,7 +553,7 @@ export class Terminal {
     const brisk = this.moved > 10 ? Math.min(1, this.berthTime / this.moved / RUSH_PACE) : 1
     const window = Math.round((base + perBox * brisk * unload) / 5) * 5
     if (g.time + URGENT.stands + window > (due.typhoon ?? Infinity)) return
-    const pay = Math.round((unload * this.perBox * times) / 10) * 10
+    const pay = rushPay(unload, this.perBox, times)
     this.urgent = {
       id: ++this.asked,
       until: g.time + URGENT.stands,
@@ -569,7 +561,7 @@ export class Terminal {
         name: RUNNERS[Math.floor(this.roll() * RUNNERS.length)], ship, cargo, unload, load: 0, fee: 0, bonus: 0, window,
         hull: TRAMP_HULLS[Math.floor(this.roll() * TRAMP_HULLS.length)], arrivedAt: g.time, contract: null,
         urgent: {
-          times, pay, stake: Math.round((pay * URGENT.stake) / 10) * 10,
+          times, pay, stake: rushStake(pay),
           what: ERRANDS[cargo][Math.floor(this.roll() * ERRANDS[cargo].length)],
         },
       },
@@ -655,7 +647,7 @@ export class Terminal {
     const then = outlook(game, Object.create(port, { contracts: { value: [...port.contracts, contract.id] } }) as Port)
     const more = then.pays - now.pays
     const prospect = {
-      more: more * 60 * (1 - COMPANY_SHARE), share: more / Math.max(1e-6, now.pays),
+      more: portsOwn(more * 60), share: more / Math.max(1e-6, now.pays),
       onTime: then.prompt / Math.max(1e-9, then.prompt + then.late + then.diverted),
     }
     this.prospects.lines.set(contract.id, prospect)
@@ -1492,7 +1484,7 @@ export class Terminal {
           const stage = Math.min(3, Math.floor(ship.done * 4))
           if (work.built && stage > ship.stagesPaid) {
             ship.stagesPaid = stage
-            const sum = Math.round(ship.call!.fee * STAGE_PAY * port.appeal)
+            const sum = stagePay(ship.call!.fee, port.appeal)
             if (sum) {
               this.game.earn(sum, port)
               this.onPay(ship.deck, sum)
@@ -1673,7 +1665,7 @@ export class Terminal {
     const onTime = used <= 1
     const reward = this.port.reward(call.bonus, used)
     // A ship that came for work pays for it as she leaves: the whole price, or what the stage payments left.
-    const fee = call.work ? Math.round(call.fee * (1 - ship.stagesPaid * STAGE_PAY) * this.port.appeal) : 0
+    const fee = call.work ? restPay(call.fee, ship.stagesPaid, this.port.appeal) : 0
     if (fee) g.earn(fee, this.port)
     const own = g.fleet.find((vessel) => vessel.id === call.own)
     // What was to be paid for only if she left on time.

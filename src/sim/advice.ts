@@ -6,7 +6,8 @@
 // counted in. While something is being saved for, only what pays for itself before then is worth buying. It is a rule of thumb and not the best
 // there is, and it leaves out what is a matter of taste or nerve: other yards, risky goods, ships of one's own, berths kept for a line, rush jobs.
 import { LEVELS, LEVEL_KINDS, type LevelKind } from './city'
-import { COMPANY_SHARE, GOODS, PAYDAY, SAILINGS, STAMPS_LOST, STAMPS_PER_PERMIT, TOWN, UPGRADES, type Game, type Port, type Price, type UpgradeId } from './game'
+import { keeps } from './economy'
+import { GOODS, SAILINGS, STAMPS_LOST, STAMPS_PER_PERMIT, TOWN, UPGRADES, type Game, type Port, type Price, type UpgradeId } from './game'
 import { CLASSES } from './layout'
 import { outlook } from './outlook'
 
@@ -46,7 +47,7 @@ function state(game: Game, port: Port): State {
   if (view.piling > 1e-9) view = outlook(game, port, Infinity)
   const { pays, prompt, late, diverted } = view
   return {
-    keeps: pays * (1 - COMPANY_SHARE) - game.payroll(port) / PAYDAY, onTime: prompt / Math.max(1e-9, prompt + late + diverted),
+    keeps: keeps(pays, game.payroll(port)), onTime: prompt / Math.max(1e-9, prompt + late + diverted),
     permits: Math.max(0, prompt - STAMPS_LOST * (late + diverted)) / STAMPS_PER_PERMIT,
   }
 }

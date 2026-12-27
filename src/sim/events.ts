@@ -1,4 +1,6 @@
 import { C } from '../style'
+import { CUSTOMS, FIRST, GAP, HEARING, RAISE, STORM, STRAY } from './balance/events'
+import { ofPurse } from './economy'
 import type { Game, Port } from './game'
 import { random } from './random'
 import type { Call } from './ship'
@@ -27,8 +29,6 @@ export interface Site {
   purse?: number
 }
 
-const FIRST = [480, 720]
-const GAP = [1800, 3600]
 const KINDS = ['storm', 'charter', 'wages', 'customs', 'hearing'] as const
 const between = ([a, b]: number[]) => a + random() * (b - a)
 
@@ -110,18 +110,18 @@ export class Events {
     const g = this.game
     if (make === this.storm) {
       return {
-        label: 'Sit it out in the theatre', hint: 'Only 10 seconds lost. No risk.',
+        label: 'Sit it out in the theatre', hint: `Only ${STORM.sheltered} seconds lost. No risk.`,
         run: () => {
-          port.holdUntil = port.stormUntil = g.time + 10
+          port.holdUntil = port.stormUntil = g.time + STORM.sheltered
           this.outcome = 'Everyone sheltered in the theatre. Work goes on.'
         },
       }
     }
     if (make === this.charter) {
       return {
-        label: 'Welcome her with a show', hint: 'Twice the bonus, and 10 minutes to do it.',
+        label: 'Welcome her with a show', hint: `Twice the bonus, and ${STRAY.show.window / 60} minutes to do it.`,
         run: () => {
-          terminal.enqueue(this.stray(port, 2, 600))
+          terminal.enqueue(this.stray(port, STRAY.show.times, STRAY.show.window))
           this.outcome = 'STORMPETREL is on her way in.'
         },
       }
@@ -148,9 +148,9 @@ export class Events {
   }
 
   // The diverted ship that asks for an unscheduled call.
-  private stray(port: Port, times = 1, window = 360): Call {
+  private stray(port: Port, times = 1, window = STRAY.window): Call {
     return {
-      name: 'STORMPETREL', ship: port.levels.dredge ? 'panamax' : 'feeder', hull: C.berry, unload: 24, load: 16, fee: 28,
+      name: 'STORMPETREL', ship: port.levels.dredge ? 'panamax' : 'feeder', hull: C.berry, unload: STRAY.unload, load: STRAY.load, fee: STRAY.fee,
       bonus: this.strayBonus(port) * times, window, arrivedAt: this.game.time, contract: null, cargo: 'goods',
     }
   }
@@ -158,7 +158,7 @@ export class Events {
   // counts what came in while the game was closed, which follows from the pace of earning, which this would push up.
   private strayBonus = (port: Port): number => {
     const best = Math.max(0, ...port.contracts.map((id) => port.contract(id).bonus))
-    return Math.round((1200 * port.size + 1.5 * best) / 10) * 10
+    return Math.round((STRAY.bonus.base * port.size + STRAY.bonus.ofBest * best) / 10) * 10
   }
 
   private storm({ port }: Site): PortEvent {
@@ -172,19 +172,19 @@ export class Events {
       choices: [
         {
           label: 'Secure the cranes',
-          hint: 'Stop work now for about 45 seconds. No risk.',
+          hint: `Stop work now for about ${STORM.secured} seconds. No risk.`,
           run: () => {
-            port.holdUntil = port.stormUntil = g.time + 45
+            port.holdUntil = port.stormUntil = g.time + STORM.secured
             this.outcome = 'Cranes secured. Work resumes after the storm.'
           },
         },
         {
           label: 'Work until it hits',
-          hint: 'Lose only about 20 seconds, but a 1 in 3 chance of crane damage.',
+          hint: `Lose only about ${STORM.risked} seconds, but a 1 in ${Math.round(1 / STORM.chance)} chance of crane damage.`,
           run: () => {
-            port.holdUntil = port.stormUntil = g.time + 20
-            if (random() < 0.35) {
-              const repair = Math.max(200, Math.round(port.money * 0.12))
+            port.holdUntil = port.stormUntil = g.time + STORM.risked
+            if (random() < STORM.chance) {
+              const repair = ofPurse(STORM.repair, port.money)
               g.spend(repair, port)
               this.outcome = `A gust caught a boom. Repairs cost $${repair.toLocaleString()}.`
             } else {
@@ -201,7 +201,7 @@ export class Events {
     return {
       port,
       title: 'Unscheduled call requested',
-      body: `A diverted ship, the STORMPETREL, asks to discharge 24 boxes and load 16. Turn her round in 6 minutes and the line pays a $${bonus.toLocaleString()} bonus. A late departure hurts your reliability.`,
+      body: `A diverted ship, the STORMPETREL, asks to discharge ${STRAY.unload} boxes and load ${STRAY.load}. Turn her round in ${STRAY.window / 60} minutes and the line pays a $${bonus.toLocaleString()} bonus. A late departure hurts your reliability.`,
       fallback: 1,
       deadline: 75,
       choices: [
@@ -229,19 +229,19 @@ export class Events {
       choices: [
         {
           label: 'Agree to the raise',
-          hint: 'Wages rise by 10% for good.',
+          hint: `Wages rise by ${Math.round((RAISE.by - 1) * 100)}% for good.`,
           run: () => {
-            g.wageLevel *= 1.1
+            g.wageLevel *= RAISE.by
             this.outcome = 'The raise is agreed. Work continues.'
           },
         },
         {
           label: 'Refuse',
-          hint: '40% chance of a 90 second strike.',
+          hint: `${RAISE.strike.chance * 100}% chance of a ${RAISE.strike.lasts} second strike.`,
           run: () => {
-            if (random() < 0.4) {
-              port.holdUntil = g.time + 90
-              this.outcome = 'The dockers have walked out for 90 seconds.'
+            if (random() < RAISE.strike.chance) {
+              port.holdUntil = g.time + RAISE.strike.lasts
+              this.outcome = `The dockers have walked out for ${RAISE.strike.lasts} seconds.`
             } else {
               this.outcome = 'The union backed down, for now.'
             }
@@ -253,7 +253,7 @@ export class Events {
 
   private hearing({ port, purse = port.money }: Site): PortEvent {
     const g = this.game
-    const gift = Math.max(600, Math.round(purse * 0.15))
+    const gift = ofPurse(HEARING.gift, purse)
     return {
       port,
       title: 'Council hearing on the port',
@@ -277,7 +277,7 @@ export class Events {
 
   private customs({ port, purse = port.money }: Site): PortEvent {
     const g = this.game
-    const fee = Math.max(150, Math.round(purse * 0.08))
+    const fee = ofPurse(CUSTOMS.fee, purse)
     return {
       port,
       title: 'Customs crackdown',
@@ -297,7 +297,7 @@ export class Events {
           label: 'Wait it out',
           hint: 'Half-speed gate for five minutes.',
           run: () => {
-            port.gateSlowUntil = g.time + 300
+            port.gateSlowUntil = g.time + CUSTOMS.slow
             this.outcome = 'The gate is running at half speed.'
           },
         },

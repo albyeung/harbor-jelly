@@ -51,7 +51,7 @@
     {
       // The rules, the money and the averages are numbers alone. They may take a length or a speed from the file of a machine, but no shape, and
       // nothing of a port at work. So they can be tried hundreds of times a second.
-      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout}.ts"],
+      "files": ["src/sim/{economy,advice,game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout}.ts"],
       "rules": {
         "typescript/no-restricted-imports": ["error", {
           "paths": [
@@ -61,9 +61,33 @@
           ],
           "patterns": [
             { "group": ["../*", "!../kit", "!../style"], "message": "This part of the simulation is numbers alone: only the sizes in the kit and the colours." },
-            { "group": ["./terminal", "./boxes", "./ghost", "./tug", "./dredger"], "allowTypeImports": true, "message": "The rules may not lean on a port at work. What both need belongs on `Port` or `Game`." }
+            { "group": ["./terminal", "./boxes", "./ghost", "./tug", "./dredger"], "allowTypeImports": true, "message": "The rules may not lean on a port at work. What both need belongs on `Port` or `Game`." },
+            { "group": ["./advice"], "message": "The advice is one opinion of what to do. Nothing that happens may hang on it." }
           ]
         }]
+      }
+    },
+    {
+      // The economy in layers, the lower ones knowing nothing of those above: what is chosen (`balance/`), the sums made of it (`economy.ts`), the rules of the
+      // game, the advice. So a number can be changed without a rule, and a sum tried without a game. See `docs/economy.md`.
+      "files": ["src/sim/balance/*.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", { "paths": [
+          { "name": "../layout", "allowTypeImports": true, "message": "`balance/` may only name a class of ship." }
+        ], "patterns": [
+          { "group": ["../../*", "!../../style"], "message": "`balance/` is numbers alone. It may name a colour." },
+          { "group": ["../*", "!../layout"], "message": "`balance/` is numbers alone, and knows nothing of the rules or the sums that use them." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/sim/economy.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", { "paths": [
+          { "name": "./layout", "allowTypeImports": true, "message": "The sums may only name a class of ship." }
+        ], "patterns": [
+          { "group": ["../*", "./*", "!./balance", "!./layout"], "message": "The sums of the economy work from what they are given and from `balance/`, and from nothing else." }
+        ] }]
       }
     },
     {

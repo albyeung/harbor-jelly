@@ -7,6 +7,7 @@
 // stays. How long each single job takes is known exactly (`rates.ts`). What is left over, how things get in each other's way, are
 // the few numbers in `FIT`. They were found by running ordinary ports of every size without a window, and hold as well for ports nobody would
 // build, which were not used to find them: `test/quiet.test.ts` checks some of both.
+import { SIGHT } from './balance/effects'
 import { DAY } from './clock'
 import {
   CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, PAYDAY, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
@@ -259,8 +260,8 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const onTime = lines.map((_, k) => before(k, 1))
   const kept = lines.length ? sum(onTime.map((share, k) => share * often[k])) / sum(often) : 0
   const row = 1 + STREAK.step * sum(Array.from({ length: STREAK.most }, (_, k) => kept ** (k + 1)))
-  const show = [0, 10, 5][port.boost('malagueta')]
-  const ovation = show ? 1 + 2 / show : 1
+  const show = SIGHT.malagueta.every[port.boost('malagueta')]
+  const ovation = show ? 1 + (SIGHT.malagueta.pays - 1) / show : 1
   const lines$ = sum(lines.map((line, k) => {
     let bonus = onTime[k]
     for (const [n, step] of PACE.entries()) bonus += before(k, step.within) * (step.pays - (PACE[n + 1]?.pays ?? 1))
