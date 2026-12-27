@@ -59,10 +59,11 @@ export function growth({ points, buys, course: { start } }: Result): Growth {
 // ---- The company ----
 
 // When a company could found its ports, if each grows as the one measured did, held at what that one made last. `sizes` are the sizes of the ports to come, in
-// the order they are founded, as many as wanted; `price` is asked for each, so other prices can be tried without touching the game's.
+// the order they are founded, as many as wanted; `price` is asked for each, so other prices can be tried without touching the game's. It is told as well what
+// the purse holds and how many days it has been filling.
 // It is a sum and not a course of play: past the days measured it is a guess, and says so by how far it goes.
 export interface Founded { port: number; day: number; wait: number; price: number }
-export function company(points: Point[], sizes: number[], hours: string, price: (count: number, size: number) => number = founding, most = 200): Founded[] {
+export function company(points: Point[], sizes: number[], hours: string, price: (count: number, size: number, purse: number, days: number) => number = founding, most = 200): Founded[] {
   const at = (since: number): Point => points[Math.min(points.length, points.findIndex(({ played: then }) => then > since + 1e-9) >>> 0) - 1] ?? points[0]
   const { turns } = HOURS[hours]
   const ports = [{ since: 0, size: 1 }]
@@ -73,8 +74,8 @@ export function company(points: Point[], sizes: number[], hours: string, price: 
     const [open, shut] = turns.length ? turns[turn % turns.length] : [DAY, 0]
     for (let left = open; left > 0; left -= 600) {
       const next = sizes[out.length]
-      if (next !== undefined && purse >= price(ports.length, next)) {
-        const cost = price(ports.length, next)
+      const cost = next === undefined ? Infinity : price(ports.length, next, purse, (elapsed - last) / DAY)
+      if (purse >= cost) {
         purse -= cost
         ports.push({ since: played, size: next })
         out.push({ port: ports.length, day: elapsed / DAY + 1, wait: (elapsed - last) / DAY, price: cost })

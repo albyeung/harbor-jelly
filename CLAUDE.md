@@ -7,8 +7,10 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   by chance. `npm run check:full` before anything goes into `main`: that and every test; GitHub runs it too. `npm run check:deep` after a change to money,
   time, saves or the averages. How it works and how to add to it: `docs/verification.md`. **What must always be true, what is only approximate, what is mere
   balance and what nobody has decided: `docs/invariants.md`.** Read that before changing a rule of the game.
-- `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for four hours. Run it after any
+- `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for half an hour. Run it after any
   change to `src/sim/`.
+- **Prices, pay and everything else that is balance: `docs/economy.md`.** The numbers are in `src/sim/balance/`, the sums in `src/sim/economy.ts`. `npm run economy:quick` plays
+  days by the averages and holds them against the aims in half a minute; `npm run economy` really plays them. Both report and never fail.
 - `npm run bench:accuracy` shows how near ports out of sight come to themselves (run it before and after touching `outlook.ts` or `rates.ts`), and `npm run bench:memory` what each port
   adds to memory.
 - `npm run bench` times the simulation and prints a fingerprint of what came of it; `npm run bench:app` measures the game in its window (`docs/performance.md`).
@@ -54,7 +56,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - The advice (`src/sim/advice.ts`) tries every step within reach on a likeness of the port and asks the averages what each would bring: the quay, the goods
   yard, the town, each line, and bundles of steps that do little alone or that make room for a line. It names what is paid for and paid back soonest, the
   time to save up counted in, so saving can be the answer. What has been seen at the port only says why. A player who only follows it has to be able to
-  grow the port; a test plays four hours that way. It is meant to be safe and plain, not the best there is, and says nothing of what is a matter of
+  grow the port; a test plays half an hour that way, and `npm run economy` whole days. It is meant to be safe and plain, not the best there is, and says nothing of what is a matter of
   nerve or taste: other yards, risky goods, ships of one's own, berths kept for a line, rush jobs. A new kind of thing to buy that pays is to be put in `weigh`.
 - Two things pay for building (`Price` in `game.ts`). Cash buys everything. Permits, kept by each port, are
   earned as stamps from ships that leave on time and are needed for anything that changes the footprint: berths,
@@ -78,7 +80,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - Prices follow a port's trade (`Port.size`, from its smallest line's fee), so a big harbour earns more and costs
   more and grows at the same pace as a small one. Yards other than container berths are priced alike everywhere,
   because their customers pay alike everywhere. Measure a new port's first hours against Jelly Sound's.
-- The first five levels of most upgrades are cut in price (`OPENING` in `game.ts`), so that a new port has about
+- The first five levels of most upgrades are cut in price (`OPENING` in `balance/prices.ts`), so that a new port has about
   ten things to buy in its first ten minutes and its second line within twenty-five. Chance moves these times a
   good deal: measure over several seeds.
 - Each port has a town beside it (`TOWN` in `game.ts`), built up in steps with that port's cash. A step speeds no
@@ -132,7 +134,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   that cranes handle slowly. A port has more lines on offer than it has room for, on purpose: which to sign, and
   how often each sails (`Port.sailings`), is the player's choice. Ships off the timetable also ask to call
   (`Terminal.requests`); they wait a couple of minutes for an answer.
-- Rush jobs (`URGENT` in `terminal.ts`, `urgent` in the code) are the port's high stakes. Every six to eleven minutes a
+- Rush jobs (`URGENT` in `balance/pay.ts`, `urgent` in the code) are the port's high stakes. Every six to eleven minutes a
   ship offers 3 to 5 times what as many boxes have lately brought in here (`Terminal.perBox`), all of it paid as she
   leaves in time, and the better the pay the tighter the time. The player puts up half as much again as she pays
   (`Game.wager`), which comes back with the pay or is lost (`Game.settleUp`). Staking it beforehand is what keeps a
@@ -148,12 +150,12 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   lost none of 27 even blindly, and its takings rose by four fifths. So the risk is gone once a port is fast, and for anyone who
   reads the estimate: the terms are due a second look. Measure again before changing them.
 - A stretch of quay is a yard, and a yard does one thing at a time (`Port.yards`): it is a container berth, or
-  one of the `WORKS` in `game.ts`: a shipyard, a repair dock, a naval base or a ferry terminal. The first berth
+  one of the `WORKS` in `balance/yards.ts`: a shipyard, a repair dock, a naval base or a ferry terminal. The first berth
   is always a container berth. Other yards have gangs (`Port.gangs`) instead of cranes, and
   their ships bring work (`Call.work`, seconds of one gang's labour) instead of boxes. They share the channel,
   the queue offshore, the tugs, the on-time bonus and the stamps with everything else. A yard can be turned over
   to another use when it is empty; what stood on it is sold with it.
-- Four of the ports are famous harbours (`PORTS` in `game.ts`): Rotterdam, Yokohama, Los Angeles and
+- Four of the ports are famous harbours (`PORTS` in `balance/ports.ts`): Rotterdam, Yokohama, Los Angeles and
   Shanghai. Any of them can be founded in any order, with company money. Each is known by its skyline and by
   one rule of its own (`Rules`, on the port's definition), taken from the real place, which the simulation
   keeps and something in the world shows:
@@ -280,11 +282,12 @@ to whatever here a machine can check.
 | A building, a tree, anything that stands | a builder in `models/` or `malaga/` with the helpers of `kit.ts`, then `fuse()`, handed out as clones; `trim()` once it stands. Small parts through `slight()`, lamps with `bulb()` and `gleam()`. In a town: a `lot` in `town.ts`, or a design in the `catalog.ts` with a light model (`detail`) | a material for its colour, geometry made per port, parts added one by one to the scene |
 | A machine or vehicle | a class in `sim/` whose `update(dt)` only works out and whose `show()` only places; its speeds and distances in `sim/motion.ts` and its time for a job in `sim/rates.ts`, so that averages follow; its model in a `Crowd`'s group | speeds written anywhere else, a pose read back in `update` |
 | Something that moves for the eye | `Terminal.show`, `scenery()` in `main.ts` or the `update` of what owns it, by the seconds it is given (`played` if it goes with the game's time); on the graphics chip where many do the same (`people.ts`) | a timer, a fixed amount per picture, anything new made while it runs |
-| An upgrade | a line in `UPGRADES`, `GOODS`, `TOWN` or `LEVELS`; what must come before in `Port.needs`; its effect in `Terminal.configure` (or a getter on `Port`) **and** in `outlook.ts`; a folder in `FOLDERS`; its blueprint in `Terminal.preview` | a price or a condition in the panel |
+| An upgrade | a line in `UPGRADES`, `GOODS`, `TOWN` or `LEVELS`, with its price in `balance/prices.ts`; what must come before in `Port.needs`; its effect in `Terminal.configure` (or a getter on `Port`) **and** in `outlook.ts`; a folder in `FOLDERS`; its blueprint in `Terminal.preview` | a price or a condition in the panel |
 | A boost, a tax, a new way to be paid | a getter or method on `Port`: `rateFor` (each box), `reward` (leaving in time), `judge` and `turnAway` (name, run, stamps), `worth` and `worthOf` (contents), `vigour` (pace), `thrift` (prices), `payable` (wages). Money only moves through `Game.earn`, `Game.pay` (a price) and `Game.spend` (a cost that buys nothing) | the same sum in `Terminal` and again in `Quiet` |
 | Something the player decides about a port | a field on `Port`, in `toJSON` and `restore`, and in `Port.makeup` if takings follow from it | keeping it in `Terminal` |
 | Something that comes round by the clock | a moment in `Port.due`, and in `Port.clocks` and `Port.resume` for the save; whatever each half of the game does about it | a countdown in `Terminal` or `Quiet` |
 | A ship or a parcel with something still owing on it | carried in `Moored` through `Terminal.leave`, `Quiet` and `Terminal.take`, and settled by whoever has it as she leaves | dropping it as the player looks away |
+| A number somebody chose (a price, a share, a chance) | a line in `balance/`, and the sum made of it in `economy.ts` | the number in a rule, in the panel or in a test player |
 | A port | an entry in `PORTS`, rules in `Rules` kept by `Terminal` and `outlook` both, a look (`harbor.ts`) or an `Art` | anything that runs while the port is out of sight, beyond `Quiet.tick` |
 | Something in the panel | markup built once, then text and classes patched in `refresh()`; a `row` for cards | rebuilding what is there, a number worked out by the panel itself |
 | Something flying over the picture | `Fx`, painted once and only moved | text or size painted afresh as it goes |
@@ -314,7 +317,7 @@ Answer these in a line each, in the plan or the commit. Where one has no good an
 
 ## Layout
 
-- `src/sim/` is the game: `terminal.ts` runs one port, `game.ts` holds the company's money and a `Port` for each terminal (cash, permits, levels, contracts, reliability, record) plus the save, `events.ts` the rare decisions, plus `ship.ts` (seven size classes from `layout.ts`, `SIZES`; ask `afloat` and `deepest` which a channel takes), `crane.ts` (quay cranes), `gantry.ts` (yard cranes, one lift at a time per block), `vehicles.ts`, `yard.ts`.
+- `src/sim/` is the game: `balance/` holds the numbers of the economy and `economy.ts` its sums (`docs/economy.md`), `terminal.ts` runs one port, `game.ts` holds the company's money and a `Port` for each terminal (cash, permits, levels, contracts, reliability, record) plus the save, `events.ts` the rare decisions, plus `ship.ts` (seven size classes from `layout.ts`, `SIZES`; ask `afloat` and `deepest` which a channel takes), `crane.ts` (quay cranes), `gantry.ts` (yard cranes, one lift at a time per block), `vehicles.ts`, `yard.ts`.
 - Everything is to one scale: a unit is about 32 metres, so a box is 0.08 high, a storey about 0.1, a car 0.135 long and
   someone walking 0.065. The designs in `town.ts`, `goods.ts` and `src/malaga/` are drawn smaller and enlarged as they are set
   down (`GROWN`, `SCALE`, `SIGHT_SCALE`, and `SIZES` in `city.ts` for each design in Málaga), sights far more than houses. No home
@@ -351,7 +354,7 @@ Answer these in a line each, in the plan or the commit. Where one has no good an
   nobody paid, so that opening a port is never worth anything. Rush jobs, the player's own ships, hulls on the slip and ships off the
   timetable are settled one by one in `Quiet`, not by averages. Events and typhoon warnings only come up at the port on screen. Anything new that a
   port can earn or lose has to be put in `outlook.ts` as well, or it stops when the player looks away.
-  `PORTS` in `game.ts` lists the ports, their lines, their rules and their scenery look (`harbor.ts`).
+  `PORTS` in `balance/ports.ts` lists the ports, their lines, their rules and their scenery look (`harbor.ts`).
   The hour of the day is the simulation's (`src/sim/clock.ts`): trucks keep to it.
 - Chance in the simulation comes only from `src/sim/random.ts`, never `Math.random`, so a seeded run repeats exactly. Where the dice
   stand is saved. Nothing the simulation waits for may hang on

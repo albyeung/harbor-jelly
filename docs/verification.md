@@ -39,6 +39,12 @@ and has to follow `main.ts` as `test/world.ts` does.
 - **Not yet up to date (2026-12-26):** its players still read the old figure on a line's card and pass over the line that the advice now names. Measure nothing with them before that is mended.
 - `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one.
 
+## The economy: a record that must match, and evaluations that only report
+
+`test/economy.test.ts` holds every price, payment and piece of advice to a record in `test/economy/today/`. It fails whenever one moves, meant or not; `docs/economy.md` says how to take a new state down. How the economy unfolds over days is
+a measurement and not a test: `npm run economy:quick` and `npm run economy` hold it against `test/economy/targets.ts` and never fail. Two faults known and not yet mended are kept as tests marked `test.fails`
+(`test/advice.test.ts`, `test/jam.test.ts`): the day one is mended its test fails, and the mark goes.
+
 ## When a save cannot be read
 
 It is in the same place as the save (the program's `localStorage`), under `harbor-jelly-save-spoilt`, `…-spoilt-2` and so on, each whole and never written over. The last good

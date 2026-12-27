@@ -15,6 +15,7 @@
     "check:deep": "HARBOR_DEEP=20 vitest run books play. forecast && npm run bench",
     "test": "vitest run",
     "economy": "node test/economy/played.mjs",
+    "economy:prices": "node test/economy/prices.mjs",
     "economy:quick": "node test/economy/quick.mjs",
     "bench": "HARBOR_BENCH=sim vitest run --disable-console-intercept",
     "bench:accuracy": "HARBOR_BENCH=accuracy vitest run --disable-console-intercept",

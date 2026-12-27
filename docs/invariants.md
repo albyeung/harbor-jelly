@@ -51,7 +51,7 @@ the 99 of 160 that six ships or more left in the half hour that was counted, eve
 
 ## 3. Balance: anybody may change it
 
-Every price, fee, speed, share and chance; what the advice takes for worth doing (`PATIENCE`, `FELT`, `SAFE` in `advice.ts`); `COMPANY_SHARE`, `PAYDAY`, `AWAY_CAP`, the ladders, the wares. No test in `books`, `play` or `sound` names one
+Every price, fee, share and chance (`src/sim/balance/`, see `economy.md`) and every speed (`motion.ts`); what the advice takes for worth doing (`PATIENCE`, `FELT`, `SAFE` in `advice.ts`); `COMPANY_SHARE`, `PAYDAY`, `AWAY`, the ladders, the wares. No test in `books`, `play` or `sound` names one
 of these numbers: they ask the game for the price and check that it is what was paid. Tests in `sim` and `city` that do hold a balance say so in their names.
 
 ## 4. Speed: a target, never a pass or a fail
