@@ -24,8 +24,8 @@ export interface Choice { plan: Plan; step: Step; save: boolean; wait: number }
 
 // What is a matter of balance here. A step has to add this share of what the port keeps, or it is lost in what the averages cannot tell.
 const FELT = 0.005
-// Seconds of running within which a step has to pay for itself to be advised at all. Not a measure of when a port is finished: only of when the
-// advice has nothing more to say.
+// Seconds of running within which a step has to pay for itself to be advised at all. Provisional, and never a measure of when a port is finished:
+// it only says when the advice has nothing more to say.
 export const PATIENCE = 100 * 3600
 // A line has to bring this much more, and leave this share of the port's ships in time. Below two in three the council's stamps run out, and the
 // averages may be off by a good deal, so this is well above.

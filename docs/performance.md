@@ -33,6 +33,26 @@ In sight nothing was won: the work moved from the one half to the other. The gai
 - Fifty resting ports take 0.006 ms a step between them, and one `outlook` 1.9 ms, once a minute for each.
 - Fewer pictures, finished Málaga: 30 a second 60% of a core, 20 a second 50%, 15 a second 41%. Left at 30 (see below).
 
+## The advice (2026-12-27, `advice-protocol` against `main` at `f97b967`)
+
+The advice tries every step on the averages, up to some 240 looks at them (`advice.ts`). It is there for the port on screen only, so it does not grow with the number of ports.
+
+| | |
+|---|---|
+| Worked out afresh, young / middling / finished port | 80 / 90 / 25 ms in all, ten looks at a refresh, 11 ms at most |
+| A refresh with nothing new | 0.1 ms, four times a second |
+| An hour with one port, and with ten, staying put | 11 times afresh, 1.5 s of processor time, 0.04% of a core |
+| An hour of going on to the next of ten ports every minute | 60 times afresh, 0.08% of a core |
+| A port at the edge of too many ships | 17 to 20 times an hour, 0.09% |
+
+In the window, in turns, share of a core (`main`, new, new, `main`): young port 40.6, 38.6, 40.9, 39.9; finished 57.6, 59.9, 57.5, 60.2; finished with ten ports owned 57.7, 61.5, 60.7,
+60.1; out of sight 12.2, 13.6, 12.0, 13.0. That is noise. Made to start afresh every second and a half without end, which play never does, it takes 4 to 5 more. 99 in 100 pictures
+come within 34.4 to 35.7 ms either way, memory is the same, and 24 trips round four ports leave as many geometries, textures and elements behind as before.
+
+- The first version looked an answer over again, every five minutes, in one go: 65 to 97 ms, two or three pictures lost. Now it goes ten looks at a time like the rest.
+- On a processor half as fast a refresh at work would take some 20 ms, still less than a picture. Not tried on one.
+- After something is built, or a port is opened, the advice takes up to six seconds to be there. It says that it is being worked out.
+
 ## Implement now (done on `foundations`)
 
 - Time kept by a ledger; what a port is due kept with the port; working out apart from drawing; rules of pay written once; `Port.makeup`; the checks
