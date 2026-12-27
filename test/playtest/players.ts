@@ -1,7 +1,6 @@
 // Ways to play. Each is a rule that can be read and argued with, not a claim about how many people play like that.
 import type { PortEvent } from '../../src/sim/events'
 import { UPGRADES, type UpgradeId } from '../../src/sim/game'
-import { ROOM_TO_GROW } from '../../src/sim/terminal'
 import { CHAIN, Desk } from './desk'
 
 export interface Mind { roll: () => number; signedAt: Record<string, number>; now: number; memo: Record<string, number> }
@@ -18,56 +17,34 @@ export interface Player {
   founds: boolean
 }
 
+// Berths busier than this are taken to have no room for another line.
+const ROOM_TO_GROW = 0.6
 const every = (from: number, to = from) => ({ roll }: Mind) => from + roll() * (to - from)
 const id = ({ port }: Desk) => port.def.id
 const since = (desk: Desk, mind: Mind) => mind.now - (mind.signedAt[id(desk)] ?? -Infinity)
 const ignored = (event: PortEvent) => event.fallback
 
 // Does what the port's advice says, and nothing it does not. Returns false when there was nothing to be done. `cap` is how
-// busy a line's own card may say the berths would get: the advice says there is room without looking at which line is next.
+// busy a line's own card may say the berths would get.
 function follow(desk: Desk, mind: Mind, cap = 1): boolean {
   const { port } = desk
   const advice = desk.advice()
-  const sign = () => {
-    const next = desk.signable.find((c) => desk.then(c) <= cap)
-    if (!next || since(desk, mind) < 600) return false
-    mind.signedAt[id(desk)] = mind.now
-    return desk.sign(next)
-  }
   switch (advice.kind) {
     case 'sign': {
-      if (sign()) return true
-      // Every line left is locked. Where the lock says it needs dredging, dredge.
-      if (!desk.signable.length && port.def.contracts.some((c) => port.blocker(c.id) === 'Needs dredging' && !port.contracts.includes(c.id))) return desk.buy('dredge')
-      return false
-    }
-    case 'more': {
-      const line = port.contracts.find((one) => (port.sailings[one] ?? 1) < 2)
-      if (!line || since(desk, mind) < 600) return false
+      if (!port.canSign(advice.line) || desk.then(port.contract(advice.line)) > cap) return false
       mind.signedAt[id(desk)] = mind.now
-      return desk.sail(line, 1)
+      return desk.sign(port.contract(advice.line))
     }
-    case 'fewer': {
-      if (since(desk, mind) < 900 || port.reliability > 80) return false
-      const biggest = [...port.contracts].map((one) => port.contract(one)).sort((a, b) => b.unload + b.load - a.unload - a.load)
-        .find((c) => (port.sailings[c.id] ?? 1) > 0)
-      if (!biggest) return false
-      mind.signedAt[id(desk)] = mind.now
-      return desk.sail(biggest.id, -1)
-    }
+    case 'more': return desk.sail(advice.line, 1)
+    case 'fewer': return desk.sail(advice.line, -1)
+    case 'drop':
+      desk.drop(advice.line)
+      return true
     case 'free':
       for (const line of Object.keys(port.homes)) desk.game.setHome(port, line, null)
       return true
-    case 'buy': {
-      const next = desk.cheapest(advice.ids)
-      if (next && desk.buy(next)) return true
-      if (advice.drop && port.contracts.length > 1 && since(desk, mind) > 900) {
-        mind.signedAt[id(desk)] = mind.now
-        desk.drop(port.contracts.at(-1)!)
-        return true
-      }
-      return false
-    }
+    case 'buy': return desk.buy(advice.id)
+    case 'level': return desk.extras().find(({ what }) => what === `city ${advice.level}`)?.buy() ?? false
   }
   return false
 }
@@ -92,7 +69,7 @@ function weigh(event: PortEvent, desk: Desk): number {
 function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean }): boolean {
   const { port, game } = desk
   const advice = desk.advice()
-  const named = advice.kind === 'buy' ? advice.ids : []
+  const named: UpgradeId[] = advice.kind === 'buy' ? [advice.id] : []
   const left = port.def.contracts.filter((c) => !port.contracts.includes(c.id))
   const reach = left.filter((c) => c.minReliability <= port.reliability)
   const next = Math.max(0, ...reach.filter((c) => port.blocker(c.id) === null).map((c) => desk.value(c)))
@@ -159,14 +136,10 @@ const shipowner = (stubborn: boolean): Player => ({
         if (desk.found('shipyard')) return
         // The yard comes first: only what is cheap beside it, or can be had with its price kept back, is bought on the way.
         const advice = desk.advice()
-        const next = advice.kind === 'buy' ? desk.cheapest(advice.ids) : null
+        const next = advice.kind === 'buy' ? desk.cheapest([advice.id]) : null
         const { cash } = game.foundPrice(port, 'shipyard')
         if (next && next !== 'berth' && (game.cost(port, next) < cash * 0.15 || port.money - game.cost(port, next) > cash) && desk.buy(next)) return
-        if (advice.kind !== 'buy') follow(desk, mind)
-        else if (advice.drop && !stubborn && port.contracts.length > 1 && since(desk, mind) > 900) {
-          mind.signedAt[id(desk)] = mind.now
-          desk.drop(port.contracts.at(-1)!)
-        }
+        if (advice.kind !== 'buy' && !(stubborn && advice.kind === 'drop')) follow(desk, mind)
         return
       }
     } else {
@@ -193,7 +166,7 @@ const enthusiast = (...without: Habit[]): Player => {
       times(3, () => follow(desk, mind))
       if (does('berth')) arrange(desk)
       const advice = desk.advice()
-      const saving = advice.kind === 'buy' ? desk.game.cost(desk.port, desk.cheapest(advice.ids) ?? 'tug') : 0
+      const saving = advice.kind === 'buy' ? desk.game.cost(desk.port, desk.cheapest([advice.id]) ?? 'tug') : 0
       const isGoods = (what: string) => ['cars', 'medicine', 'electronics', 'luxury'].includes(what)
       const best = desk.extras().filter(({ what }) => does(isGoods(what) ? 'goods' : 'town')).sort((a, b) => b.gain / b.price.cash - a.gain / a.price.cash)[0]
       if (best && desk.port.money > best.price.cash + Math.min(saving, desk.gross * 15)) best.buy()

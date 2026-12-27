@@ -26,7 +26,7 @@ export const SPEEDS = [1, 10, 50, 100, 500]
 
 // The council stamps the port's record for every ship that leaves on time. This many stamps make a permit.
 export const STAMPS_PER_PERMIT = 10
-const STAMPS_LOST = 2
+export const STAMPS_LOST = 2
 // Dollars a minute for whoever works a machine, before any pay deals. Every machine comes with its worker.
 export const WAGE = 5
 
@@ -822,6 +822,13 @@ interface PortSave {
 const FULL_QUAY = 160
 const plainFee = (def: PortDef): number => Math.round(def.contracts[0].fee * 0.75)
 
+// What was seen of a port at work while the player was there, for when they come back: each kind of delay and how busy the berths were, all fading as
+// they are watched, for how long it has been watched, when that was, and what the port was like then (`Port.makeup`).
+export interface Seen {
+  makeup: string; at: number; watched: number
+  lost: Record<string, number>; busy: number; berthTime: number; moved: number; grossed: number
+}
+
 // One terminal the player owns or can buy: what is built there, who calls, and how it has done.
 export class Port {
   owned = false
@@ -847,6 +854,8 @@ export class Port {
   // Recent income after wages, in dollars a second. Also used to pay for time away.
   rate = 0
   private earnedMark: number | null = null
+  // Not saved: a port opens on a likely picture and not on the ships that were there, so what was seen before says little then.
+  seen: Seen | null = null
   // What each stretch of quay is given over to, and the gangs at each yard that is not a container berth.
   yards: Industry[] = BERTH_X.map(() => 'boxes')
   gangs: number[] = BERTH_X.map(() => 0)

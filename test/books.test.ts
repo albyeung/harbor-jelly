@@ -80,7 +80,7 @@ test('of everything taken in the company has its share, and a cost falls on the 
 const UNSAVED: Record<string, string> = {
   due: 'by `Port.clocks`, below', holdUntil: 'the same', stormUntil: 'the same', gateSlowUntil: 'the same', pardonAt: 'the same',
   busy: 'kept by the terminal', carry: 'less than one ship', earnedMark: 'the pace is taken up again', refunded: 'only for telling the player',
-  speed: 'every session starts at 1', awayNote: 'only for telling the player', keptAt: 'when the second copy was made', trouble: 'only for telling the player', clock: 'when to save next', persist: 'for tests',
+  speed: 'every session starts at 1', seen: 'a port opens on a likely picture, not on the ships that were seen', awayNote: 'only for telling the player', keptAt: 'when the second copy was made', trouble: 'only for telling the player', clock: 'when to save next', persist: 'for tests',
 }
 const held = (game: Game): unknown => {
   const kept = (thing: object) => Object.fromEntries(Object.entries(thing).filter(([key]) => !(key in UNSAVED)))

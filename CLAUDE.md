@@ -7,7 +7,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   by chance. `npm run check:full` before anything goes into `main`: that and every test; GitHub runs it too. `npm run check:deep` after a change to money,
   time, saves or the averages. How it works and how to add to it: `docs/verification.md`. **What must always be true, what is only approximate, what is mere
   balance and what nobody has decided: `docs/invariants.md`.** Read that before changing a rule of the game.
-- `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for three hours. Run it after any
+- `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for four hours. Run it after any
   change to `src/sim/`.
 - `npm run bench:accuracy` shows how near ports out of sight come to themselves (run it before and after touching `outlook.ts` or `rates.ts`), and `npm run bench:memory` what each port
   adds to memory.
@@ -51,8 +51,11 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 
 - What is on screen is the real simulation state: every box, ship, crane, tractor and truck. Never fake activity.
 - The port is a chain: berth, quay cranes, yard, gate. Throughput is set by the slowest link, and the player's job is to find and fix it.
-- The advice line must name the link that is really slow. A player who only follows it has to be able to grow
-  the port; a test plays three hours that way.
+- The advice (`src/sim/advice.ts`) tries every step within reach on a likeness of the port and asks the averages what each would bring: the quay, the goods
+  yard, the town, each line, and bundles of steps that do little alone or that make room for a line. It names what is paid for and paid back soonest, the
+  time to save up counted in, so saving can be the answer. What has been seen at the port only says why. A player who only follows it has to be able to
+  grow the port; a test plays four hours that way. It is meant to be safe and plain, not the best there is, and says nothing of what is a matter of
+  nerve or taste: other yards, risky goods, ships of one's own, berths kept for a line, rush jobs. A new kind of thing to buy that pays is to be put in `weigh`.
 - Two things pay for building (`Price` in `game.ts`). Cash buys everything. Permits, kept by each port, are
   earned as stamps from ships that leave on time and are needed for anything that changes the footprint: berths,
   dredging, the outer yard blocks.
@@ -81,7 +84,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - Each port has a town beside it (`TOWN` in `game.ts`), built up in steps with that port's cash. A step speeds no
   box up: it puts something new in the streets and makes ships pay `TOWN_PAYS` more (`Port.appeal`: box fees,
   bonuses, yard work and the freight of the player's own ships, not retainers or offline pay, which follows the
-  rate anyway). It is kept apart from `UPGRADES`, so the advice never recommends it. Every step must show: with
+  rate anyway). It is kept apart from `UPGRADES`, and the advice names it when it pays best. Every step must show: with
   `TOWN` changed, check that each look in `town.ts` has at least as many things in a place as the place has steps.
   The whole town costs about $12 million at the smallest ports, estimated at five days of playing eight hours a
   day after the quay is built; that is an estimate, not a simulated run. Later steps are bought for their looks:
@@ -103,7 +106,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   they are). `Port.paint` draws what is in each box, and a box's colour is its contents (`LIVERIES` past `PLAIN`)
   from the ship to the truck, so `Terminal.paid` pays what is really on the hook. Each building waits for the one
   before to reach `GOODS_READY`, and breaking its ground takes permits. Like the town it is kept apart from
-  `UPGRADES`, so the advice never recommends it. Measured at Jelly Sound with four berths and eight lines, before the
+  `UPGRADES`, and the advice names it when it pays best. Measured at Jelly Sound with four berths and eight lines, before the
   town's share: $3,500 a minute with no goods, then $4,400, $6,300, $10,300 and $18,500 as each building is finished.
   The whole yard costs about $37 million at the smallest ports, worked out (not simulated) at some 52 hours of a full
   port's takings.
@@ -207,18 +210,18 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   (`#menu`), never in a tab. The zoom buttons go in steps (`ZOOM` in `main.ts`), and out past the close view is the whole port.
 - A row of cards that goes on past the panel says so (`rowEnds` in `ui.ts`): it fades at that end and an arrow there
   carries the count of what is still to come. A new kind of row has to be found by the `row` getter to get this.
-- The advice has no line of its own on screen. `UI.advice` finds the folder that holds the answer, which gets a red
-  dot, shows the words, and is where its tab opens. When the answer is in no link of the chain, `Diagnosis.act`
-  says whether it lies in the lines or in waiting. Keep every text of `Terminal.diagnosis` under some
-  90 letters, or the panel cuts it off.
+- The advice has no line of its own on screen. `UI.advice` finds the folder that sells what is meant, which shows the words and is where its tab opens. It
+  gets a red dot if that would mend a delay that has been seen, a yellow one if not, and none while the advice is to save. Málaga's town says it in its
+  own panel (`City.advise`). The panel has the answer worked out over some twenty-five refreshes (`LOOKS`), ten milliseconds each at the most. Keep every text of
+  `Terminal.diagnosis` under some 90 letters, or the panel cuts it off.
+- What has been seen at a port (`Port.seen`: delays, how busy the berths were) is kept while the player is elsewhere, fades with the time away, and is
+  dropped once the port has been changed. Nothing is made of delays before they have been watched for two minutes, and the bustle of a port's opening is left out.
 - Places are real: a quay crane belongs to the berth it was bought for (`Port.cranes`), and yard blocks are
   opened one by one (`Port.blocks`). `Port.levels` keeps the totals; `Port.settle()` reconciles the two.
 - Nothing is offered before it makes sense. `Port.needs(offer)` holds every prerequisite; add new ones there:
   berths open in order and come with their first crane, cranes go only to open berths and a third needs
   dredging, a yard block opens only beside one already open, three tractors to a crane, a gate lane to a block.
-  The advice never recommends something that is still waiting on a prerequisite, nor a step the port could not pay for
-  within the hour while something nearer would help (`Terminal.diagnosis`): without that, long ladders keep a young
-  port saving for one dear step and it stops growing.
+  The advice never recommends something that is still waiting on a prerequisite, nor one step of several without saying what they lead to.
 - The player arranges the port as well as building it, from a berth's own folders: which lines' ships are kept
   for it (`Port.homes`), whether its cranes get idle tractors first (`Port.first`), and sending one of its
   cranes along the rails to the berth next door (`Game.moveCrane`). A berth run this way flies a signal mast.

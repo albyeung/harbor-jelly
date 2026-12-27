@@ -83,8 +83,8 @@ const YARD_FOLDERS: Folder[] = [{ id: 'gangs', name: 'Gangs', icon: ICONS.gang }
 const SLIP_FOLDERS: Folder[] = [{ id: 'builds', name: 'Builds', icon: WORKS_ICONS.shipyard }, { id: 'own', name: 'My ship', icon: PENNANT }]
 const TURN_FOLDER: Folder = { id: 'turn', name: 'Turn into', icon: SWAP }
 
-// The folder of the Build tab that each link of the chain is mended in.
-const LINKS: Record<ChainStage, string> = { Berth: 'berths', Cranes: 'cranes', Yard: 'yard', Gate: 'gate' }
+// How many looks at the averages the port's advice may take at each refresh: some ten milliseconds' worth at a finished port.
+const LOOKS = 10
 // The colour of a thing's level marks: its link of the chain, the town, the goods yard or the other yards.
 const COLORS: Record<ChainStage | 'Town' | 'Goods', keyof typeof C> = {
   Berth: 'signalBlue', Cranes: 'signalRed', Yard: 'amber', Gate: 'green', Town: 'berry', Goods: 'violet',
@@ -1357,6 +1357,7 @@ export class UI {
   }
 
   refresh(): void {
+    this.terminal.diagnosis(LOOKS)
     this.hud()
     const { section, port } = this
     if (section === 'build') this.updateBuild()
@@ -1419,13 +1420,19 @@ export class UI {
   // ---------------------------------------------------------------- what wants attention
 
   // Where the port's own advice sends the player: the folder that holds the answer, what to say there, and whether
-  // it is trouble or only room to improve.
-  private advice(): { tab: Tab; folder: string; text: string; bad: boolean } | null {
-    const { cause, stage, act, text } = this.terminal.diagnosis()
+  // it is trouble or only room to improve, and something to do now or to save up for.
+  private advice(): { tab: Tab; folder: string; text: string; bad: boolean; now: boolean } | null {
+    const { cause, stage, act, text, buy, level } = this.terminal.diagnosis(0)
     if (act === 'wait') return null
     const bad = cause !== null
-    if (cause === 'tractors') return { tab: 'build', folder: 'tractors', text, bad }
-    return stage ? { tab: 'build', folder: LINKS[stage], text, bad } : { tab: 'ships', folder: 'lines', text, bad }
+    const now = act !== 'save'
+    // A town with designs of its own has a panel of its own, which says it there.
+    if (level) return { tab: 'town', folder: '', text, bad, now }
+    if (buy) for (const tab of Object.keys(FOLDERS) as Tab[]) {
+      const folder = FOLDERS[tab].find(({ sells }) => sells?.includes(buy))
+      if (folder) return { tab, folder: folder.id, text, bad, now }
+    }
+    return stage === 'Berth' ? { tab: 'build', folder: 'berths', text, bad, now } : { tab: 'ships', folder: 'lines', text, bad, now }
   }
 
   // Everything in a folder that could be bought or taken on now, each step of it named once.
@@ -1445,7 +1452,7 @@ export class UI {
 
   // Yellow dots lead to something new to buy or take on, a red one to the slowest link in the port.
   private marks(): void {
-    const { tab, section } = this
+    const { tab, section, terminal } = this
     const advice = this.advice()
     const news = new Set<string>()
     for (const { id } of TABS) {
@@ -1455,7 +1462,11 @@ export class UI {
         if (offers.some((key) => !this.seen.has(key))) news.add(`${id}/${folder.id}`).add(id)
       }
     }
+    // What the advice names is worth a look, however often it has been seen on offer.
+    if (advice?.now && !advice.bad && !(section === advice.tab && this.at[advice.tab] === advice.folder)) news.add(advice.tab).add(`${advice.tab}/${advice.folder}`)
     if (city.here) {
+      const { level, text } = terminal.diagnosis(0)
+      city.advise(level ? { kind: level, text } : null)
       news.delete('town')
       if (city.refresh()) news.add('town')
     }
@@ -1485,7 +1496,7 @@ export class UI {
 
     const halt = el('#halt')
     halt.hidden = !terminal.held
-    halt.title = halt.hidden ? '' : terminal.diagnosis().text
+    halt.title = halt.hidden ? '' : terminal.diagnosis(0).text
 
     const waiting = terminal.waiting
     all('#queue .fleet i').forEach((ship, i) => ship.classList.toggle('on', i < waiting))
@@ -1605,7 +1616,7 @@ export class UI {
   private updatePort(): void {
     const { game, port, terminal } = this
     const delays = terminal.delays()
-    const worst = terminal.diagnosis().cause
+    const worst = terminal.diagnosis(0).cause
     for (const [cause] of DELAYS) {
       const row = el(`.delay[data-cause=${cause}]`)
       row.classList.toggle('worst', cause === worst)
@@ -1691,7 +1702,7 @@ export class UI {
     const folder = this.at[section!]
     const cranes = 1 + levels.crane
     switch (`${section}/${folder}`) {
-      case 'build/berths': return terminal.diagnosis().act === 'wait' && !terminal.held ? terminal.diagnosis().text
+      case 'build/berths': return terminal.diagnosis(0).act === 'wait' && !terminal.held ? terminal.diagnosis(0).text
         : `${1 + levels.berth} of ${BERTH_X.length} berths open, deep enough for ${deepest(levels.dredge).name} ships.`
       case 'build/cranes': return `${plural(cranes, 'quay crane')} unloading ships.`
       case 'build/tractors': return `${plural(1 + levels.carrier, 'tractor')} for ${plural(cranes, 'crane')}.`

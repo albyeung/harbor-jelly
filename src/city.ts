@@ -698,6 +698,16 @@ class City {
     const line = this.panel.querySelector('.says')
     if (line) line.innerHTML = words || this.usual
   }
+  // What the port's advice is about in this town, if anything: said in the folder it is in, which gets a dot until it is opened.
+  private advised: { kind: LevelKind; text: string } | null = null
+  advise(what: { kind: LevelKind; text: string } | null): void {
+    if (what?.text === this.advised?.text) return
+    this.advised = what
+    this.say(this.words)
+  }
+  private concerns(folder: FolderId): boolean {
+    return this.advised !== null && FOLDERS.find(({ id }) => id === folder)!.kinds.includes(this.advised.kind)
+  }
   // What the line at the top says when the pointer is on nothing.
   private get usual(): string {
     const { item } = this
@@ -708,6 +718,7 @@ class City {
       if (this.tab === 'extras') return 'Little things to add. Take as many as you like.'
       return item.kind === 'lamps' || item.kind === 'promenade' ? 'What you pick here changes the whole city.' : 'Point at a style to try it on. Free once its level is open.'
     }
+    if (this.advised && this.concerns(this.folder)) return this.advised.text
     if (this.folder === 'sights') return 'Only Málaga has these. Each helps the port in its own way, <em>for good</em>.'
     if (this.folder === 'cats') return 'Strays that would like to stay. They do nothing useful at all.'
     if (this.folder === 'streets') return 'A level opens three new designs, laid along the <em>whole city</em>.'
@@ -801,7 +812,7 @@ class City {
     for (const { id } of FOLDERS) {
       const offers = this.offers(id)
       if (this.shown && !this.item && this.folder === id) for (const key of offers) this.known.add(key)
-      const fresh = offers.some((key) => !this.known.has(key))
+      const fresh = offers.some((key) => !this.known.has(key)) || (this.concerns(id) && !(this.shown && !this.item && this.folder === id))
       news ||= fresh
       this.panel.querySelector(`[data-city="folder=${id}"]`)?.classList.toggle('news', fresh)
     }

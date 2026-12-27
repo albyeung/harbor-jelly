@@ -1189,49 +1189,31 @@ test('following the advice grows a port from one feeder line to deep-sea ships',
   const { game, port, terminal, run } = sim()
   const log: string[] = []
   const note = (what: string) => log.push(`${String(Math.round(game.time / 60)).padStart(3)} min  ${what}`)
-  let lastSigned = 0
-  // Judged over the whole last hour: signing one line too many and dropping it again is a dip, not a failure.
+  // Judged over the whole last hour: a ship late now and then is no failure.
   const lastHour: number[] = []
   run(4 * 3600, () => {
     if (game.time > 3 * 3600) lastHour.push(port.reliability)
     if (Math.round(game.time) % 10) return
-    const stage = terminal.diagnosis().stage
-    const affordable = UPGRADES
-      .filter((u) => game.canBuy(port, u.id) && (!stage || u.stage === stage))
-      .sort((a, b) => game.cost(port, a.id) - game.cost(port, b.id))
-    // Sign when the port itself says there is room, and what it says would fit.
-    const room = /^There is room for another line/.test(terminal.diagnosis().text)
-    const next = (room && terminal.nextLine) || port.def.contracts.find((c) => !port.contracts.includes(c.id))
-    if (next && room && port.canSign(next.id) && game.time - lastSigned > 600) {
-      lastSigned = game.time
-      note(`signed ${next.line}`)
-      return game.sign(port, next.id)
+    // Whatever it names, and nothing else.
+    const { act, buy, line, text } = terminal.diagnosis()
+    if (act === 'wait' || act === 'save') return
+    note(text)
+    if (buy) {
+      expect(game.canBuy(port, buy), text).toBe(true)
+      game.buy(port, buy)
+    } else if (/another line/.test(text)) {
+      expect(port.canSign(line!), text).toBe(true)
+      game.sign(port, line!)
     }
-    // The next line needs deeper water: that comes before anything else in its stage.
-    if (next && port.blocker(next.id) === 'Needs dredging' && terminal.diagnosis().cause === null) {
-      if (game.canBuy(port, 'dredge')) {
-        note('dredged the channel')
-        game.buy(port, 'dredge')
-      }
-      return
-    }
-    if (stage && affordable.length) {
-      note(`${stage}: bought ${affordable[0].name}`)
-      return game.buy(port, affordable[0].id)
-    }
-    // Nothing to buy and ships leaving late: take the advice and drop the newest line for now.
-    if (stage && port.reliability < 50 && port.contracts.length > 1 && game.time - lastSigned > 900) {
-      lastSigned = game.time
-      note(`running late: dropped ${port.contract(port.contracts.at(-1)!).line}`)
-      game.cancel(port, port.contracts.at(-1)!)
-    }
+    else if (/^Ships leave late.*Drop/.test(text)) game.cancel(port, line!)
+    else if (/sailings/.test(text)) game.setSailings(port, line!, (port.sailings[line!] ?? 1) + (/more/.test(text) ? 1 : -1))
   })
   note(`ended with $${Math.round(game.money).toLocaleString()}, ${game.permits} permits, reliability `
     + `${Math.round(port.reliability)}%, ${port.contracts.length} lines, ${port.stats.ships} ships, `
     + `${port.stats.diverted} turned away, wages $${Math.round(game.payroll(port))} a minute`)
   console.log(log.join('\n'))
-  expect(port.contracts.length).toBeGreaterThanOrEqual(3)
-  expect(lastHour.reduce((sum, r) => sum + r, 0) / lastHour.length).toBeGreaterThan(60)
+  expect(port.contracts.length).toBeGreaterThanOrEqual(5)
+  expect(lastHour.reduce((sum, r) => sum + r, 0) / lastHour.length).toBeGreaterThan(80)
   expect(game.money).toBeGreaterThan(0)
 })
 

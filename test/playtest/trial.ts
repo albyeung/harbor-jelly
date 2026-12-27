@@ -108,7 +108,7 @@ export function trial(plan: Trial) {
   const then = offer && desk.then(offer)
   // What the screen said just before: the advice, and each line's card.
   const advice = desk.advice()
-  const said = { text: advice.text, names: advice.kind === 'buy' ? advice.ids : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, desk.then(c)])) }
+  const said = { text: advice.text, names: advice.kind === 'buy' ? [advice.id] : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, desk.then(c)])) }
   try {
     for (const one of plan.changes) cost += change(play, play.game.owned[0], one)
   } catch (error) {
