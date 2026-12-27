@@ -4,7 +4,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "import"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["dist", "dist-portraits", "release", "test/playtest", "test/playtest.test.ts"],
+  "ignorePatterns": ["dist", "dist-portraits", "release", "test/playtest/*.mjs"],
   "rules": {
     "import/no-cycle": "error",
     "import/no-self-import": "error",
