@@ -1,0 +1,5 @@
+43 losangeles lines 10 lorry 3 lift 2 tractor 3 hook 1 gate 6 | old 170091 rule 165355 -2.8%
+49 shanghai lines 9 lorry 2 lift 3 tractor 2 hook 1 gate 4 | old 241824 rule 235280 -2.7%
+51 yokohama lines 8 lorry 2 lift 2 tractor 2 hook 2 gate 6 | old 191205 rule 167844 -12.2%
+52 yokohama lines 12 lorry 3 lift 3 tractor 4 hook 3 gate 6 | old 238367 rule 206131 -13.5%
+62 yokohama lines 10 lorry 4 lift 2 tractor 3 hook 2 gate 6 | old 138888 rule 128761 -7.3%

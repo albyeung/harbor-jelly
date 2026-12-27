@@ -1,0 +1,87 @@
+--- a/src/sim/outlook.ts
++++ b/src/sim/outlook.ts
+@@ -45,7 +45,9 @@
+   onTime: number
+ }
+ 
++export const TRY: any = { ceil: false, trips: false, single: false, piles: false }
+ export interface Outlook {
++  inner?: any
+   // What comes in a second, the company's cut and wages still in it. The player's own ships are paid for one by one, and not counted.
+   pays: number
+   boxes: number
+@@ -181,11 +183,16 @@
+ 
+   // Seconds of work on a ship while so many are worked on at once, the yard cranes being busy so much of their time (`rush`) and only a
+   // share `fed` of her exports being there.
++  // eslint-disable-next-line
+   const work = (call: Job, working: number, rush: number, fed: number, [inward, outward]: Stow[]) => {
+     const load = call.load * fed
+     const { trips: [off, on], lifts } = cargo(call.ship, call.unload, load, trip, hook)
+     const [some, more] = [call.unload / Math.max(1, off), load / Math.max(1, on)]
+-    const [stores, fetches] = [Math.ceil(some / stow - 1e-6), Math.ceil(more / stow - 1e-6)]
++    const stores = TRY.inTractor ? some / Math.min(some, TRY.inTractor) : Math.ceil(some / stow - 1e-6)
++    // Exports lie as the lorries left them, in piles of what one brings: a pile is cleared in so many lifts, the last of them short.
++    const grab = Math.min(more, stow)
++    const pile = lorry > grab ? lorry / Math.ceil(lorry / grab - 1e-6) : grab
++    const fetches = TRY.outTractor ? more / Math.min(more, TRY.outTractor) : TRY.piles && lorry > grab && stow > 1 ? more / pile : Math.ceil(more / stow - 1e-6)
+     const queue = (Math.min(rush, 0.9) / (1 - Math.min(rush, 0.9)) / 2) * inward.store
+     let driven = 0
+     const alone = call.quay.map(({ team, lift }, at) => {
+@@ -204,9 +211,12 @@
+       driven += (off * (back + lift.set + rest + out + queue + stores * inward.clear) + on * (gather + back + place - lift.across - lift.fetch)) / berths
+       return (off * landing + on * loading) / team + ((team - 1) / (2 * team)) * landing
+     })
+-    const lifted = off * stores * inward.store + on * fetches * outward.fetch + (call.unload / Math.min(lorry, stow)) * inward.fetch + (load / Math.min(lorry, stow)) * outward.store
++    const load$ = TRY.visit ? TRY.visit : TRY.trips ? Math.min(lorry, Math.max(1, landing$ / lorries)) : lorry
++    const outLift = TRY.outLorry ? TRY.outLorry : TRY.single ? 1 : TRY.ceil ? load$ / Math.ceil(load$ / stow - 1e-6) : Math.min(load$, stow)
++    const perLift = TRY.inLorry ? TRY.inLorry : TRY.ceil ? lorry / Math.ceil(lorry / stow - 1e-6) : Math.min(lorry, stow)
++    const lifted = off * stores * inward.store + on * fetches * outward.fetch + (call.unload / outLift) * inward.fetch + (load / perLift) * outward.store
+     // A place beside the stacks is kept for a vehicle from the moment it is sent.
+-    const [picks, drops] = [call.unload / lorry, load / lorry]
++    const [picks, drops] = [call.unload / load$, load / lorry]
+     const held = driven + (picks + drops) * (about(inward.fetch + outward.store) * 0.6 + queue)
+     // What all the ships have to share: tractors, yard cranes, places beside the stacks, room for boxes until they are collected, and lorries once there is none.
+     const links = [
+@@ -214,7 +224,7 @@
+       (working * held) / (port.blocks.length * FIT.bays),
+       (working * call.unload * idle(call.cargo)) / space, (full * working * call.unload) / (lorries * lorry),
+     ]
+-    return { time: sum(links.map((link) => link ** FIT.sharp)) ** (1 / FIT.sharp) + (fed < 1 ? SAIL.starve : 0), lifted }
++    return { time: sum(links.map((link) => link ** FIT.sharp)) ** (1 / FIT.sharp) + (fed < 1 ? SAIL.starve : 0), lifted, links, driven, held, parts: { off, on, stores, fetches, queue, inward, outward } }
+   }
+ 
+   // How many ships are worked at once decides what each gets of the shared machines, and the other way round: a few rounds settle it.
+@@ -226,6 +236,8 @@
+   const block = come + cast + mean(passages.map((one) => one.clear))
+   let [working, room, moor, crowd, load, rush, fed, high] = [Math.max(0.5, 0.6 * berths), 1, come + away, [1], 0, 0, 1, 1]
+   let stays: number[] = []
++  // Imports a second that lorries have to take away.
++  let landing$ = sum(calls.map((call) => call.often * call.unload))
+   if (calls.length && quays.length) for (let k = 0; k < 20; k++) {
+     // One ship at a time has the channel. The wait for it is that of any queue with one server whose jobs all take the same time.
+     const taken$ = Math.min(0.9, callers * room * block)
+@@ -238,6 +250,7 @@
+     crowd = settle(load, berths, FIT.even, orderly)
+     const busy = Math.min(load, taken(crowd, berths))
+     room = busy / load
++    landing$ = room * sum(calls.map((call) => call.often * call.unload))
+     working = (working + (busy * sum(calls.map((call, n) => call.often * jobs[n].time))) / load) / 2
+     rush = (rush + (room * sum(calls.map((call, n) => call.often * jobs[n].lifted))) / port.blocks.length) / 2
+     // In a yard full of imports there is no room to set an export down.
+@@ -248,6 +261,7 @@
+     if ([working, room, fed, high].every((one, n) => Math.abs(one - was[n]) < 0.002)) break
+   }
+ 
++  const final = asks.map((ask) => work(ask, Math.max(0.5, working), rush, fed, yardAt(high)))
+   const boxes = lines.map((line) => line.unload + line.load * fed)
+   const usual = calls.length ? load / callers : 0
+   const turn = usual / berths
+@@ -309,6 +323,7 @@
+     imports: Math.round(sum(lines.map((line, k) => (landed[k] * sum(CARGO[line.cargo ?? 'goods'].dwell)) / 2)) * (rules.dwell ?? 1)),
+     exports: Math.round(Math.min(cap * 0.4, allow * 1.5 + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8)),
+     busy: Math.min(1, working / berths),
++    inner: { working, room, moor, rush, fed, high, lorries, lorry, stow, final, crowd, load, berths, usual, turn },
+   }
+ }
+ 

@@ -1,0 +1,43 @@
+
+== F (5 seeds)   said / played
+ keeps 143548 / 138053 (sd 3018)   in time 94.4% / 98.0%  (99 98 97 99 98)   half the window 51.8%
+ box money/min / 121646  bonus / 23916  ships/h 96.8 / 89.6  turned away 8.2  boxes short 0.00
+ work 108 / 136   moor 44 / in 103+out   wait offshore / 16   berths taken 3.96 / 3.91   worked 2.81 / 3.30   queue 2.60 / 2.86
+ yard cranes busy 49% / 52%   lifts/h / 10362, seconds each 2.18, wait each 1.0   boxes a lift: stow tractor 1.87, stow lorry 1.99, fetch lorry 1.29, fetch tractor 1.95
+ tractors: toStack 2.1, toApron 1.8, atApron 2.2, idle 8.1, handling 2.4, holding 0.5   cranes there 9.9: lift 6.0 wait 2.0 no task 1.8
+ lorries about / 18.0, of 2700/h could / 2696 came   yard imports 538 / 687 exports 922 / 851  high 2.53
+ bays kept: lorries 8.5 tractors 3.3 (each lorry 11.3 s, each tractor load NaN s)   said held 26.7 driven 9.4   lorries: gate 1.2 under crane 1.8 driving 4.2  visits: stow tractor NaN xNaN, stow lorry NaN xNaN, fetch lorry NaN xNaN, fetch tractor NaN xNaN
+
+== F+load (3 seeds)   said / played
+ keeps 152329 / 126437 (sd 3487)   in time 99.3% / 96.8%  (98 95 98)   half the window 48.0%
+ box money/min / 113966  bonus / 19368  ships/h 96.8 / 84.0  turned away 12.3  boxes short 0.00
+ work 101 / 141   moor 45 / in 287+out   wait offshore / -160   berths taken 3.94 / 3.92   worked 2.71 / 3.34   queue 1.31 / 2.96
+ yard cranes busy 50% / 60%   lifts/h / 11183, seconds each 2.31, wait each 1.9   boxes a lift: fetch tractor 1.66, stow lorry 1.49, stow tractor 1.87, fetch lorry 1.15
+ tractors: toApron 1.7, idle 7.9, atApron 2.1, handling 3.0, toStack 1.9, holding 0.4   cranes there 10.0: lift 5.8 wait 2.3 no task 1.9
+ lorries about / 18.6, of 2700/h could / 2671 came   yard imports 557 / 569 exports 922 / 907  high 2.57
+
+== E-load (3 seeds)   said / played
+ keeps 144564 / 137778 (sd 355)   in time 95.0% / 99.6%  (100 99 100)   half the window 50.0%
+ box money/min / 121835  bonus / 23442  ships/h 96.8 / 88.0  turned away 6.3  boxes short 0.00
+ work 107 / 136   moor 44 / in 212+out   wait offshore / -90   berths taken 3.96 / 3.93   worked 2.80 / 3.32   queue 2.56 / 2.93
+ yard cranes busy 49% / 57%   lifts/h / 10636, seconds each 2.33, wait each 1.2   boxes a lift: stow lorry 1.99, stow tractor 1.87, fetch lorry 1.17, fetch tractor 1.97
+ tractors: idle 7.9, atApron 2.1, toApron 1.8, toStack 2.0, handling 2.6, holding 0.6   cranes there 10.0: lift 6.0 wait 2.1 no task 1.8
+ lorries about / 20.8, of 3240/h could / 3144 came   yard imports 541 / 625 exports 922 / 898  high 2.54
+
+== E (5 seeds)   said / played
+ keeps 153155 / 129754 (sd 2650)   in time 99.6% / 96.9%  (100 99 95 95 95)   half the window 43.9%
+ box money/min / 116644  bonus / 20186  ships/h 96.8 / 85.2  turned away 10.8  boxes short 0.00
+ work 100 / 141   moor 45 / in 140+out   wait offshore / -7   berths taken 3.91 / 3.93   worked 2.69 / 3.34   queue 0.97 / 3.08
+ yard cranes busy 50% / 62%   lifts/h / 11371, seconds each 2.35, wait each 1.9   boxes a lift: fetch tractor 1.66, stow tractor 1.87, fetch lorry 1.13, stow lorry 1.49
+ tractors: toStack 1.9, idle 7.9, toApron 1.6, handling 3.1, atApron 2.1, holding 0.4   cranes there 10.0: lift 5.8 wait 2.2 no task 2.0
+ lorries about / 20.6, of 3240/h could / 3074 came   yard imports 557 / 563 exports 922 / 909  high 2.57
+ bays kept: lorries 7.8 tractors 3.3 (each lorry 9.1 s, each tractor load NaN s)   said held 20.9 driven 9.3   lorries: gate 1.4 under crane 2.5 driving 4.4  visits: fetch tractor NaN xNaN, stow tractor NaN xNaN, fetch lorry NaN xNaN, stow lorry NaN xNaN
+
+== E+lift (2 seeds)   said / played
+ keeps 153335 / 128206 (sd 352)   in time 99.6% / 97.1%  (95 99)   half the window 42.4%
+ box money/min / 115193  bonus / 20008  ships/h 96.8 / 86.0  turned away 9.0  boxes short 0.00
+ work 100 / 138   moor 45 / in 7+out   wait offshore / 126   berths taken 3.91 / 3.90   worked 2.68 / 3.31   queue 0.90 / 3.10
+ yard cranes busy 46% / 61%   lifts/h / 10095, seconds each 2.63, wait each 1.8   boxes a lift: fetch tractor 1.66, stow lorry 2.78, fetch lorry 1.13, stow tractor 1.87
+ tractors: idle 8.0, toApron 1.6, handling 3.2, toStack 1.8, atApron 2.0,  blocked 1.9, holding 0.4   cranes there 9.9: lift 5.6 wait 2.2 no task 2.1
+ lorries about / 20.3, of 3240/h could / 3067 came   yard imports 557 / 553 exports 922 / 910  high 2.57
+ bays kept: lorries 18.7 tractors 8.3 (each lorry 21.9 s, each tractor load 6.9 s)   said held 20.9 driven 9.2   lorries: gate 3.4 under crane 5.8 driving 11.1  visits: fetch tractor 1859 x1.98, stow lorry 1230 x3.00, fetch lorry 2837 x1.64, stow tractor 2425 x1.87

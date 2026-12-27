@@ -1,0 +1,26 @@
+F       sound      visit 1.80 real stay 157 rush 52 | old 1.04 stay 152 rush 49 | rule 0.99 stay 158 rush 60 | measured lifts 1.01 stay 155 rush 56 | measured lifts+visits 1.00 stay 157 rush 55 
+E-load  sound      visit 1.80 real stay 161 rush 57 | old 1.05 stay 152 rush 49 | rule 1.00 stay 157 rush 60 | measured lifts 1.02 stay 155 rush 58 | measured lifts+visits 1.00 stay 157 rush 57 
+F+load  sound      visit 1.68 real stay 168 rush 60 | old 1.20 stay 146 rush 50 | rule 1.08 stay 158 rush 66 | measured lifts 1.11 stay 155 rush 64 | measured lifts+visits 1.07 stay 159 rush 62 
+E       sound      visit 1.68 real stay 166 rush 62 | old 1.18 stay 145 rush 50 | rule 1.06 stay 158 rush 67 | measured lifts 1.09 stay 154 rush 64 | measured lifts+visits 1.04 stay 159 rush 62 
+E+lift  sound      visit 1.64 real stay 164 rush 61 | old 1.20 stay 145 rush 46 | rule 1.06 stay 158 rush 64 | measured lifts 1.10 stay 155 rush 62 | measured lifts+visits 1.05 stay 160 rush 60 
+#1      yokohama   visit 1.58 real stay 211 rush 59 | old 0.96 stay 206 rush 47 | rule 0.93 stay 211 rush 63 | measured lifts 0.94 stay 210 rush 60 | measured lifts+visits 0.86 stay 224 rush 56 
+#10     gulfport   visit 1.66 real stay 154 rush 44 | old 1.22 stay 145 rush 46 | rule 1.22 stay 145 rush 53 | measured lifts 1.22 stay 146 rush 51 | measured lifts+visits 1.20 stay 151 rush 51 
+#15     shanghai   visit 1.40 real stay 186 rush 46 | old 1.20 stay 169 rush 33 | rule 1.19 stay 170 rush 57 | measured lifts 1.20 stay 169 rush 52 | measured lifts+visits 1.17 stay 173 rush 52 
+#3      shanghai   visit 1.47 real stay 199 rush 45 | old 1.12 stay 185 rush 32 | rule 1.11 stay 186 rush 47 | measured lifts 1.11 stay 186 rush 45 | measured lifts+visits 1.08 stay 190 rush 44 
+#13     yokohama   visit 1.91 real stay 169 rush 84 | old 1.18 stay 150 rush 62 | rule 0.98 stay 171 rush 81 | measured lifts 0.95 stay 175 rush 82 | measured lifts+visits 0.87 stay 186 rush 77 
+#9      yokohama   visit 1.94 real stay 204 rush 80 | old 1.07 stay 184 rush 68 | rule 0.95 stay 201 rush 79 | measured lifts 0.95 stay 200 rush 78 | measured lifts+visits 0.85 stay 217 rush 72 
+#16     yokohama   visit 1.51 real stay 212 rush 56 | old 0.96 stay 201 rush 42 | rule 0.94 stay 205 rush 52 | measured lifts 0.92 stay 207 rush 54 | measured lifts+visits 0.87 stay 218 rush 51 
+#17     sound      visit 1.56 real stay 247 rush 44 | old 1.03 stay 227 rush 32 | rule 1.02 stay 229 rush 48 | measured lifts 1.02 stay 228 rush 45 | measured lifts+visits 0.98 stay 234 rush 44 
+#20     shanghai   visit 1.38 real stay 303 rush 64 | old 1.13 stay 250 rush 53 | rule 1.11 stay 253 rush 66 | measured lifts 1.03 stay 267 rush 74 | measured lifts+visits 0.98 stay 277 rush 71 
+#27     losangele  visit 1.59 real stay 154 rush 57 | old 1.04 stay 146 rush 39 | rule 1.03 stay 153 rush 55 | measured lifts 1.03 stay 152 rush 54 | measured lifts+visits 1.03 stay 152 rush 54 
+#29     losangele  visit 1.47 real stay 209 rush 41 | old 1.02 stay 205 rush 29 | rule 1.01 stay 205 rush 38 | measured lifts 1.01 stay 205 rush 44 | measured lifts+visits 0.99 stay 207 rush 44 
+#35     gulfport   visit 1.38 real stay 203 rush 47 | old 0.99 stay 196 rush 34 | rule 0.99 stay 196 rush 48 | measured lifts 0.99 stay 196 rush 46 | measured lifts+visits 0.97 stay 198 rush 46 
+#40     shanghai   visit 1.85 real stay 180 rush 52 | old 0.56 stay 204 rush 27 PILING | rule 1.01 stay 194 rush 62 | measured lifts 0.56 stay 204 rush 33 PILING | measured lifts+visits 0.56 stay 204 rush 33 PILING unforced old 1.07
+own old mean error 13.4% bias 13.4% worst 20%
+own rule mean error 4.2% bias 3.9% worst 8%
+own measured lifts mean error 6.6% bias 6.6% worst 11%
+own measured lifts+visits mean error 3.2% bias 3.2% worst 7%
+other ports without #40 old mean error 9.0% bias 7.6% worst 22%
+other ports without #40 rule mean error 7.6% bias 3.9% worst 22%
+other ports without #40 measured lifts mean error 7.2% bias 3.1% worst 22%
+other ports without #40 measured lifts+visits mean error 9.3% bias -1.2% worst 20%

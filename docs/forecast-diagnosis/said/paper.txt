@@ -1,0 +1,36 @@
+played                                                      
+F: played keeps 138053 (n 5) in time 98% stay 157 yard cranes 52% away/h 8.2
+   now     keeps 143548 in time 98% stay 152 yard cranes 49% away/h 3.3
+   ceil    keeps 143548 in time 98% stay 152 yard cranes 49% away/h 3.3
+   trips   keeps 141852 in time 97% stay 154 yard cranes 49% away/h 4.1
+   single  keeps 136944 in time 97% stay 158 yard cranes 60% away/h 6.4
+   piles   keeps 143548 in time 98% stay 152 yard cranes 49% away/h 3.3
+   all     keeps 134735 in time 96% stay 160 yard cranes 59% away/h 7.5
+F+load: played keeps 126437 (n 3) in time 97% stay 168 yard cranes 60% away/h 12.3
+   now     keeps 152329 in time 99% stay 146 yard cranes 50% away/h 0.0
+   ceil    keeps 148003 in time 98% stay 149 yard cranes 58% away/h 1.1
+   trips   keeps 147069 in time 98% stay 150 yard cranes 50% away/h 1.6
+   single  keeps 144622 in time 98% stay 152 yard cranes 63% away/h 2.8
+   piles   keeps 146476 in time 98% stay 150 yard cranes 53% away/h 1.9
+   all     keeps 131602 in time 96% stay 162 yard cranes 65% away/h 9.0
+E-load: played keeps 137778 (n 3) in time 100% stay 161 yard cranes 57% away/h 6.3
+   now     keeps 144564 in time 98% stay 152 yard cranes 49% away/h 2.8
+   ceil    keeps 144564 in time 98% stay 152 yard cranes 49% away/h 2.8
+   trips   keeps 135857 in time 96% stay 159 yard cranes 51% away/h 6.9
+   single  keeps 137870 in time 97% stay 157 yard cranes 60% away/h 6.0
+   piles   keeps 144564 in time 98% stay 152 yard cranes 49% away/h 2.8
+   all     keeps 129949 in time 95% stay 164 yard cranes 58% away/h 9.8
+E: played keeps 129754 (n 5) in time 97% stay 166 yard cranes 62% away/h 10.8
+   now     keeps 153155 in time 100% stay 145 yard cranes 50% away/h 0.0
+   ceil    keeps 149222 in time 98% stay 148 yard cranes 58% away/h 0.7
+   trips   keeps 143231 in time 98% stay 153 yard cranes 52% away/h 3.4
+   single  keeps 145457 in time 98% stay 151 yard cranes 63% away/h 2.3
+   piles   keeps 147370 in time 98% stay 149 yard cranes 53% away/h 1.4
+   all     keeps 128414 in time 95% stay 165 yard cranes 64% away/h 10.5
+E+lift: played keeps 128206 (n 2) in time 97% stay 164 yard cranes 61% away/h 9.0
+   now     keeps 153335 in time 100% stay 145 yard cranes 46% away/h 0.0
+   ceil    keeps 153335 in time 100% stay 145 yard cranes 46% away/h 0.0
+   trips   keeps 140646 in time 97% stay 155 yard cranes 52% away/h 4.7
+   single  keeps 142853 in time 98% stay 153 yard cranes 63% away/h 3.6
+   piles   keeps 147203 in time 98% stay 150 yard cranes 49% away/h 1.5
+   all     keeps 127250 in time 94% stay 166 yard cranes 61% away/h 11.1

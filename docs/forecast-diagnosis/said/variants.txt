@@ -1,0 +1,59 @@
+                      old   trips  single   piles    ceil lifts (     all
+F                    1.04    1.03    0.99    1.04    1.04    0.99    0.98
+F+load               1.20    1.16    1.14    1.16    1.17    1.08    1.04
+E-load               1.05    0.99    1.00    1.05    1.05    1.00    0.94
+E                    1.18    1.10    1.12    1.14    1.15    1.06    0.99
+E+lift               1.20    1.10    1.11    1.15    1.20    1.06    0.99
+#1 yokohama          0.96    0.76    0.95    0.95    0.95    0.93    0.75
+#10 gulfport         1.22    1.21    1.22    1.22    1.22    1.22    1.21
+#15 shanghai         1.20    1.18    1.20    1.20    1.20    1.19    1.15
+#3 shanghai          1.12    1.07    1.11    1.11    1.12    1.11    1.06
+#13 yokohama         1.18    0.85    1.02    1.18    1.12    0.98    0.77
+#9 yokohama          1.07    0.67    0.94    1.07    1.07    0.95    0.67
+#16 yokohama         0.96    0.76    0.94    0.96    0.96    0.94    0.76
+#17 sound            1.03    0.98    1.02    1.02    1.03    1.02    0.97
+#20 shanghai         1.13    1.06    1.11    1.13    1.13    1.11    1.04
+#27 losangeles       1.04    1.04    1.04    1.03    1.04    1.03    1.02
+#29 losangeles       1.02    1.00    1.01    1.02    1.02    1.01    0.99
+#35 gulfport         0.99    0.97    0.99    0.99    0.99    0.99    0.96
+#40 shanghai         0.56    0.56    1.01    0.56    0.56    1.01    1.01
+#49 shanghai         0.99    0.96    0.96    0.99    0.99    0.96    0.94
+#43 losangeles       1.09    1.02    1.07    1.10    1.08    1.06    0.99
+#62 yokohama         1.02    0.75    0.89    1.06    1.02    0.94    0.78
+#51 yokohama         0.85    0.64    0.75    0.85    0.85    0.75    0.64
+#52 yokohama         0.98    0.61    0.85    0.98    0.98    0.85    0.59
+own       old                          off by 13.4% on average, worst 20%   in time off by 9 points   yard cranes by 10
+own       trips                        off by 8.1% on average, worst 16%   in time off by 6 points   yard cranes by 8
+own       single                       off by 7.8% on average, worst 14%   in time off by 6 points   yard cranes by 3
+own       piles                        off by 10.6% on average, worst 16%   in time off by 8 points   yard cranes by 8
+own       ceil                         off by 12.1% on average, worst 20%   in time off by 9 points   yard cranes by 7
+own       lifts (single+piles+ceil)    off by 4.2% on average, worst 8%   in time off by 3 points   yard cranes by 5
+own       all                          off by 2.9% on average, worst 6%   in time off by 3 points   yard cranes by 3
+yokohama  old                          off by 7.7% on average, worst 18%   in time off by 15 points   yard cranes by 17
+yokohama  trips                        off by 40.4% on average, worst 63%   in time off by 48 points   yard cranes by 18
+yokohama  single                       off by 12.0% on average, worst 34%   in time off by 22 points   yard cranes by 5
+yokohama  piles                        off by 8.5% on average, worst 18%   in time off by 16 points   yard cranes by 17
+yokohama  ceil                         off by 7.0% on average, worst 18%   in time off by 14 points   yard cranes by 14
+yokohama  lifts (single+piles+ceil)    off by 11.4% on average, worst 34%   in time off by 22 points   yard cranes by 5
+yokohama  all                          off by 42.4% on average, worst 68%   in time off by 49 points   yard cranes by 17
+others    old                          off by 17.1% on average, worst 79%   in time off by 6 points   yard cranes by 13
+others    trips                        off by 15.5% on average, worst 79%   in time off by 8 points   yard cranes by 9
+others    single                       off by 8.0% on average, worst 22%   in time off by 5 points   yard cranes by 5
+others    piles                        off by 17.1% on average, worst 79%   in time off by 6 points   yard cranes by 12
+others    ceil                         off by 17.1% on average, worst 79%   in time off by 6 points   yard cranes by 11
+others    lifts (single+piles+ceil)    off by 7.9% on average, worst 22%   in time off by 5 points   yard cranes by 5
+others    all                          off by 6.3% on average, worst 21%   in time off by 7 points   yard cranes by 4
+fresh     old                          off by 5.2% on average, worst 9%   in time off by 5 points   yard cranes by 10
+fresh     trips                        off by 3.1% on average, worst 4%   in time off by 12 points   yard cranes by 6
+fresh     single                       off by 5.5% on average, worst 7%   in time off by 8 points   yard cranes by 1
+fresh     piles                        off by 5.3% on average, worst 10%   in time off by 5 points   yard cranes by 11
+fresh     ceil                         off by 4.7% on average, worst 8%   in time off by 6 points   yard cranes by 7
+fresh     lifts (single+piles+ceil)    off by 5.1% on average, worst 6%   in time off by 9 points   yard cranes by 2
+fresh     all                          off by 3.5% on average, worst 6%   in time off by 14 points   yard cranes by 1
+every     old                          off by 12.4% on average, worst 79%   in time off by 9 points   yard cranes by 13
+every     trips                        off by 20.4% on average, worst 79%   in time off by 20 points   yard cranes by 11
+every     single                       off by 9.0% on average, worst 34%   in time off by 11 points   yard cranes by 4
+every     piles                        off by 12.0% on average, worst 79%   in time off by 9 points   yard cranes by 12
+every     ceil                         off by 11.9% on average, worst 79%   in time off by 9 points   yard cranes by 11
+every     lifts (single+piles+ceil)    off by 7.9% on average, worst 34%   in time off by 10 points   yard cranes by 5
+every     all                          off by 16.3% on average, worst 68%   in time off by 20 points   yard cranes by 7

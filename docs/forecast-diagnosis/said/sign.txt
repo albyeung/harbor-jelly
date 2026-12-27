@@ -1,0 +1,5 @@
+F       played 138053 sd 3018 se 1350 n 5 | change from F: 0 | old 143548 (0)  ceil 143548 (0)  lifts 136944 (0)  all 134735 (0)
+E-load  played 137778 sd 355 se 205 n 3 | change from F: -275 | old 144564 (1017)  ceil 144564 (1017)  lifts 137870 (926)  all 129949 (-4786)
+F+load  played 126437 sd 3487 se 2013 n 3 | change from F: -11616 | old 152329 (8781)  ceil 148003 (4455)  lifts 136347 (-597)  all 131602 (-3133)
+E       played 129754 sd 2650 se 1185 n 5 | change from F: -8300 | old 153155 (9607)  ceil 149222 (5674)  lifts 137120 (177)  all 128414 (-6321)
+E+lift  played 128206 sd 352 se 249 n 2 | change from F: -9848 | old 153335 (9787)  ceil 153335 (9787)  lifts 136507 (-437)  all 127250 (-7486)

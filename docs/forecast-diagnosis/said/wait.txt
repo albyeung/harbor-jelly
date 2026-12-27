@@ -1,0 +1,35 @@
+F       blocks 12 busy 52% service 2.18 wait real 1.0 formula 1.2 | rule says 60% keeps 0.99 (old 1.04) | work 115 real 136: cranes 100 tractors 65 yardcranes 69 bays 97 room 43 lorries 0 | bays/block real 2.51
+F+load  blocks 12 busy 60% service 2.31 wait real 1.9 formula 1.7 | rule says 66% keeps 1.08 (old 1.20) | work 115 real 141: cranes 108 tractors 72 yardcranes 76 bays 82 room 43 lorries 0 | bays/block real -
+E-load  blocks 12 busy 57% service 2.33 wait real 1.2 formula 1.6 | rule says 60% keeps 1.00 (old 1.05) | work 114 real 136: cranes 99 tractors 63 yardcranes 69 bays 96 room 43 lorries 0 | bays/block real -
+E       blocks 12 busy 62% service 2.35 wait real 1.9 formula 1.9 | rule says 67% keeps 1.06 (old 1.18) | work 114 real 141: cranes 107 tractors 71 yardcranes 76 bays 81 room 43 lorries 0 | bays/block real 2.35
+E+lift  blocks 12 busy 61% service 2.63 wait real 1.8 formula 2.1 | rule says 64% keeps 1.06 (old 1.20) | work 115 real 138: cranes 108 tractors 71 yardcranes 74 bays 82 room 43 lorries 0 | bays/block real 2.23
+#1      blocks 7 busy 59% service 1.81 wait real 1.8 formula 1.3 | rule says 63% keeps 0.93 (old 0.96) | work 174 real 187: cranes 160 tractors 107 yardcranes 109 bays 140 room 69 lorries 0 | bays/block real 2.61
+#10     blocks 12 busy 44% service 2.03 wait real 1.7 formula 0.8 | rule says 53% keeps 1.22 (old 1.22) | work 101 real 128: cranes 99 tractors 60 yardcranes 54 bays 52 room 21 lorries 0 | bays/block real 1.84
+#15     blocks 12 busy 46% service 3.23 wait real 1.8 formula 1.4 | rule says 57% keeps 1.19 (old 1.20) | work 127 real 158: cranes 125 tractors 56 yardcranes 72 bays 62 room 43 lorries 0 | bays/block real 1.71
+#3      blocks 12 busy 45% service 2.38 wait real 1.2 formula 1.0 | rule says 47% keeps 1.11 (old 1.12) | work 144 real 179: cranes 142 tractors 70 yardcranes 69 bays 89 room 30 lorries 0 | bays/block real 1.95
+#13     blocks 7 busy 84% service 2.25 wait real 4.1 formula 6.1 | rule says 81% keeps 0.98 (old 1.18) | work 128 real 144: cranes 90 tractors 51 yardcranes 104 bays 108 room 84 lorries 0 | bays/block real 2.91
+#9      blocks 7 busy 80% service 1.91 wait real 3.2 formula 3.7 | rule says 79% keeps 0.95 (old 1.07) | work 156 real 174: cranes 114 tractors 57 yardcranes 123 bays 133 room 87 lorries 0 | bays/block real 3.06
+#16     blocks 7 busy 56% service 2.10 wait real 1.2 formula 1.4 | rule says 52% keeps 0.94 (old 0.96) | work 161 real 186: cranes 133 tractors 91 yardcranes 84 bays 146 room 72 lorries 0 | bays/block real 2.79
+#17     blocks 12 busy 44% service 2.21 wait real 1.1 formula 0.9 | rule says 48% keeps 1.02 (old 1.03) | work 186 real 211: cranes 182 tractors 106 yardcranes 89 bays 123 room 45 lorries 0 | bays/block real 2.04
+#20     blocks 12 busy 64% service 2.56 wait real 3.6 formula 2.3 | rule says 66% keeps 1.11 (old 1.13) | work 214 real 251: cranes 208 tractors 117 yardcranes 142 bays 122 room 96 lorries 0 | bays/block real 2.01
+#27     blocks 12 busy 57% service 2.89 wait real 2.3 formula 1.9 | rule says 55% keeps 1.03 (old 1.04) | work 99 real 121: cranes 99 tractors 42 yardcranes 55 bays 44 room 28 lorries 0 | bays/block real 1.69
+#29     blocks 12 busy 41% service 1.79 wait real 1.3 formula 0.6 | rule says 38% keeps 1.01 (old 1.02) | work 163 real 171: cranes 153 tractors 57 yardcranes 62 bays 72 room 118 lorries 0 | bays/block real 1.67
+#35     blocks 12 busy 47% service 2.09 wait real 1.2 formula 0.9 | rule says 48% keeps 0.99 (old 0.99) | work 158 real 176: cranes 156 tractors 74 yardcranes 76 bays 88 room 48 lorries 0 | bays/block real 1.87
+#40     blocks 12 busy 52% service 2.35 wait real 1.0 formula 1.3 | rule says 62% keeps 1.01 (old 0.56) | work 155 real 161: cranes 147 tractors 65 yardcranes 96 bays 119 room 43 lorries 0 | bays/block real 2.27
+#49     blocks 12 busy 57% service 3.01 wait real 1.6 formula 2.0 | rule says 57% keeps 0.96 (old 0.99) | work 271 real 286: cranes 247 tractors 214 yardcranes 153 bays 194 room 99 lorries 0 | bays/block real 2.06
+#43     blocks 12 busy 64% service 3.06 wait real 3.0 formula 2.7 | rule says 69% keeps 1.06 (old 1.09) | work 227 real 266: cranes 213 tractors 143 yardcranes 156 bays 153 room 119 lorries 0 | bays/block real 2.11
+#62     blocks 7 busy 83% service 2.85 wait real 3.6 formula 6.9 | rule says 81% keeps 0.94 (old 1.02) | work 143 real 173: cranes 125 tractors 57 yardcranes 116 bays 114 room 37 lorries 0 | bays/block real 2.48
+#51     blocks 7 busy 91% service 2.73 wait real 3.1 formula 12.3 | rule says 72% keeps 0.75 (old 0.85) | work 307 real 273: cranes 166 tractors 122 yardcranes 220 bays 298 room 99 lorries 0 | bays/block real 3.52
+#52     blocks 7 busy 73% service 2.00 wait real 2.7 formula 2.7 | rule says 71% keeps 0.85 (old 0.98) | work 150 real 128: cranes 81 tractors 44 yardcranes 107 bays 143 room 63 lorries 0 | bays/block real 3.40
+own old keeps%           13.4 n 5
+own old rush pts         9.7 n 5
+own rule keeps%          4.2 n 5
+own rule rush pts        5.0 n 5
+first13 old keeps%       9.0 n 12
+first13 old rush pts     12.8 n 12
+first13 rule keeps%      7.6 n 12
+first13 rule rush pts    3.9 n 12
+fresh old keeps%         5.8 n 5
+fresh old rush pts       15.1 n 5
+fresh rule keeps%        11.2 n 5
+fresh rule rush pts      5.4 n 5
