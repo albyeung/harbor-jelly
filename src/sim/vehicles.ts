@@ -29,7 +29,8 @@ export const BAY_PITCH = 2 * HALF + GAP + 0.02
 const COURTESY = 0.3
 // A vehicle that has not moved for this long, behind one that has not either, is in a knot that will not
 // undo itself. It is let through whatever is in its way for a short distance, which is the one time
-// vehicles may overlap.
+// vehicles may overlap. Time while work is stopped is not counted: whoever waits then may well be waiting for
+// something that is not meant to move, and is in no knot. What had been counted before that still stands.
 const KNOT = { after: 15, slip: 0.7 }
 const ROAD_MIDDLE = (LANE_WEST + LANE_EAST) / 2
 // How long a vehicle waits in a through lane for room to turn across, before it drives on to the next crossing.
@@ -101,6 +102,8 @@ export class Vehicle {
   protected body: THREE.Object3D
   // The ground a move across lanes takes up, held from the moment it starts.
   private sweep: Rect | null = null
+  // Work at the port is stopped, by a storm or a strike, and much that it may have to wait for stands still on purpose.
+  halted = false
   // What is holding it up, for finding out why traffic has stopped.
   blocker: Vehicle | null = null
   // Where it is bound: a place, or out of the gate.
@@ -315,7 +318,8 @@ export class Vehicle {
         if (!to.chain) this.sweep = null
       }
     }
-    this.stalled = this.legs.length && p.x + p.z === before ? this.stalled + dt : 0
+    if (!this.legs.length || p.x + p.z !== before) this.stalled = 0
+    else if (!this.halted) this.stalled += dt
     const other = this.blocker ?? held
     if (this.stalled > KNOT.after && (!other || other.stalled > KNOT.after)) {
       Vehicle.knots++

@@ -1343,7 +1343,11 @@ export class Terminal {
       for (const gantry of this.gantries.values()) gantry.update(dt)
     }
     this.gate(dt)
-    for (const truck of this.trucks) truck.update(dt)
+    // Trucks drive on while work is stopped, as far as they can.
+    for (const truck of this.trucks) {
+      truck.halted = this.held
+      truck.update(dt)
+    }
     if (!this.opening) this.labour(dt)
 
     // How busy the port is, for judging whether another line would fit, is a matter of its container berths.
