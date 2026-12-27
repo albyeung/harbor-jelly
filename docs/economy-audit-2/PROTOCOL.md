@@ -64,3 +64,18 @@ With 12 to 24 runs a group only large differences can be told from chance, and m
 ## What this cannot say
 
 How people really play, whether they enjoy it, come back or pay. The players are rules, and the shares of players of each kind are unknown, so no figure is averaged over them.
+
+## Added on 26 December 2026, after the first results
+
+Written when the short visits (`glances`, both ends) and the baseline's `visits` were in, and **before any run of the baseline left open or by the workday had been made**. Everything above
+stands as it was. No run was added: these are further readings of the runs already planned, asked for by the owner of the game, who also said that **the player who leaves the port open all day is
+the one the game is meant for**. `always` and `workday` therefore come first in the report, and the others beside them.
+
+- **What holds the port, minute by minute** (`focus.mjs`): of the minutes the first port is in sight, the share in which the next thing its advice asks for wants cash, wants permits (alone or with cash), or could be had.
+- **New steps in a run, and the longest wait between two of them**, in minutes of play. For whoever never closes the game there are no check-ins to count. A new step is what it is above, so a thing bought again or a line signed again is none.
+- **Genuine growth**: a check-in's growth counts only if it takes the port at least 2% above the best it had been good for before. The rest is ground won back.
+- **Strategy and frequency**: players who look equally often but play differently (advice follower, careful, optimizer, expansionist: once a minute) against players who do the same less often
+  (spectator, once an hour, against advice follower) and players who look seldom but use more of the game (casual). They were not made for this: the spectator does one thing a look and the advice follower up to three.
+- **What a port that is held up could have done** (`alternatives.ts`): each port put together again from its record, and every step it could pay for weighed by the game's own averages. A calculation and
+  not a run: it says what a step is worth in the long run, not what a player would make of it. "Worthwhile" is the 5% used above.
+- **Each version against the one before** for time in trouble, ships late, new steps, permits earned and pace. A version is a bundle of changes, and the first two steps change the players' reading of the screen as well, so nothing smaller than a bundle can be credited.
