@@ -1,0 +1,169 @@
+<header><div>
+<h1>Harbor Jelly economy audit: the baseline</h1>
+<p>Players who act on the game's advice keep growing, and I found no dead end for them. The weak spots are elsewhere: an overloaded port that nobody manages stays overloaded, nights pay a mature port much less than half its daytime rate, and people who play in short visits run out of permits while their cash piles up.</p>
+<p>This is the first stage you asked for: a checked simulator, a description of how the game plays now, and a ranked list of what to look into. I have not changed any economy value, and I recommend none here.</p>
+<p class="by">Measured at commit <code>27e1276</code> on 26 December 2026. All amounts are game money. No real players were involved.</p>
+</div></header>
+<nav><div><a href="#findings">Findings</a><a href="#trust">Validation</a><a href="#base">Baselines</a><a href="#hold">What holds ports back</a><a href="#roi">Returns</a><a href="#away">Time away</a><a href="#map">Economy map</a><a href="#next">Decisions and next steps</a><a href="#limits">Limits</a></div></nav>
+<main>
+
+<section id="findings"><h2>Findings, most serious first</h2>
+<p>Each finding says how strong its evidence is. <b>Cause tested</b> means I changed one thing in otherwise equal ports and measured the difference. <b>Pattern</b> means it shows up in the runs but I have not isolated the cause. Whether any of them harms enjoyment is not something a simulation can tell.</p>
+
+<div class="find"><h3>1. An overloaded port does not recover by itself</h3><p class="grade">Cause tested in 8 ports. Affects players who seldom look in, and beginners.</p>
+<p>When ships arrive faster than one berth can clear them, a queue of up to five forms and nearly every ship leaves late. Left alone for two more hours, all 8 overloaded ports I tested stayed at 100% late. Setting reliability back to good changed nothing, which points to the queue as what keeps it there. One more level of both speeds rescued 1 of the 8. Dropping the last line restored reliability in 6 of 8 but barely raised income.</p>
+<p>It is easy to escape for someone who acts: all 8 ports were back at full reliability once a player followed the advice, and took two to seven times as much. But 8 of 12 spectators were still stuck after eight hours, and all 12 novices spent at least half an hour there.</p></div>
+
+<div class="find"><h3>2. The cap on pay for time away cuts nights to well under half</h3><p class="grade">Cause tested directly. Affects developed ports, most of all those without a goods yard.</p>
+<p>Time away is meant to pay half the live rate for up to eight hours. A safety cap limits that rate to 160 boxes a minute at the port's box fee. The cap leaves out on-time bonuses, which by then are most of the income. At Jelly Sound with ordinary boxes and no town, any port earning more than $3,200 a minute is paid $1,600 a minute for the night, whether it earns $5,000 or $20,000 by day. Advice followers were paid 50% of their live rate on the first night, 17% on the second and 13% on the third.</p>
+<p>The cap was added to stop runaway payouts, so this may be an unintended side effect.</p></div>
+
+<div class="find"><h3>3. Short visits run out of permits, long sessions run out of cash</h3><p class="grade">Pattern in all runs. Cause tested only for ports left open.</p>
+<p>Permits come only from ships that leave on time while the game is open. Cash also comes in while it is closed. With four 15-minute visits a day, permits alone were what advice followers waited for in 68% of their second hour of play and 77% of their fourth. After five days they held about $500,000 and no permits. With the game left open it is the other way round: by the eighth hour they waited for cash 97% of the time and had 21 permits they could not use.</p>
+<p>In ports left open, a gift of three permits raised an advice follower's takings over the next two hours by 27% ± 26% at 30 minutes, and by nothing at four hours. I have not run the same test for short visits.</p></div>
+
+<div class="find"><h3>4. “Room for another line” does not check whether the next line fits</h3><p class="grade">[[SIGN_GRADE]]</p>
+<p>The advice says there is room whenever berths are under 60% busy. It does not look at the forecast on the next line's own card. Of the lines the advice follower signed, 32% had a card over 100% and 14% one over 115%. The card itself is a good guide. [[SIGN_TEXT]]</p>
+<p>A second version of this player, who skips any line whose card is over 100%, did about as well in eight hours ($756,000 against $785,000), so over a whole game the mistakes were made good.</p></div>
+
+<div class="find"><h3>5. A line's card reads too low just after the game opens</h3><p class="grade">Mechanism seen in the code, pattern in the runs, cost not shown.</p>
+<p>The “berths busy” figure starts from zero whenever a port opens and takes several minutes to reach its true level. Cards signed in that time promise too much. With cards reading 85 to 100%, reliability was under 60% three quarters of an hour of play later in 6% of cases when the game was left open, and in 37% with short visits. Short visits differ in other ways too, so not all of that gap is the meter.</p>
+<p>A new port shows this in its first minute: the second line's card reads 81 to 96%. Taking it early gave lower reliability at 30 minutes (60 against 93 at Jelly Sound) but no lower takings after three hours, and higher ones at Málaga. So this is a misleading reading, not a proven loss.</p></div>
+
+<div class="find"><h3>6. The advice never mentions the goods yard, the town, other yards or ships</h3><p class="grade">Value of each habit tested in 12 matched runs. That the advice should mention them is not implied.</p>
+<p>This is on purpose, but it shapes the gap between players. After eight hours the enthusiast had earned 2.7 times what the advice follower had. Taking one habit away from the enthusiast cost: managing the crew 33% ± 10%, rush jobs 25% ± 6%, the town 18% ± 7%, signing by the forecast 17% ± 6%, ships off the timetable 14% ± 11%, the goods yard 11% ± 6%. Giving the best line its own berth, and answering events, made no measurable difference.</p></div>
+
+<div class="find"><h3>7. Cancelling and re-signing a line brings its next ship at once</h3><p class="grade">Cause tested in matched ports. Seen only in a port with one line, of three kinds tested.</p>
+<p>A player who cancels and re-signs the only line whenever the berth is empty takes $21,400 an hour instead of $12,900, a gain of 66%, by doing it about 29 times an hour. In ports with more lines the berth was hardly ever empty and there was no reliable gain.</p></div>
+
+<div class="find"><h3>8. Unanswered pay demands compound without limit</h3><p class="grade">Pattern. The money at stake is still small.</p>
+<p>Ignoring the event agrees to a permanent 10% rise at every port. After three eight-hour days the middle advice follower paid 2.25 times the starting wage; after five days of short visits, 1.46 times. Pay is about a tenth of an advice follower's takings with the game open, so this has not held anyone back yet. It would matter more over weeks, which I did not simulate.</p></div>
+
+<div class="find"><h3>9. [[LADDER_TITLE]]</h3><p class="grade">[[LADDER_GRADE]]</p>[[LADDER_TEXT]]</div>
+</section>
+
+<section id="trust"><h2>Can the simulator be trusted?</h2>
+<p>Yes, for the port on screen and for resting ports alike. I ran the real app in a browser with fixed dice and compared it with the test harness, figure by figure.</p>
+<div class="scroll"><table class="plain"><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+<tr><th>Real app against harness, 8 cases</th><td>7 match in every figure compared. They cover a new port, a finished port, all twelve ports at once, travelling between ports, buying a port, and a save opened after 9 hours. The eighth, a save opened after 1 hour, differs by 0.05% ($220,561 against $220,677), which I put down to the seconds the app spends loading.</td></tr>
+<tr><th>Time step</th><td>The game's own, 1/30 of a second. No faster step was used.</td></tr>
+<tr><th>Speed-ups</th><td>A copy without drawing-only work gave identical results in four 4-hour runs, and was used for the rest.</td></tr>
+<tr><th>Dice</th><td>The seed controls ship arrivals, cargo, trucks and events. It does not control extra ships, rush jobs, yard work, typhoons or who applies for work: those follow the same sequence in every game, so runs differ less than you might expect.</td></tr>
+<tr><th>Bookkeeping</th><td>Every dollar earned is traced to a source, and the totals agree.</td></tr>
+<tr><th>Saves</th><td>Each run has a save of its own in memory. Your save was never read or written.</td></tr>
+<tr><th>Tests</th><td>All 114 pass, 12 of them new. Type checks are clean.</td></tr>
+</tbody></table></div>
+<p>The repository moved twice while I worked, so I rebuilt the harness and ran everything again at <code>27e1276</code>. Two things I told you along the way no longer hold: closing the game neither clears a clogged port reliably, as it did in the oldest version, nor damages it, as it did in the commit between.</p>
+</section>
+
+<section id="base"><h2>How players do now</h2>
+<p>Each player is a written rule for how often to look and what to do, using only what the screen shows. They are not a sample of real people, so there is no “average player” here. The optimizer plays well from the same information; it is a strong player, not a proven best.</p>
+<div class="scroll"><table class="plain"><thead><tr><th>Player</th><th>Looks</th><th>Does</th></tr></thead><tbody>
+<tr><th>Idle control</th><td>Never</td><td>Nothing, for comparison.</td></tr>
+<tr><th>Spectator</th><td>Every hour</td><td>One thing the advice says. Ignores events.</td></tr>
+<tr><th>Casual</th><td>Every 10 to 30 min</td><td>Up to four things the advice says, then goods yard or town.</td></tr>
+<tr><th>Novice</th><td>Every 2 to 5 min</td><td>Buys what it can afford, seldom what is advised. Does not read forecasts.</td></tr>
+<tr><th>Advice follower</th><td>Every minute</td><td>Exactly what the advice says. Ignores events.</td></tr>
+<tr><th>Careful advice follower</th><td>Every minute</td><td>The same, but signs no line whose card is over 100%.</td></tr>
+<tr><th>Fleet specialist</th><td>Every minute</td><td>Builds a shipyard and its own ships first, then follows the advice.</td></tr>
+<tr><th>Enthusiast</th><td>Every 45 s</td><td>Advice, forecasts, crew, extra ships, rush jobs, goods yard and town.</td></tr>
+<tr><th>Expansionist</th><td>Every minute</td><td>As the optimizer, but saves for new ports.</td></tr>
+<tr><th>Optimizer</th><td>Every minute</td><td>Buys what its cards suggest pays back soonest.</td></tr>
+</tbody></table></div>
+<div class="fig"><h4>Money earned over eight hours with the game left open</h4><p>Middle run and the range from the 10th to the 90th centile, 12 runs each. Each step up the scale is ten times more.</p><div id="curves"></div></div>
+<div class="fig"><h4>When each milestone is reached</h4><p>Dot: middle run. Line: 10th to 90th centile. An arrow means some runs had not got there when they ended.</p>
+<label for="ms" class="sr">Milestone</label><select id="ms"></select><label for="sched" class="sr">How the game is played</label><select id="sched"><option value="open">Left open, 8 hours</option><option value="visits">Short visits, 5 days</option></select><label for="clock" class="sr">Clock</label><select id="clock"><option value="played">Time the game was open</option><option value="elapsed">Real time gone by</option><option value="active">Time spent at the controls (estimate)</option></select>
+<div class="wide" id="miles"></div></div>
+<p>A line counts as kept once the port has held that many for half an hour with reliability of 60 or more and a positive income. Time at the controls is my assumption of 15 seconds for a look and 5 for an action.</p>
+<h3>The opening</h3>
+<p>The first ship pays within half a minute and the first upgrade follows within one or two for anyone who looks every minute. That upgrade gives no measurable benefit: with one line signed, none of 24 first purchases or bundles raised the first hour's takings by more than 2%, because one berth already clears that line. The first purchases that clearly help come with the second line: a crane and a tractor together add 56% to the first hour, and with three levels of both speeds, 162%.</p>
+<p>For advice followers, the first permit takes about an hour, the second berth an hour and a half, and the first Panamax ship a little over four hours. The longest wait between purchases in the first hour is about 15 minutes, and in hours five to eight about an hour. Enthusiasts wait 13 and 21 minutes.</p>
+<h3>Longer play</h3><div class="scroll" id="longer"></div>
+<p>The workday rows are only four runs each. A second port comes after about 7 hours of open play for enthusiasts and 8 to 9 for those who follow the advice, and enthusiasts reach a third after about 21. In these runs the second port earned between 2% and 19% of the total by the end of the third day.</p>
+<h3>Do harbours differ?</h3>
+<p>In the first three hours, mostly in the opening. The careful player got a first permit at 32 to 34 minutes at Amber Bay and the four famous harbours, against 60 at Jelly Sound and 73 at Málaga, where a second line looks affordable in the first minute. The second berth came between 108 and 129 minutes at all seven harbours tested. Their special rules matter later than this, and I have not measured that.</p>
+</section>
+
+<section id="hold"><h2>What holds ports back, hour by hour</h2>
+<p>Once a minute, each run notes what the player's next sensible step is waiting for.</p>
+<div class="fig"><h4>Left open</h4><p>Share of the time, by hour of play. 12 runs each.</p><div id="holds"></div></div>
+<div class="fig"><h4>Four short visits a day</h4><p>Share of the time, by hour of play. One hour of play is one day.</p><div id="holdsV"></div></div>
+<p>Hiring is seldom the limit. There was almost always someone in the hall, and no machine stood without a worker for long. In the first hour, 43% of the time the advice follower's ships spent in port went on queueing. From the third hour on, about 60% was the cranes at work.</p>
+<div class="fig"><h4>Takings with one berth, as cranes and tractors get faster</h4><p>Matched ports, 6 runs a point, 90 minutes. Hover for the share of ships late.</p><div class="wide" id="over"></div></div>
+<p>The change is a cliff, not a slope. With Baltic Feeder and Kittiwake Lines, going from level 3 to level 4 of both speeds took late ships from 66% to 4% and takings from $15,600 to $28,200 an hour. The same upgrades one level earlier gained very little. Skerry Line's bigger ships were too much for one berth at any of these levels.</p>
+</section>
+
+<section id="roi"><h2>What upgrades return</h2>[[ROI]]</section>
+
+<section id="away"><h2>Time away</h2>
+<p>With short visits, about 90% of all income was paid for time away, because the game is closed for 23 hours of the day. Each absence pays half the live rate, for eight hours at most, so about 19 of those hours count.</p>
+<div class="scroll"><table class="plain"><thead><tr><th>Share of the live rate paid at night</th><th>Night 1</th><th>Night 2</th><th>Night 3</th></tr></thead><tbody>
+<tr><th>Advice follower</th><td>50%</td><td>17%</td><td>13%</td></tr><tr><th>Careful advice follower</th><td>50%</td><td>14%</td><td>12%</td></tr><tr><th>Enthusiast</th><td>50%</td><td>28%</td><td>32%</td></tr><tr><th>Optimizer</th><td>33%</td><td>32%</td><td>25%</td></tr></tbody></table></div>
+<p>Workday players, 4 runs each, over the eight hours a night that count. The enthusiast and optimizer do better because goods raise the cap. In short visits every night paid the full half, as those ports were still small.</p>
+<p>Closing and reopening is otherwise harmless. In matched ports closed for an instant, takings over the next hour were up 28% ± 26% for advice followers 15 minutes into a game, because the crowded queue was gone, and showed no clear change for them at one or three hours. Enthusiasts lost about 4% at those later times.</p>
+</section>
+
+<section id="map"><h2>How the economy is built</h2>
+<p>Read from the code, not measured.</p>
+<div class="scroll"><table class="plain"><thead><tr><th>Resource</th><th>Comes from</th><th>Goes to</th><th>Limit</th></tr></thead><tbody>
+<tr><th>Cash, per port</th><td>Box fees, on-time bonuses, extra ships, rush jobs, other yards, own ships, time away</td><td>Upgrades, wages each minute, events, voyages, fines</td><td>None. It can go below zero.</td></tr>
+<tr><th>Company money</th><td>5% of every port's takings</td><td>New ports only</td><td>Prices rise with each port: $75,000, $2M, $8M, $30M and on, times the port's size</td></tr>
+<tr><th>Permits, per port</th><td>1 for every 10 stamps. A ship on time gives one stamp, a late one takes two.</td><td>Berths, dredging, later yard blocks, big spreaders and trailers, first step of each goods building</td><td>None are earned while closed</td></tr>
+<tr><th>Hands</th><td>One applicant every 4 minutes, up to 3 waiting</td><td>Cranes, tractors, yard blocks, gate lanes, gangs</td><td>A full port needs about 49 hires, over three hours of open play</td></tr>
+<tr><th>Reliability</th><td>Moves 15% of the way with each ship, on time or late</td><td></td><td>Lines ask for 60 to 90</td></tr>
+</tbody></table></div>
+<h3>The two sums that matter</h3>
+<pre>berths busy, summed over the lines
+  = boxes a ship × seconds a box at the berth ÷ seconds between ships ÷ berths
+
+income from a ship
+  = box fees × what is in the boxes
+  + if on time: bonus × earliness (1 to 2) × run of ships on time (1 to 1.5)</pre>
+<p>Below full berths the second sum grows with every line. Above it, bonuses vanish together, and those are 32 to 56% of what a line pays.</p>
+<h3>Loops</h3>
+<ul><li><b>Growth:</b> cash buys speed, speed lowers berth time, that makes room for a line, and the line brings cash.</li><li><b>Good run:</b> ships on time raise the bonus, earn stamps and open better lines.</li><li><b>Overload:</b> a queue makes ships late, which removes bonuses and stamps, which are what would pay for the way out.</li><li><b>Wages:</b> each unanswered demand multiplies pay at every port by 1.1.</li></ul>
+<h3>Against the reading you named</h3>
+<p><a href="https://www.gamedeveloper.com/design/the-math-of-idle-games-part-i">Pecorella's first article</a> describes costs that rise exponentially against income that rises more slowly, with the player buying the best ratio of income to cost. Harbor Jelly follows that within each ladder but not across a port: an upgrade is worth something only if it relieves the slowest link. <a href="https://arxiv.org/abs/2404.18574">GEEvo</a> describes an economy as a graph of sources, pools, converters and drains, and scores it by how close a pool comes to a target at a set time, averaged over many simulations. The harness here can produce that score, but it needs your targets first. I could read only the first of Pecorella's three articles; the links to the others were dead.</p>
+</section>
+
+<section id="next"><h2>Decisions and next steps</h2>
+<h3>Objectives for you to set</h3>
+<p>I give no target values, because the choice is about the game you want. Here is where each measure stands.</p>
+<div class="scroll"><table class="plain"><thead><tr><th>Measure</th><th>Now</th><th>The question</th></tr></thead><tbody>
+<tr><th>First upgrade that visibly helps</th><td>Only once a second line is signed</td><td>Should the very first purchase make a difference you can see?</td></tr>
+<tr><th>Second berth, advice follower</th><td>94 min open, 2.6 h of short visits spread over about 2.3 days</td><td>Is that the pace you want for each?</td></tr>
+<tr><th>Longest wait for something to buy, hours 5 to 8</th><td>58 min advice follower, 21 min enthusiast</td><td>How long may the port sit without a decision?</td></tr>
+<tr><th>Active against passive play</th><td>Enthusiast earns 2.7 times the advice follower at 8 h</td><td>How much should attention be worth?</td></tr>
+<tr><th>Unmanaged ports</th><td>8 of 12 spectators stuck at 8 h</td><td>Should a neglected port recover, or is failure the lesson?</td></tr>
+<tr><th>Nights</th><td>50% of the live rate at first, 13% by the third night</td><td>Is a mature port meant to earn half?</td></tr>
+<tr><th>Second port</th><td>About 7 h open for enthusiasts, 8 to 9 for advice followers</td><td>When should the company feel like a company?</td></tr>
+</tbody></table></div>
+<h3>Experiments, in order</h3>
+<ol><li><b>Overload.</b> Compare ways out in the same 8 ports: a clearer warning, advice that offers to drop a line sooner, a queue that turns ships away earlier.</li>
+<li><b>Night cap.</b> Recalculate past saves with bonuses counted in the cap, and check that the runaway case it was written for stays blocked.</li>
+<li><b>Permits in short visits.</b> Repeat the gift trials on short-visit ports, then test a small number of stamps for time away.</li>
+<li><b>Advice and forecast.</b> Have the advice check the next line's card, start the meter at the port's expected load, and compare matched ports.</li>
+<li><b>Sensitivity.</b> Once you have set targets, vary permit rate, wage growth, bonus share and the second price ladder one at a time by ±25%, then in pairs.</li>
+<li><b>Long play.</b> Weeks rather than days, for wages, the third port on, and each famous harbour's own rule.</li></ol>
+<h3>Regression tests worth adding</h3>
+<ul><li>A port that follows the advice from an overloaded state is back above 60 reliability within two hours.</li><li>Time away pays between an agreed lowest share and 50% of the live rate for ports at three sizes.</li><li>Cancelling and re-signing a line earns no more than leaving it.</li><li>The advice never recommends a line whose card is over an agreed limit.</li><li>Milestone times for the advice follower stay within an agreed band over 12 seeds.</li></ul>
+<p>Any payments should be designed separately and later. Nothing here says anything about willingness to pay, and every figure is for the complete game without payments.</p>
+</section>
+
+<section id="limits"><h2>Limits</h2>
+<ul><li>Most groups have 12 runs, the workday ones 4. The 10th and 90th centiles of 12 runs are rough.</li>
+<li>Ranges after ± are 95% intervals. I tested many upgrades and habits, so a few that just clear zero will be chance.</li>
+<li>A player with several ports manages one of them per look, which holds back second and third ports more than a real player might.</li>
+<li>Trials that start from a save begin with an empty queue or a likely picture of one, as the game itself does.</li>
+<li>Upgrade trials run for 50 to 90 minutes with nobody playing on. They show direct returns, not what an upgrade makes possible later.</li>
+<li>Extra ships, rush jobs and applicants follow the same sequence in every game, so these results cannot show how much luck there would be with different ones.</li>
+<li>Nothing here measures enjoyment, retention or spending.</li></ul>
+<h3>Run it yourself</h3>
+<pre>node test/playtest/run.mjs --out=runs.jsonl --players=advice,casual --hours=always,visits --seeds=1-12 --length=8h
+node test/playtest/analyse.mjs runs.jsonl
+node test/playtest/run.mjs --experiment=overload --out=overload.jsonl
+node test/playtest/compare.mjs overload.jsonl
+npx vitest run test/playtest.test.ts</pre>
+<p>The players are in <code>test/playtest/players.ts</code> and the trials in <code>test/playtest/experiments.ts</code>. The harness itself is <code>test/harness.ts</code>.</p>
+</section>
+</main>

@@ -1,0 +1,5 @@
+import {load,mean,half,q} from './stat.mjs'
+for(const f of (process.argv[2]??'v-reopen').split(',')){const R=load(`runs/${f}.jsonl`);for(const p of ['advice','careful','enthusiast','optimizer'])for(const m of [15,60,180]){const g=a=>R.filter(r=>r.plan.name.startsWith(p)&&r.plan.name.endsWith(` ${m} min`)&&r.plan.arm===a);const a=g('nothing'),b=g('closed and reopened');const at=(r,t)=>r.marks.find(x=>x.at===t);
+ const tr=(x,t)=>mean(x.map(r=>at(r,t).trust)).toFixed(0);const low=(x,t)=>Math.round(100*mean(x.map(r=>+(at(r,t).trust<40))));const seeds=[...new Set(a.map(r=>r.plan.name))];const d=seeds.map(n=>mean(b.filter(r=>r.plan.name===n).map(r=>at(r,3600).earned))/mean(a.filter(r=>r.plan.name===n).map(r=>at(r,3600).earned))*100-100)
+ const lt=x=>mean(x.map(r=>{const k=at(r,900);return k.late/Math.max(1,k.late+k.onTime)}))*100
+ console.log(f,p.padEnd(11),m,'reliability at 15 min: open',tr(a,900),'reopened',tr(b,900),'| below 40%',low(a,900),low(b,900),'| late in 15 min %',lt(a).toFixed(0),lt(b).toFixed(0),'| takings over 1 h',mean(d).toFixed(1),'±',half(d).toFixed(1),'%')}}
