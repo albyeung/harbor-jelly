@@ -1,5 +1,13 @@
 # Third economy audit, 27 December 2026
 
+> **Corrected afterwards** (the games and their figures are as they were):
+>
+> - **"Finished" says too much.** Where this report calls a port finished on day 4 it means: goods yard and town complete, and nothing on offer that pays for itself within the advice's 100 hours. That is no proof of a port fully developed. By the
+>   averages such a port still has 61 steps unbuilt; most add next to nothing because it has all the ships it can take.
+> - **The swap pays back more slowly than section 3 says.** `swap.ts` divided by takings, before the company's share and wages. By what the port keeps it is 82 to 83 hours for the enthusiast (not 78 to 79) and 102 to 104 for whoever follows the
+>   advice (not 97 to 99). For the second that is past the advice's limit, so the missing swap is not the only thing that hides it.
+> - **What starts a jam is known now:** a storm or strike. Lorries waiting while work is stopped are taken for stuck and let through each other at the gate. `docs/economy.md` on the branch `economy-framework` has it in full.
+
 What was measured: tag `economy-baseline-3` (branch `economy-integration`), which is `main` at `f97b967` with the two fixes merged: time away paid at half of what a port
 steadily makes, and advice worked out from the averages. No price, cost, bonus or limit was changed. 74 games and 43 minutes of computing, trial run included.
 
