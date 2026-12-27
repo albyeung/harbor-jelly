@@ -1,0 +1,106 @@
+<header><div>
+<h1>Harbor Jelly economy audit: the new baseline</h1>
+<p>For someone who leaves the port open all day and acts on its advice, the game is now stable, and permits are a short early phase. After that, cash sets the pace. The advice often stays silent about a shipping line that the game's own forecast says would pay well.</p>
+<p>People who play in short visits have a different game: permits hold them back for most of the first three days, and with three-minute visits for all five.</p>
+<p class="by">Measured at commit <code>f8ffce3</code> (tag <code>economy-baseline-2</code>) on 26 December 2026 and compared with the first audit at <code>27e1276</code>. 1,760 simulated runs, 148 of them from the first audit. No economy value was changed and none is proposed. No real players were involved.</p>
+</div></header>
+<nav><div><a href="#answers">Your questions</a><a href="#progress">Milestones</a><a href="#permits">Permits</a><a href="#advice">Economy or advice</a><a href="#ground">Advance or recovery</a><a href="#skill">Skill or attention</a><a href="#changes">What helped</a><a href="#sure">Shown and not shown</a><a href="#method">Method and limits</a></div></nav>
+<main>
+<section id="answers"><h2>Answers to your five questions</h2>
+<div class="find"><h3>1. Do permit bottlenecks persist in all-day play?</h3>
+<p><b>Not for players who follow the advice.</b> Permits held them back for 5% of an eight-hour session (95% range 4% to 6%), nearly all of it in hours 1 to 4, and for 2% of three full workdays. They end the session with about 20 permits unspent.</p>
+<p><b>They do for two bolder strategies.</b> The optimizer waits on permits 24% of the time (19% to 30%) and the expansionist 36% (29% to 43%), still in hour 8. Both also run 14% to 17% of their ships late, and late ships cost stamps.</p>
+<p>People who close the game are hit hardest: 48% of the time with 15-minute visits and 83% with three-minute visits, for the advice follower.</p></div>
+<div class="find"><h3>2. Is progress blocked by the economy or by the advice?</h3>
+<p><b>All day, partly by the advice.</b> While the advice follower was saving for the step it had been told to take, a line worth at least 5% more income was open in 43% of the moments checked (32% to 53%), with no warning of late ships on its card. The typical gain was 27%. The advice did not name it.</p>
+<p><b>In three-minute visits, by permits.</b> Almost no single step worth 5% was within reach. Spending the idle cash on many small town steps would have added about 26%, but the advice leaves the town out on purpose.</p></div>
+<div class="find"><h3>3. How much of the growth is only recovery?</h3>
+<p><b>Now, almost none for advice followers.</b> With 15-minute visits, meaningful check-ins fell from 70% to 65%, which looks like a step back. But only 53% broke new ground in the first audit, and all 65% do now.</p></div>
+<div class="find"><h3>4. Is skill rewarded apart from attention?</h3>
+<p><b>Largely, yes.</b> Of the players who look once a minute all day, the best ends at about three times the advice follower's income and the weakest at about half. Looking six times as often as the advice follower brought no more new steps. The better strategies do press more buttons per look, so skill is separated from looking, not from acting.</p></div>
+<div class="find"><h3>5. Which changes helped?</h3>
+<p><b>The new advice made ports stable</b> for people who close the game, except the novice. It is a single change, though my players also read the new cards. <b>Taking crews out, with faster machines,</b> brought most of the faster all-day growth. The fixes to time and saves mainly helped the enthusiast in short visits. The last two are bundles, and I can't credit anything inside them.</p></div>
+<div class="find"><h3>One more problem, in your intended audience</h3>
+<p><b>A player who looks in once an hour and does the one thing advised can still ruin the port.</b> It happened in 8 of 12 all-day runs (39% to 86%), and none of the 8 recovered. The first audit had 9 of 12. Each began when the advice named a line whose own card warns that ships may leave late. About $80,000 lay unspent at the end.</p></div>
+</section>
+
+<section id="progress"><h2>When milestones are reached</h2>
+<p>All-day play is shown first. For the advice follower, the second berth now comes after 50 minutes instead of 94, and $3,000 a minute after about 4¼ hours; in the first audit only half the runs got there in eight hours. The wait then grows: the middle run's longest gap without anything new is 1.9 hours, mostly between hours 5 and 7.</p>
+<div class="fig"><h4>Time to each milestone, first audit and now</h4><p>Dot: the middle run. Line: the middle half of runs. The percentage is how many runs got there. Hollow marks are the first audit.</p>
+<select id="mark" aria-label="Milestone"></select><select id="sched" aria-label="Hours of play"><option value="always">Left open for 8 hours</option><option value="workday">Three workdays</option><option value="visits">15-minute visits</option><option value="glances">3-minute visits</option></select><select id="clock" aria-label="Clock"><option value="played">Time played</option><option value="hours">Time gone by</option><option value="visits">Number of check-ins</option></select>
+<div class="wide" id="miles"></div></div>
+<p>Some milestones moved the other way for the bolder all-day players. The expansionist's second dredging came 86 minutes later (25 to 120), and both bolder players ended with lower incomes than in the first audit. Their rule for signing lines had to change with the cards, so I can't say whether the game or my rule caused it.</p>
+</section>
+
+<section id="permits"><h2>Permits: when they hold a port back</h2>
+<p>Each chart shows the share of time in which the next thing the advice asks for needs permits the port does not have.</p>
+<div class="fig"><h4>Share of time held up by permits</h4><p>Solid: now. Dashed: first audit.</p><select id="place" aria-label="Hours of play"><option value="always">Left open for 8 hours</option><option value="workday">Three workdays</option><option value="visits">15-minute visits</option><option value="glances">3-minute visits</option></select><div id="permitcharts"></div></div>
+<p>With 15-minute visits the shortage ends by itself: 50%, 75%, 68%, 12% and 0% of the time over the five days for the advice follower. With three-minute visits it is still 92% on day 5. The reason is visible in the stamps. Permits are earned only while the game is open, and a three-minute visit brings about one stamp where a permit takes ten.</p>
+<p>For the optimizer, the all-day runs with more late ships are also the runs held longest by permits (correlation 0.88 over 12 runs). That fits a loop in which late ships cost stamps and too few permits delay the berth that would stop ships being late. I have not tested that by changing either one.</p>
+</section>
+
+<section id="advice"><h2>Economy or advice: what a waiting port could have done</h2>
+<p>I rebuilt 3,600 recorded moments and let the game's own forecast value every step the port could afford. This is a calculation, not new play: it says what a step is worth in the long run, not what would have followed.</p>
+<div class="fig"><h4>What was open to a player who was waiting</h4><p>A safe line is one whose card gives no warning of late ships. Ranges are 95%.</p><div id="reach"></div></div>
+<ul><li><b>Left open all day:</b> the unnamed line is the main missed chance. The advice names lines only when nothing in the port is slow, so a port that is saving for a crane is never told about one. In hours 5 to 8 a paying line was open in about 63% of the moments.</li>
+<li><b>15-minute visits:</b> while waiting on permits, a safe line worth 5% was open in 31% of the moments.</li>
+<li><b>Three-minute visits:</b> no such line was open. The only large gain within reach was the town, about 1% a step.</li></ul>
+<p>A forecast is not a promise. Lines without a warning were followed by more than 20% late ships in the next hour in 5% of the advice follower's signings and none of the enthusiast's 106, but in 22% of the optimizer's.</p>
+</section>
+
+<section id="ground"><h2>Advancement or recovery</h2>
+<p>A check-in is meaningful if it brings something the company never had, or raises long-run income by at least 5%. A first of its kind is always new ground. Growth is only if it also beats the port's previous best.</p>
+<div class="fig"><h4>Meaningful check-ins, and how many broke new ground</h4><p>Both are shares of all check-ins in a run, with 95% ranges.</p><div id="ground2"></div></div>
+<p>With three-minute visits, the advice follower's meaningful check-ins fell from 29% to 17%. Some of that was false progress, but new ground also fell, from 21% to 17%. It is steadier and has less to do: 73% of its check-ins now lead to nothing at all.</p>
+<div class="fig"><h4>What check-ins led to</h4><p>The number at the right is the meaningful share.</p><select id="how" aria-label="Kind of visits"><option value="visits">15-minute visits</option><option value="glances">3-minute visits</option></select><div class="wide" id="kinds"></div><h4>Meaningful check-ins, day by day</h4><p>Solid: now. Dashed: first audit.</p><div id="days"></div></div>
+<h3>Can an overloaded port be saved?</h3>
+<p>I spoilt healthy ports by signing the two biggest lines at once, then handed them to different players. Anyone who acts gets nearly every port back, and the advice follower now needs less than half the time. A port that nobody touches still usually stays down.</p>
+<div class="fig"><h4>Recovery from two lines too many</h4><p>Well again: 80% reliability and no debt for 15 minutes. Left-open trials ran for 6 hours, visits for 3 days.</p><div id="mend"></div></div>
+<p>Debt is no trap in these trials: all 32 indebted ports at the new baseline were well again in about 12 minutes.</p>
+</section>
+
+<section id="skill"><h2>Skill or attention</h2>
+<div class="fig"><h4>What each way of playing brings, now</h4><p>Middle runs, with the middle half for income and 95% ranges for new steps. Sorted by how often the player looks.</p><select id="kindsat" aria-label="Hours of play"><option value="always">Left open for 8 hours</option><option value="workday">Three workdays</option><option value="visits">15-minute visits</option><option value="glances">3-minute visits</option></select><div id="skilltable"></div></div>
+<ul><li><b>Strategy at equal attention:</b> the advice follower and the optimizer both look once a minute. The optimizer reaches 38 new steps against 22, and $3,000 a minute after 94 minutes instead of 254.</li>
+<li><b>Little attention can go far:</b> the casual player looks three times an hour and gets as many new steps as the advice follower does at sixty. Its income ends at about a third, though.</li>
+<li><b>Following advice has a ceiling:</b> after three workdays the enthusiast, who also builds goods and town, earns about $95,000 a minute and the advice follower $21,000.</li></ul>
+<p>The players were not designed to isolate this. They differ in what they buy, how much they do at each look and which decisions they answer.</p>
+</section>
+
+<section id="changes"><h2>Which changes helped</h2>
+<div class="fig"><h4>What each step changed</h4><p>Each version against the one before, with 95% ranges. A dot marks a range that leaves out no change.</p><select id="partsat" aria-label="Hours of play"><option value="always">Left open for 8 hours</option><option value="visits">15-minute visits</option><option value="glances">3-minute visits</option></select><div id="parts2"></div></div>
+<ul><li><b>Crews out, faster machines:</b> all day, the advice follower ended with 1.65 times the income (1.33 to 2.06) and nearly three more new steps. It is one commit, but it removed crews and sped up machines together.</li>
+<li><b>New advice and cards:</b> with 15-minute visits, the advice follower's late ships fell by 27 points (22 to 33) and it gained nine new steps. With three-minute visits, late ships fell by 56 points but it lost three new steps. All day it made no clear difference to the advice follower.</li>
+<li><b>Fixes to time, saves and resting ports:</b> 24 commits. In all-day play, 59 of 72 runs were identical before and after. The enthusiast gained six new steps with three-minute visits.</li></ul>
+<p>With 90 comparisons for each step, a few dots will be chance. The first two steps also changed what my players read on the screen, so game and reading can't be told apart there.</p>
+</section>
+
+<section id="sure"><h2>What is shown, and what is only a guess</h2>
+<div class="scroll"><table class="plain"><thead><tr><th>Shown in the simulation</th><th>Not shown: about real players</th></tr></thead><tbody>
+<tr><td>Short visits earn too few stamps to keep up with cash, and most three-minute check-ins by an advice follower lead to nothing.</td><td>That those visits feel pointless, or that people stop coming back.</td></tr>
+<tr><td>All day, new things thin out from about five an hour to one or two after hour 3.</td><td>That this is too slow. It may suit a game kept open beside other work.</td></tr>
+<tr><td>The advice is silent about lines the game forecasts to pay.</td><td>That people miss them. They can read the cards on the Ships tab, and my advice follower never does.</td></tr>
+<tr><td>An hourly player who does one advised thing at a time can ruin a port for good.</td><td>How many people play like that, and whether they would do more on seeing the trouble.</td></tr>
+<tr><td>Bolder strategies earn more, with more late ships and permit waits.</td><td>That this feels like mastery rather than work.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="method"><h2>Method and limits</h2>
+<h3>Correction to the first report</h3>
+<p>At the first audit's commit, the real app's button for signing or dropping a line did nothing. My simulated players signed lines directly, so their growth beyond one line was out of reach for real players then. The comparison here is with what the simulation allowed, not with what people could do. The button works in the new baseline.</p>
+<h3>Checks</h3>
+<ul><li>All 821 archived runs of the first audit replay exactly. 96 old-version runs repeated for this audit match them too.</li>
+<li>Of ten cases played in the real app and the simulator, eight match in every figure. The other two differ because Chrome and Node round some mathematical functions differently in the last digit. Run inside Chrome, the simulator gives the app's figures.</li>
+<li>Every button my players use was pressed in the real app and works.</li></ul>
+<h3>Limits</h3>
+<ul><li>Players are fixed rules. I don't average over them, because nobody knows how many people play like each.</li>
+<li>All-day groups have 12 runs and workdays only 6 (4 in the first audit), all started at Jelly Sound. Only large differences stand out.</li>
+<li>All-day play covers eight hours, and workdays three days. Nothing here speaks for later weeks.</li>
+<li>The bolder players and the fleet specialist were run only on the first and last versions, so their changes can't be traced to a step.</li>
+<li>The 5% bar is a judgement. At 2% and 10% the advice follower's share moves by at most one point in the new baseline.</li></ul>
+<h3>Planned and added measures</h3>
+<p>Milestones, check-in classes, trouble and recovery were fixed before any run. Permit time by the hour, new ground, waits between new steps, skill against attention and the waiting-port calculation were added after the short-visit results, and before any all-day run of the baseline. The split between lines with and without a warning, the late ships after a signing, the link between late ships and permits, and the cause of the hourly player's trouble were looked at only after all results were in. No runs were added.</p>
+<p>The protocol, tools, results and instructions to repeat all of it are in <code>docs/economy-audit-2/</code>.</p>
+</section>
+</main>
+<footer><div>All amounts are game money. Every chart has a table beneath it.</div></footer>

@@ -1,9 +1,10 @@
 // Holds the playtesting harness to the real game: what it leaves out must not change what happens, and what it writes
 // down must add up. The long runs themselves are not tests: see `playtest/run.mjs`.
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/sim/game'
+import { PORTS, type Game } from '../src/sim/game'
 import { reseed } from '../src/sim/random'
 import { Play, type PlayOptions } from './harness'
+import { Desk } from './playtest/desk'
 import { run } from './playtest/session'
 import { trial } from './playtest/trial'
 
@@ -179,5 +180,32 @@ describe('the record of a run', () => {
   it('has the player press only what can be pressed', () => {
     for (const { kind, cash, money } of result.log) if (kind === 'buy' && cash) expect(money).toBeGreaterThanOrEqual(0)
     expect(result.log.length).toBeGreaterThan(0)
+  })
+
+  it('says how the port stood at both ends of every check-in', () => {
+    // Four a day, the first at once and six hours apart: two in eight hours.
+    expect(result.checks).toHaveLength(2)
+    for (const [k, { from, to }] of result.checks.entries()) {
+      expect(to!.played - from.played).toBeCloseTo(15 * MINUTE, 0)
+      expect(from.elapsed - to!.elapsed).toBeCloseTo(-15 * MINUTE, 0)
+      // On a later one the advice may be to save.
+      if (!k) expect(result.log.filter(({ visit }) => visit === 1).length).toBeGreaterThan(0)
+    }
+    expect(result.checks[1].from.earned).toBeGreaterThan(result.checks[0].to!.earned)
+    expect(result.log.every(({ visit }) => visit === 1 || visit === 2)).toBe(true)
+  })
+})
+
+describe('what a player reads on the screen', () => {
+  const told = (index: number, text: string) => {
+    const port = { def: PORTS[index] } as never
+    const play = { terminal: { port, diagnosis: () => ({ text, act: undefined, full: false }) } } as never
+    return new Desk(play, port, () => {}).advice()
+  }
+
+  it('takes the line the advice names, and no other', () => {
+    for (const [index, { contracts }] of PORTS.entries()) for (const { id, line } of contracts) {
+      expect(told(index, `There is room for another line. ${line} would fit best.`)).toMatchObject({ kind: 'sign', line: id })
+    }
   })
 })

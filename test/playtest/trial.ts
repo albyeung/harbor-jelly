@@ -103,12 +103,12 @@ export function trial(plan: Trial) {
   const { save: _, ...rest } = plan
   last = play.game.owned[0].contracts.at(-1) ?? ''
   const desk = record.desk(play, play.game.owned[0])
-  const [offer] = desk.signable.sort((a, b) => desk.value(b) - desk.value(a))
+  const [offer] = desk.signable.sort((a, b) => desk.more(b) - desk.more(a))
   best = offer?.id ?? ''
-  const then = offer && desk.then(offer)
+  const then = offer && desk.fit(offer)
   // What the screen said just before: the advice, and each line's card.
   const advice = desk.advice()
-  const said = { text: advice.text, names: advice.kind === 'buy' ? [advice.id] : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, desk.then(c)])) }
+  const said = { text: advice.text, names: advice.kind === 'buy' ? [advice.id] : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, { fit: desk.fit(c), more: desk.more(c) }])) }
   try {
     for (const one of plan.changes) cost += change(play, play.game.owned[0], one)
   } catch (error) {
