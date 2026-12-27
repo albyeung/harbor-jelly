@@ -8,12 +8,12 @@ for (const hours of only.split(',').filter((x) => x !== 'recover')) for (const v
   const all = load(`${dir}/${v}/${hours}.jsonl`)
   if (!all.length) continue
   for (const [player, runs] of Object.entries(Object.groupBy(all, (r) => r.plan.player))) {
-    const c = runs.map((r) => checkIns(r))
+    const c = runs.map((r) => (r.checks ? checkIns(r) : []))
     const flat = c.flat()
     const t = runs.map(troubles)
     const spells = t.flatMap(({ spells }) => spells)
     console.log(`\n${v} ${hours} ${player} n=${runs.length}`)
-    if (hours !== 'always') {
+    if (hours !== 'always' && runs[0].checks) {
       const m = average(c, (x) => x.filter(meaningful).length / x.length)
       console.log(`  check-ins: ${CLASSES.map((k) => `${k} ${pc(flat.filter((x) => x.kind === k).length / flat.length)}`).join(', ')} | meaningful ${pc(m.mid)} (${m.range.map(pc).join('–')}) | from day 2 ${pc(average(c, (x) => { const y = x.filter((z) => z.day > 1); return y.filter(meaningful).length / y.length }).mid)} | setbacks ${pc(flat.filter((x) => x.setback).length / flat.length)} | longest dry ${f(quantile(c.map((x) => longest(x.map((y) => !meaningful(y)))), 0.5), 1)}`)
       const holds = Object.entries(Object.groupBy(flat, (x) => x.hold)).map(([k, x]) => [k, x.length / flat.length]).sort((a, b) => b[1] - a[1])

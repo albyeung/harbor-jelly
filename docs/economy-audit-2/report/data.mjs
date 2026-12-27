@@ -52,7 +52,7 @@ for (const [h, players] of Object.entries(all)) for (const [p, versions] of Obje
     const [a, b] = [quantile(times(now), 0.5), quantile(times(then), 0.5)]
     if (Number.isFinite(a) && Number.isFinite(b)) (D.miles[h][name][p].change ??= {})[clock] = { mid: a - b, range: bootstrap([times(now), times(then)], (x, y) => quantile(x, 0.5) - quantile(y, 0.5), 10000) }
   }
-  if (D.checks[h]?.[p]) D.checks[h][p].change = apart(now, then, (r) => share(checkIns(r), meaningful))
+  if (D.checks[h]?.[p]?.v1 && D.checks[h][p].v4) D.checks[h][p].change = apart(now, then, (r) => share(checkIns(r), meaningful))
 }
 D.recover = []
 for (const v of ['v1', 'v4']) for (const [key, g] of Object.entries(Object.groupBy(load(`${dir}/${v}/recover.jsonl`), ({ plan }) => JSON.stringify([plan.harm, plan.who ?? 'nobody', plan.hours])))) {

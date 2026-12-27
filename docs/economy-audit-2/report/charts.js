@@ -51,3 +51,15 @@ function daily(id,data){
   box.append(s)}
  document.getElementById(id).replaceChildren(box,table(['Player','Version','Day 1','2','3','4','5'],data.flatMap(p=>[[p.name,'First audit',...p.then.map(v=>pct(v))],[p.name,'Baseline now',...p.now.map(v=>pct(v))]])))
 }
+// One small chart a player: the share of the time something held, stretch by stretch, now and at the first audit.
+function stretches(id,data,unit){
+ const box=h('div',{class:'panels'}),W=250,H=150,L=36,R=10,T=26,B=24,n=data[0].now.length,X=i=>L+(W-L-R)*(i+.5)/n,Y=v=>T+(H-T-B)*(1-v)
+ const path=(v,c)=>el('path',{d:v.map((y,i)=>y==null?'':`${i&&v[i-1]!=null?'L':'M'}${X(i)},${Y(y)}`).join(''),class:c})
+ for(const p of data){const s=svg(W,H,p.name);s.append(text(0,14,p.name,{class:'name'}))
+  for(const t of [0,.5,1])s.append(el('line',{x1:L,x2:W-R,y1:Y(t),y2:Y(t),class:'grid'}),text(L-6,Y(t)+4,pct(t),{class:'tick','text-anchor':'end'}))
+  if(p.then)s.append(path(p.then,'old'));s.append(path(p.now,'mid'))
+  for(let i=0;i<n;i++){const g=el('g',{class:'row'});g.append(el('line',{x1:X(i),x2:X(i),y1:T,y2:H-B,class:'hair'}),el('circle',{cx:X(i),cy:Y(p.now[i]),r:3.5,class:'now'}),el('rect',{x:X(i)-(W-L-R)/n/2,y:T,width:(W-L-R)/n,height:H-T-B,fill:'transparent'}));hot(g,`${p.name}, ${unit} ${i+1}`,[[pct(p.now[i]),'now','--c1'],...(p.then?[[p.then[i]==null?'–':pct(p.then[i]),'first audit']]:[])]);s.append(g,text(X(i),H-7,i?i+1:unit==='hour'?'Hour 1':'Day 1',{class:'tick','text-anchor':'middle'}))}
+  box.append(s)}
+ document.getElementById(id).replaceChildren(box,table(['Player','Version',...data[0].now.map((_,i)=>`${unit} ${i+1}`),'Whole run','95% range'],data.flatMap(p=>[p.then?[p.name,'First audit',...p.then.map(v=>v==null?'–':pct(v)),pct(p.before.mid),p.before.range.map(v=>pct(v)).join(' to ')]:null,[p.name,'Baseline now',...p.now.map(v=>pct(v)),pct(p.all.mid),p.all.range.map(v=>pct(v)).join(' to ')]].filter(Boolean))))
+}
+const grid=(id,head,rows)=>document.getElementById(id).replaceChildren(h('div',{class:'scroll'},h('table',{class:'plain'},h('thead',{},h('tr',{},...head.map(t=>h('th',{},t)))),h('tbody',{},...rows.map(r=>h('tr',{},...r.map((t,i)=>h(i?'td':'th',i?{class:'num'}:{},String(t)))))))))

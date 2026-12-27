@@ -2,15 +2,17 @@
 // and the purse at that moment), and the game's own averages (`outlook`) say what every step it could pay for there and then would bring in the long run.
 // From the top of the checkout:  npx rolldown docs/economy-audit-2/alternatives.ts --platform node --format esm --file /tmp/alternatives.mjs && node /tmp/alternatives.mjs <results> [out.json]
 import '../../test/playtest/browser'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { GOODS, Game, TOWN, UPGRADES, type Port, type UpgradeId } from '../../src/sim/game'
 import { outlook } from '../../src/sim/outlook'
+import { PUNCTUAL } from '../../src/sim/terminal'
 
 type Entry = { at: number; visit: number; port: string; kind: string; what: string }
 type Stand = { cash: number; permits: number; trust: number; able: number; hold: string; lines: number; elapsed: number; played: number; ports: number }
 type Run = { plan: { player: string; hours: string; seed: number }; log: Entry[]; checks: { from: Stand; to: Stand }[]; samples: { played: number; cash: number; permits: number; trust: number; ports: number; hold: Record<string, number> }[] }
 const WORKS = ['shipyard', 'repair', 'navy', 'ferry'] as const
-const load = (file: string): Run[] => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+const load = (file: string): Run[] => (existsSync(file) ? readFileSync(file, 'utf8') : gunzipSync(readFileSync(`${file}.gz`)).toString()).trim().split('\n').map((line) => JSON.parse(line))
 const able = (game: Game, port: Port) => outlook(game, port).pays * 60
 
 function redo(game: Game, port: Port, { kind, what }: Entry): void {
@@ -40,7 +42,7 @@ function gain(game: Game, port: Port, step: () => void): number {
   port.restore(JSON.parse(before))
   return after - base
 }
-interface Option { what: string; sort: 'chain' | 'goods' | 'town' | 'yard' | 'line'; cash: number; gain: number }
+interface Option { what: string; sort: 'chain' | 'goods' | 'town' | 'yard' | 'line'; cash: number; gain: number; fine?: boolean }
 function options(game: Game, port: Port, purse: { cash: number; permits: number; trust: number }): Option[] {
   const set = () => { port.money = purse.cash; port.permits = purse.permits; port.reliability = purse.trust }
   set()
@@ -51,7 +53,12 @@ function options(game: Game, port: Port, purse: { cash: number; permits: number;
     if (id !== 'gang' && id !== 'tools' && game.canBuy(port, id)) add(id, sort, game.price(port, id).cash, () => game.buy(port, id))
   }
   for (const works of WORKS) { set(); if (game.canFound(port, works)) add(works, 'yard', game.foundPrice(port, works).cash, () => void game.found(port, works)) }
-  for (const { id } of port.def.contracts) { set(); if (port.canSign(id)) add(id, 'line', 0, () => port.contracts.push(id)) }
+  for (const { id } of port.def.contracts) { set(); if (!port.canSign(id)) continue
+    // Whether its card would warn of ships leaving late.
+    let fine = false
+    add(id, 'line', 0, () => { port.contracts.push(id); const { prompt, late, diverted } = outlook(game, port); fine = prompt / Math.max(1e-9, prompt + late + diverted) >= PUNCTUAL })
+    list.at(-1)!.fine = fine
+  }
   return list
 }
 
@@ -102,7 +109,7 @@ for (const hours of ['glances', 'visits', 'always', 'workday']) {
       const list = options(game, port, m.purse).map((o) => ({ ...o, share: o.gain / now, hours: o.gain > 0 ? o.cash / o.gain / 60 : null }))
       const best = (is: (o: (typeof list)[number]) => boolean) => list.filter(is).sort((a, b) => b.gain - a.gain)[0] ?? null
       rows.push({ player: run.plan.player, hours, seed: run.plan.seed, played: m.played, day: m.day, hold: m.hold, cash: m.purse.cash, able: Math.round(now), can: list.length,
-        best: best(() => true), chain: best((o) => o.sort === 'chain'), goods: best((o) => o.sort === 'goods'), town: best((o) => o.sort === 'town'), yard: best((o) => o.sort === 'yard'), line: best((o) => o.sort === 'line'),
+        best: best(() => true), chain: best((o) => o.sort === 'chain'), goods: best((o) => o.sort === 'goods'), town: best((o) => o.sort === 'town'), yard: best((o) => o.sort === 'yard'), line: best((o) => o.sort === 'line'), fineLine: best((o) => o.sort === 'line' && !!o.fine),
         allTown: spree(game, port, m.purse, TOWN.map(({ id }) => id)), allChain: spree(game, port, m.purse, CHAIN), allGoods: spree(game, port, m.purse, GOODS.map(({ id }) => id)) })
     }
   }

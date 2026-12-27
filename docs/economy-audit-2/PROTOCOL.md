@@ -79,3 +79,8 @@ the one the game is meant for**. `always` and `workday` therefore come first in 
 - **What a port that is held up could have done** (`alternatives.ts`): each port put together again from its record, and every step it could pay for weighed by the game's own averages. A calculation and
   not a run: it says what a step is worth in the long run, not what a player would make of it. "Worthwhile" is the 5% used above.
 - **Each version against the one before** for time in trouble, ships late, new steps, permits earned and pace. A version is a bundle of changes, and the first two steps change the players' reading of the screen as well, so nothing smaller than a bundle can be credited.
+
+## Added after every result was in
+
+Looked at only to explain what had been seen, so these are leads and not tests: whether a paying line's card would have warned of late ships (`alternatives.ts`), and how late ships follow a signing, go with time
+held by permits, and undo the hourly player (`after.mjs`). New steps and waits hour by hour are the measure above, cut finer. No run was added.

@@ -12,3 +12,23 @@ function looks(){const g=D.checks[by('how').value],list=ORDER.filter(p=>g[p]?.v1
  split('kinds',list.flatMap(p=>['v1','v4'].map(v=>({player:NAMES[p],version:VNAMES[v],parts:g[p][v].kinds,good:g[p][v].good.mid,range:g[p][v].good.range}))),KINDS)
  daily('days',list.map(p=>({name:NAMES[p],then:g[p].v1.days,now:g[p].v4.days})))}
 by('how').addEventListener('change',looks);looks()
+
+const between=(r,f=v=>pct(v))=>`${f(r.mid)} (${r.range.map(f).join(' to ')})`
+const WHERE={always:'Left open 8 h',workday:'Workdays',visits:'15-min visits',glances:'3-min visits'}
+function permits(){const w=by('place').value,of=v=>Object.fromEntries(D.holds.filter(x=>x.v===v&&x.h===w).map(x=>[x.p,x])),[a,b]=[of('v1'),of('v4')]
+ stretches('permitcharts',ORDER.filter(p=>b[p]&&!['idle','rule'].includes(p)).map(p=>({name:NAMES[p],now:b[p].by.map(x=>x?.permits??0),then:a[p]?.by.map(x=>x?.permits??null),all:b[p].all.permits,before:a[p]?.all.permits})),w==='always'?'hour':'day')}
+by('place').addEventListener('change',permits);permits()
+const LINE=[['always','cash'],['workday','cash'],['visits','permits'],['visits','cash'],['glances','permits']]
+grid('reach',['Player and hours','Waiting for','Moments','Middle purse','A safe line worth 5%','Another step worth 5%','Whole purse on the town'],LINE.flatMap(([w,k])=>['advice','careful'].map(p=>{const t=D.blocked[k].find(x=>x.hours===w&&x.player===p);return[`${NAMES[p]}, ${WHERE[w].toLowerCase()}`,k==='cash'?'cash':'permits',t.moments,money(t.cash),between(t.fineLine),between(t.other5),`+${pct(t.allTown)} in ${Math.round(t.townSteps)} steps`]})))
+grid('ground2',['Player and hours','Meaningful, first audit','On new ground, first audit','Meaningful, now','On new ground, now'],['visits','glances'].flatMap(w=>['advice','careful','casual','enthusiast','optimizer','novice','spectator'].map(p=>{const {v1,v4}=D.checks[w][p];return[`${NAMES[p]}, ${WHERE[w].toLowerCase()}`,between(v1.good),between(v1.fresh),between(v4.good),between(v4.fresh)]})))
+const WHO={nobody:'Nobody',advice:'Advice follower',casual:'Casual',novice:'Novice'}
+grid('mend',['Who takes over','Hours','First audit: well again','Middle time','Now: well again','Middle time'],[['nobody','always'],['casual','always'],['novice','always'],['advice','always'],['nobody','visits'],['advice','visits']].map(([who,w])=>{const g=v=>D.recover.find(x=>x.v===v&&x.harm==='lines'&&x.who===who&&x.hours===w),c=x=>[`${x.healed} of ${x.n}`,x.played==null?'most never':`${mins(x.played)} of play`];return[WHO[who],w==='always'?'Left open 6 h':'15-min visits',...c(g('v1')),...c(g('v4'))]}))
+by('kindsat').addEventListener('change',skill);
+function skill(){const w=by('kindsat').value,x=v=>v>=1e4?`$${Math.round(v/1e3)}k`:money(Math.round(v/10)*10)
+ grid('skilltable',['Player','Looks an hour','Presses an hour','New steps','Longest wait','End pace a minute','Ships late'],D.mastery.filter(m=>m.v==='v4'&&m.h===w&&m.p!=='idle').sort((a,b)=>a.looks-b.looks||a.rate[1]-b.rate[1]).map(m=>[NAMES[m.p],m.looks.toFixed(0),m.acts.toFixed(0),`${m.steps.mid.toFixed(1)} (${m.steps.range.map(v=>v.toFixed(1)).join(' to ')})`,mins(m.wait),`${x(m.rate[1])} (${x(m.rate[0])} to ${x(m.rate[2])})`,pct(m.late.mid)]))}
+skill()
+const STEP={'v1>v2':'Crews out, faster machines','v2>v3':'New advice and cards','v3>v4':'Fixes to time, saves and resting ports'}
+function parts(){const w=by('partsat').value,get=(p,what,s)=>D.change.find(c=>c.h===w&&c.p===p&&c.what===what&&c.step===s),sign=(v,d)=>{const t=Math.abs(v).toFixed(d);return(Number(t)?v>0?'+':'−':'')+t},pt=v=>sign(100*v,0),n=v=>sign(v,1),x=v=>`×${(2**v).toFixed(2)}`,clear=c=>c.range[0]>0||c.range[1]<0
+ const say=(c,f)=>{const t=`${f(c.mid)} (${c.range.map(f).join(' to ')})`;return clear(c)?t+' •':t}
+ grid('parts2',['Player and version','Ships late, points','Time below 40%, points','New steps','End pace'],['spectator','casual','novice','advice','careful','enthusiast'].flatMap(p=>Object.keys(STEP).map(s=>[`${NAMES[p]}: ${STEP[s].toLowerCase()}`,say(get(p,'ships late',s),pt),say(get(p,'time below 40% reliability',s),pt),say(get(p,'new steps',s),n),say(get(p,'log2 pace at the end',s),x)])))}
+by('partsat').addEventListener('change',parts);parts()
