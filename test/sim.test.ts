@@ -1,3 +1,4 @@
+import { course } from './economy/course'
 import { expect, test } from 'vitest'
 import {
   CARGO, CRANE_MOVE, ENGINES, FOUNDING_PERMITS, FREIGHT, Game, HOLDS, HULL_PAINTS, OVERSEAS, PORTS, RESALE, STAGE_PAY, STAMPS_PER_PERMIT,
@@ -1185,20 +1186,17 @@ test('a save keeps the fleet and a ship on the slip', () => {
   expect(loaded.fleet[0].due - loaded.time).toBeCloseTo(ship.due - game.time, 0)
 })
 
-// A player who follows the port's own advice should be able to grow. This is the pacing check.
-test('following the advice grows a port from one feeder line to deep-sea ships', () => {
+// A player who follows the port's own advice should be able to grow. Here its words are followed at a port at work for half an hour, and by the averages for a
+// day (`test/economy/course.ts`). Hours and days of it, over several seeds, are played by `npm run economy`: that is a measurement and no test.
+test('for half an hour the advice only ever names what can be done, and the port grows by it', () => {
   const { game, port, terminal, run } = sim()
   const log: string[] = []
-  const note = (what: string) => log.push(`${String(Math.round(game.time / 60)).padStart(3)} min  ${what}`)
-  // Judged over the whole last hour: a ship late now and then is no failure.
-  const lastHour: number[] = []
-  run(4 * 3600, () => {
-    if (game.time > 3 * 3600) lastHour.push(port.reliability)
+  run(1800, () => {
     if (Math.round(game.time) % 10) return
     // Whatever it names, and nothing else.
     const { act, buy, line, text } = terminal.diagnosis()
     if (act === 'wait' || act === 'save') return
-    note(text)
+    log.push(text)
     if (buy) {
       expect(game.canBuy(port, buy), text).toBe(true)
       game.buy(port, buy)
@@ -1209,13 +1207,20 @@ test('following the advice grows a port from one feeder line to deep-sea ships',
     else if (/^Ships leave late.*Drop/.test(text)) game.cancel(port, line!)
     else if (/sailings/.test(text)) game.setSailings(port, line!, (port.sailings[line!] ?? 1) + (/more/.test(text) ? 1 : -1))
   })
-  note(`ended with $${Math.round(game.money).toLocaleString()}, ${game.permits} permits, reliability `
-    + `${Math.round(port.reliability)}%, ${port.contracts.length} lines, ${port.stats.ships} ships, `
-    + `${port.stats.diverted} turned away, wages $${Math.round(game.payroll(port))} a minute`)
-  console.log(log.join('\n'))
-  expect(port.contracts.length).toBeGreaterThanOrEqual(5)
-  expect(lastHour.reduce((sum, r) => sum + r, 0) / lastHour.length).toBeGreaterThan(80)
+  expect(log.length).toBeGreaterThan(10)
+  expect(port.contracts.length).toBeGreaterThanOrEqual(2)
+  expect(port.reliability).toBeGreaterThan(80)
+  expect(port.rate * 60).toBeGreaterThan(300)
   expect(game.money).toBeGreaterThan(0)
+})
+test('by the averages a day of following the advice takes a port from one feeder line to deep-sea ships', () => {
+  const { points: { sound: list } } = course({ hours: 'day 3.5h', days: 0.3, start: 'sound', founds: false })
+  const end = list.at(-1)!
+  expect(list[0].lines).toBe(1)
+  expect(end.lines).toBeGreaterThanOrEqual(5)
+  expect(end.trust).toBeGreaterThan(80)
+  expect(end.money).toBeGreaterThan(0)
+  expect(end.keeps).toBeGreaterThan(10 * list[0].keeps)
 })
 
 test('every step in the town makes ships pay the same share more, and a new name for it brings a permit', () => {
