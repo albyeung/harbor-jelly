@@ -1,0 +1,27 @@
+--- a/src/sim/old.ts
++++ b/src/sim/old.ts
+@@ -46,6 +46,7 @@
+ }
+ 
+ export interface Outlook {
++  inner?: any
+   // What comes in a second, the company's cut and wages still in it. The player's own ships are paid for one by one, and not counted.
+   pays: number
+   boxes: number
+@@ -259,6 +260,7 @@
+     sum(met.map((odd, n) => (odd / seen) * within(share * lines[k].window, stays[k] + deep[k] + (n > berths ? n - berths + 1 : 0) * turn)))
+   const onTime = lines.map((_, k) => before(k, 1))
+   const kept = lines.length ? sum(onTime.map((share, k) => share * often[k])) / sum(often) : 0
++  const inner = { rush, working, room }
+   const row = 1 + STREAK.step * sum(Array.from({ length: STREAK.most }, (_, k) => kept ** (k + 1)))
+   const show = SIGHT.malagueta.every[port.boost('malagueta')]
+   const ovation = show ? 1 + (SIGHT.malagueta.pays - 1) / show : 1
+@@ -302,7 +304,7 @@
+     late: sum(lines.map((_, k) => often[k] * room * (1 - onTime[k]))) + sum(yards.map((yard) => (yard.onTime ? 0 : yard.often))),
+     diverted: sum(often) * (1 - room) + sum(yards.map((yard) => yard.astray)),
+     trips: lines.map((line, k) => ({ line, often: often[k], stay: stays[k], onTime: onTime[k] })),
+-    crowd, queue, turn, moor, yards,
++    crowd, queue, turn, moor, yards, inner,
+     berths: Math.min(load, taken(crowd, berths)),
+     each: { goods: each('goods'), food: each('food'), machines: each('machines') },
+     piling: sum(landed) - Math.min(sum(landed), lorries * lorry), space,
