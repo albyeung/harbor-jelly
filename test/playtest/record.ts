@@ -130,7 +130,7 @@ export class Record_ {
       return left.includes('Needs dredging') ? (desk.short('dredge') as Hold | null) ?? 'draught' : left.length ? 'trust' : 'full'
     }
     if (advice.kind !== 'buy') return 'unattended'
-    const next = desk.cheapest(advice.ids)
+    const next = desk.cheapest([advice.id])
     if (!next) return 'full'
     const why = desk.short(next)
     return why === null ? 'unattended' : (why as Hold)

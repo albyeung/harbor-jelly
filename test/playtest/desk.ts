@@ -1,31 +1,15 @@
 // What someone at the screen can see of a port, and what they can press. Nothing here looks past the interface: advice is
 // read from its words, and a line is judged by the "berths busy" figure on its card (`UI.lineSays`).
 import { CARGO, GOODS, HOLDS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
-import { LEVEL_KINDS } from '../../src/sim/city'
+import { LEVEL_KINDS, LEVELS, type LevelKind } from '../../src/sim/city'
 import type { Terminal } from '../../src/sim/terminal'
 import type { Play } from '../harness'
 
 export type Advice =
-  | { kind: 'buy'; ids: UpgradeId[]; drop: boolean; text: string }
-  | { kind: 'wait' | 'sign' | 'more' | 'fewer' | 'free' | 'none'; text: string }
-
-// The words of `Terminal.diagnosis`, and what each asks the player to buy.
-const WORDS: [RegExp, UpgradeId[]][] = [
-  [/dredge\.|Dredge deeper/, ['dredge']],
-  [/Add gate lanes/, ['gate']],
-  [/faster trucks, or bigger loads/, ['truckSpeed', 'truckLoad']],
-  [/Add yard blocks or stack higher/, ['yardBlock', 'stackHeight']],
-  [/Speed them up, or add yard blocks/, ['yardCrane', 'yardBlock']],
-  [/Speed them up, or have them lift/, ['yardCrane', 'yardSpreader']],
-  [/Add tractors or make them faster/, ['carrier', 'carrierSpeed']],
-  [/Make them faster, or let them carry more/, ['carrierSpeed', 'trailer', 'dispatch']],
-  [/Add tractors\./, ['carrier']],
-  [/Add cranes or speed them up/, ['crane', 'craneSpeed', 'spreader']],
-  [/Speed the cranes up/, ['craneSpeed', 'spreader']],
-  [/More or faster cranes/, ['crane', 'craneSpeed', 'spreader']],
-  [/open a berth|Another berth/, ['berth']],
-  [/Tugs/, ['tug']],
-]
+  | { kind: 'buy'; id: UpgradeId; text: string }
+  | { kind: 'level'; level: LevelKind; text: string }
+  | { kind: 'sign' | 'more' | 'fewer' | 'drop'; line: string; text: string }
+  | { kind: 'wait' | 'free' | 'none'; text: string }
 
 export class Desk {
   constructor(readonly play: Play, readonly port: Port, private note: (kind: string, what: string, price?: Price) => void) {}
@@ -38,15 +22,25 @@ export class Desk {
     return this.play.terminal
   }
 
+  // What the words ask for, by the names on the cards.
   advice(): Advice {
-    const { act, text, full } = this.terminal.diagnosis()
-    if (act === 'wait') return { kind: 'wait', text }
+    const { text } = this.terminal.diagnosis()
+    const { port } = this
+    const line = (name: string | undefined) => port.def.contracts.find((c) => c.line === name)?.id
+    const named = (kind: 'sign' | 'more' | 'fewer' | 'drop', words: RegExp): Advice | null => {
+      const id = line(words.exec(text)?.[1])
+      return id === undefined ? null : { kind, line: id, text }
+    }
     if (/take any berth/.test(text)) return { kind: 'free', text }
-    const ids = WORDS.find(([words]) => words.test(text))?.[1]
-    if (ids) return { kind: 'buy', ids, drop: /drop a line/.test(text), text }
-    if (/fewer sailings|at its limit|close to its limit/.test(text) || full) return { kind: 'fewer', text }
-    if (/more sailings/.test(text)) return { kind: 'more', text }
-    return /room for another line/.test(text) ? { kind: 'sign', text } : { kind: 'none', text }
+    const what = /Buy (.+?)(?: to make room for .+| and then .+| twice)?: /.exec(text)?.[1]
+    if (what) {
+      const level = port.city && LEVEL_KINDS.find((kind) => LEVELS[kind].name === what)
+      if (level) return { kind: 'level', level, text }
+      const upgrade = [...UPGRADES, ...GOODS, ...TOWN].find(({ name }) => name === what)
+      if (upgrade) return { kind: 'buy', id: upgrade.id, text }
+    }
+    return named('sign', /line\. (.+) would fit best/) ?? named('more', /Ask (.+) for more sailings/) ?? named('fewer', /Ask (.+) for fewer sailings/)
+      ?? named('drop', /Drop (.+)\./) ?? { kind: /^Save |^Get ships|catch up|^Working|dredger|typhoon|stopped/.test(text) ? 'wait' : 'none', text }
   }
 
   // What a card says still stands in the way of buying something: nothing, or what is short.

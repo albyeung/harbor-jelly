@@ -24,6 +24,7 @@ changed by whoever has a reason. What the code does today is no proof that it is
 | P1 | Machines stand where the counts say: cranes, gangs and blocks add up, each in a place that is open and may have it | `sound` in `books` and `play` |
 | P2 | Nothing goes past its most or below its least, and nothing saved is `NaN` | `sound` |
 | P3 | Every rule of pay and judgement is written once and holds in sight and out of it alike: money, stamps, name, run, fines | `quiet`, `rules`, `forecast` |
+| G1 | The advice changes nothing and forbids nothing. It never names what it reckons would bring nothing, nor a line it reckons would have ships leaving late, and it is the same however long the port has been looked at | `advice` |
 | A1 | The simulation knows nothing of the page, the rules nothing of a port at work, a model nothing of the game's state; no file needs itself | `npm run lint` |
 | A2 | No failure is passed over in silence: no empty `catch`, no promise dropped | `npm run lint`, `rules` |
 | U1 | Every button is heard, by one handler | `rules` |
@@ -50,7 +51,7 @@ the 99 of 160 that six ships or more left in the half hour that was counted, eve
 
 ## 3. Balance: anybody may change it
 
-Every price, fee, speed, share and chance; `COMPANY_SHARE`, `PAYDAY`, `AWAY_CAP`, the ladders, the wares. No test in `books`, `play` or `sound` names one
+Every price, fee, speed, share and chance; what the advice takes for worth doing (`PATIENCE`, `FELT`, `SAFE` in `advice.ts`); `COMPANY_SHARE`, `PAYDAY`, `AWAY_CAP`, the ladders, the wares. No test in `books`, `play` or `sound` names one
 of these numbers: they ask the game for the price and check that it is what was paid. Tests in `sim` and `city` that do hold a balance say so in their names.
 
 ## 4. Speed: a target, never a pass or a fail
@@ -64,4 +65,5 @@ What the game does today where it is not plain that it is meant. No test holds a
 What touches the economy (pay raises without end, ports in debt, god mode and running costs) is in `docs/economy-questions.md`, for the economic
 investigation. Nothing there is to be changed before that has come to its conclusions.
 
+- **When a port has been built up far enough** is for the economic investigation. The hundred hours of `PATIENCE` in `advice.ts` only say when the advice falls silent, and stand in for nothing else.
 - **A strike or a storm goes by while the game is closed, but not while the computer sleeps with the game open,** though both are otherwise treated alike.

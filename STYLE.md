@@ -166,7 +166,7 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
   marks of a card. The town is no link of the chain and is `berry`. The goods yard is `violet`, other yards `navy`.
 - **Dots** lead the player and are the only marks on tabs and folders: red on the folder that would mend the
   slowest link in the port, yellow where there is something new to buy or take on. A yellow dot goes once the folder
-  has been opened.
+  has been opened. What the port's advice names has one too, whenever its folder is not the one that is open.
 - **Blueprint blue** (`blueprint` outline, `blueprintFill` body) means "not built yet": the outline of the card
   under the pointer and the same thing drawn in the world. Use it for nothing else.
 - **Icons** are small pictures built from the same blocks and colour tokens as the world. No line icons.

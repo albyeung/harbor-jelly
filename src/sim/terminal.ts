@@ -9,7 +9,9 @@ import { outlook, steady, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
+import { Advisor, type Step } from './advice'
+import { LEVELS, type LevelKind } from './city'
+import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId, upgradeOf } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -95,11 +97,7 @@ function shown(object: THREE.Object3D | null): boolean {
   for (let o = object; o; o = o.parent) if (!o.visible) return false
   return true
 }
-// Berths busier than this have no room for another line.
-export const ROOM_TO_GROW = 0.6
-// A line is only advised if the port would take this much more with it. The best payer comes first among those that would keep the port's
-// ships to their times; if none would, the one that comes nearest to it.
-const WORTHWHILE = 0.1
+// With fewer of its ships leaving in time than this, a line's card says that it is a tight fit. The advice asks for more (`SAFE` in `advice.ts`).
 export const PUNCTUAL = 0.7
 
 // What signing a line would do to the port in the long run: money a minute (after the company's cut), the same as a share of what comes in
@@ -136,14 +134,38 @@ export interface Request {
 export type Cause = 'tractors' | 'yardCranes' | 'yard' | 'exports' | 'gate' | 'channel' | 'queue'
 
 export interface Diagnosis {
+  // The delay that has been seen here and that this would mend, if any.
   cause: Cause | null
-  stage: ChainStage | null
-  // Where the answer lies when it is not in a link of the chain: the lines signed, or nothing to be done but wait.
-  act?: 'lines' | 'wait'
+  stage: ChainStage | 'Town' | 'Goods' | null
+  // Where the answer lies when it is nothing to buy: the lines signed, or nothing to be done but wait, or to save up.
+  act?: 'lines' | 'wait' | 'save'
   text: string
   // Nothing within reach would help.
   full?: boolean
+  // The very thing that is meant: what to buy or save for, or the part of a town to take up a level, or the line.
+  buy?: UpgradeId
+  level?: LevelKind
+  line?: string
 }
+
+// Which delays each step can mend.
+const MENDS: Partial<Record<UpgradeId, Cause[]>> = {
+  carrier: ['tractors'], carrierSpeed: ['tractors'], trailer: ['tractors'], dispatch: ['tractors', 'exports'],
+  yardCrane: ['yardCranes'], yardSpreader: ['yardCranes'], yardBlock: ['yardCranes', 'yard'], stackHeight: ['yard'],
+  gate: ['gate', 'yard', 'exports'], truckSpeed: ['gate', 'yard', 'exports'], truckLoad: ['gate', 'yard', 'exports'],
+  tug: ['channel', 'queue'], dredge: ['channel'], crane: ['queue'], craneSpeed: ['queue'], spreader: ['queue'], berth: ['queue'],
+}
+const SEEN: Record<Cause, string> = {
+  yard: 'The yard is full.', yardCranes: 'Queues at the yard cranes.', tractors: 'Cranes wait for tractors.', exports: 'Ships wait for export boxes.',
+  gate: 'Imports are piling up.', channel: 'Ships wait for the channel.', queue: 'Ships are queuing offshore.',
+}
+// Seconds a port has to have been watched before its delays are taken for more than chance, and how soon what was seen is out of date while nobody looks.
+const WATCHED = 120
+const STALE = 1800
+// The panel cuts a longer text off.
+const ROOM = 88
+const sumOf = (n: number) => (n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}K` : `$${Math.round(n).toLocaleString('en')}`)
+const spell = (seconds: number) => (seconds >= 5400 ? `${Math.round(seconds / 3600)} h` : `${Math.max(1, Math.round(seconds / 60))} min`)
 
 function boothAt(lane: number, tier: number): THREE.Group {
   const group = booth(tier)
@@ -223,6 +245,8 @@ export class Terminal {
   private puffClock = 0
   private shownAt = -Infinity
   private busy = 0
+  // Seconds the port has been watched at work, no more than a few times `WATCHED`.
+  private watched = 0
   // Berth-seconds used and boxes moved lately, both fading, so their ratio is the going pace per box.
   private berthTime = 0
   private moved = 0
@@ -257,7 +281,8 @@ export class Terminal {
     for (const ship of this.ships) this.group.add(ship.group)
     // Trucks drive on into the hill, so they are cut off at the mouth of the tunnel.
     this.roadside.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), BLOCK.x1)]
-        this.dredged = port.levels.dredge
+    this.dredged = port.levels.dredge
+    this.advisor = new Advisor(game, port)
     this.group.add(this.yard.mesh, this.ghosts, this.pads, this.roadside, this.seaway, this.masts, this.smoke.mesh)
     this.yard.load = (block) => this.gantries.get(block)?.pending ?? 0
     for (const [x, z, side, lane] of [[TERMINAL_X1 - 0.02, BAY_Z - 0.068, 1, BAY_Z], [TERMINAL_X1, LANE_EAST + 0.063, -1, LANE_EAST]]) {
@@ -310,6 +335,7 @@ export class Terminal {
   // How things stand, for a port that is about to be left. Whoever has let go of the quay is as good as gone.
   leave(): Scene {
     this.snapshot()
+    this.remember()
     return {
       ships: this.ships.flatMap((ship, berth) => {
         if (!ship.call || ship.call.work?.own || ship.stage === 'away' || ship.stage === 'cast' || ship.stage === 'depart') return []
@@ -333,6 +359,10 @@ export class Terminal {
     for (let t = 0; t < seconds; t += 0.05) this.update(0.05)
     this.opening = false
     this.hasty = kept
+    // The bustle of everything starting at once behind the sheet is no part of how the port works.
+    for (const key of Object.keys(this.lost) as (keyof typeof this.lost)[]) this.lost[key] = 0
+    Object.assign(this, { berthTime: 0, moved: 0, grossed: 0, watched: 0 })
+    this.recall()
     this.port.stats.trucks = trucks
   }
 
@@ -642,14 +672,10 @@ export class Terminal {
 
   // The line on offer that suits the port best, if any would do it good.
   get nextLine(): Contract | null {
-    const { port } = this
-    const good = port.def.contracts.filter((c) => port.canSign(c.id) && this.prospect(c).share >= WORTHWHILE)
-    const rank = (c: Contract) => {
-      const { share, onTime } = this.prospect(c)
-      return onTime >= PUNCTUAL ? 1 + share : onTime
-    }
-    return good.sort((a, b) => rank(b) - rank(a))[0] ?? null
+    const [line] = this.advisor.lines
+    return line === undefined ? null : this.port.contract(line)
   }
+  private advisor: Advisor
 
   // Seconds until a contract's next ship arrives offshore.
   nextIn(contract: string): number | null {
@@ -657,144 +683,97 @@ export class Terminal {
     return due === undefined ? null : Math.max(0, due - this.game.time)
   }
 
-  // The slowest link right now, and what to do about it.
-  // A step the port could not pay for within the hour is no advice while something nearer would help: it is looked at
-  // only when the answer would otherwise be that there is nothing to be done.
-  diagnosis(): Diagnosis {
-    const near = this.judge((id) => this.game.god || this.game.cost(this.port, id) <= this.port.money + this.port.rate * 3600)
-    return near.full ? this.judge(() => true) : near
-  }
-
-  private judge(within: (id: UpgradeId) => boolean): Diagnosis {
-    const l = this.lost
-    const port = this.port
-    // Only advise what can actually be built: not something still waiting on something else.
-    const room = (id: UpgradeId) => port.levels[id] < port.maxLevel(id) && port.needs({ id }) === null && within(id)
-    const some = (...ids: UpgradeId[]) => ids.some(room)
-    const quicker = some('truckSpeed', 'truckLoad')
-    const backlog = this.yard.ready(this.game.time)
+  // What to do next (`advice.ts`), and what has been seen that speaks for it. Working it out takes many looks at the averages: the panel lets it have a
+  // few at a time, and until it is ready is told so.
+  diagnosis(looks = Infinity): Diagnosis {
+    const { port, game, lost: l } = this
     if (this.held) {
       const text = this.typhoon ? 'Everything is lashed down until the typhoon has blown over.'
         : this.storm ? 'Cranes are stopped for the storm.' : 'Work is stopped.'
       return { cause: null, stage: null, act: 'wait', text }
     }
     if (this.dredger) return { cause: null, stage: null, act: 'wait', text: 'The channel is shut while the dredger deepens it.' }
-    if (l.yard > 6 && l.yard >= l.tractors) {
-      // A full yard is the gate's doing when boxes sit ready with no truck to take them.
-      if (backlog > 12 && room('gate')) {
-        return { cause: 'gate', stage: 'Gate', text: 'The yard is full of imports waiting for trucks. Add gate lanes.' }
-      }
-      if (backlog > 12 && quicker) {
-        return { cause: 'gate', stage: 'Gate', text: 'The yard is full of imports. Get faster trucks, or bigger loads.' }
-      }
-      if (!some('yardBlock', 'stackHeight')) {
-        return {
-          cause: 'yard', stage: null, act: 'lines', full: true,
-          text: 'The yard is full and there is no more ground. Ask the biggest lines for fewer sailings.',
-        }
-      }
-      return {
-        cause: 'yard', stage: 'Yard',
-        text: 'Cranes are waiting for space in the yard. Add yard blocks or stack higher.',
-      }
+    const seen = this.symptoms
+    // The averages know nothing of berths kept for a line, so this can only be seen.
+    if (seen.includes('queue') && l.home > 20) {
+      return { cause: 'queue', stage: 'Berth', text: 'Ships are queuing offshore. Let the lines with a berth of their own take any berth.' }
     }
-    if (l.yardCranes > 30 && l.yardCranes > l.working * 0.5) {
-      if (!some('yardCrane', 'yardBlock', 'yardSpreader')) {
-        return {
-          cause: 'yardCranes', stage: null, act: 'lines', full: true,
-          text: 'Queues at the yard cranes, and no room to grow. Ask a line for fewer sailings.',
-        }
-      }
-      return {
-        cause: 'yardCranes', stage: 'Yard',
-        text: room('yardBlock') ? 'Queues at the yard cranes. Speed them up, or add yard blocks.'
-          : 'Queues at the yard cranes. Speed them up, or have them lift more at once.',
-      }
+    if (!this.advisor.consider(looks)) return { cause: null, stage: null, act: 'wait', text: 'Working out what would help most here.' }
+    const choice = this.advisor.choose()
+    if (!choice) return this.nothing()
+
+    const { plan: { steps, price, gain }, step, save, wait } = choice
+    const name = (one: Step) => (one.do === 'buy' ? upgradeOf(one.id).name : one.do === 'level' ? LEVELS[one.kind].name : port.contract(one.line).line)
+    if (step.do === 'sign') {
+      return { cause: null, stage: null, act: 'lines', line: step.line, text: `There is room for another line. ${name(step)} would fit best.` }
     }
-    if (l.tractors > l.working * 0.3 && l.tractors > 6) {
-      // With plenty standing idle, more of them would not help: it is the driving that takes the time.
-      const spare = this.carriers.filter((carrier) => carrier.idle).length > this.carriers.length / 3
-      if (room('carrier') && !spare) {
-        return { cause: 'tractors', stage: 'Yard', text: 'Cranes are waiting for tractors. Add tractors or make them faster.' }
-      }
-      if (some('carrierSpeed', 'trailer', 'dispatch')) {
-        return { cause: 'tractors', stage: 'Yard', text: 'Cranes are waiting for tractors. Make them faster, or let them carry more.' }
-      }
-      if (room('carrier')) return { cause: 'tractors', stage: 'Yard', text: 'Cranes are waiting for tractors. Add tractors.' }
+    if (step.do === 'sail' || step.do === 'drop') {
+      const text = step.do === 'drop' ? `Ships leave late: there are too many. Drop ${name(step)}.`
+        : step.by > 0 ? `There is room for more ships. Ask ${name(step)} for more sailings.` : `Ships leave late: there are too many. Ask ${name(step)} for fewer sailings.`
+      return { cause: step.do === 'sail' && step.by > 0 ? null : 'queue', stage: null, act: 'lines', line: step.line, text }
     }
-    if (l.exports > 10 && room('gate')) {
-      return { cause: 'exports', stage: 'Gate', text: 'Ships are waiting for export boxes. Add gate lanes to bring them in faster.' }
+    const cause = step.do === 'buy' ? seen.find((one) => MENDS[step.id]?.includes(one)) ?? null : null
+    // What the step leads to, where it does not do much by itself.
+    const last = steps.at(-1)!
+    const other = steps.find((one) => one !== step && name(one) !== name(step))
+    const goal = steps.length === 1 ? '' : last.do === 'sign' ? ` to make room for ${name(last)}` : other ? ` and then ${name(other)}` : ' twice'
+    const brings = `${sumOf(Number((gain * 60).toPrecision(2)))} a minute more`
+    const own = game.price(port, step.do === 'buy' ? step.id : 'tug')
+    const needs = step.do === 'level' ? sumOf(price.cash) : own.cash > port.money ? sumOf(own.cash) : `${own.permits} permit${own.permits === 1 ? '' : 's'}`
+    const texts = save ? [`Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}. ${brings}.`, `Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}.`,
+      `Save ${needs} for ${name(step)}: about ${spell(wait)}.`]
+      : [...(cause ? [`${SEEN[cause]} Buy ${name(step)}${goal}: ${brings}.`] : []), `Buy ${name(step)}${goal}: ${brings}, paid back in ${spell(price.cash / gain)}.`,
+        `Buy ${name(step)}${goal}: ${brings}.`, `Buy ${name(step)}: ${brings}.`]
+    return {
+      cause: save ? null : cause, stage: step.do === 'level' ? 'Town' : upgradeOf(step.id).stage, ...(save && { act: 'save' as const }),
+      ...(step.do === 'level' ? { level: step.kind } : { buy: step.id }), text: texts.find(({ length }) => length <= ROOM) ?? texts.at(-1)!,
     }
-    if (l.exports > 10 && quicker) {
-      return { cause: 'exports', stage: 'Gate', text: 'Ships are waiting for export boxes. Get faster trucks, or bigger loads.' }
-    }
-    if (backlog > GATE_BACKLOG && !room('gate') && quicker) {
-      return { cause: 'gate', stage: 'Gate', text: 'Imports are piling up. Get faster trucks, or bigger loads.' }
-    }
-    if (backlog > GATE_BACKLOG && room('gate')) {
-      return { cause: 'gate', stage: 'Gate', text: 'Imports are piling up faster than trucks collect them. Add gate lanes.' }
-    }
-    if (l.tide > TIDE_WAIT) {
-      const text = 'Deep ships are waiting for high water. '
-      return room('dredge')
-        ? { cause: 'channel', stage: 'Berth', text: text + 'Dredge deeper and they can use any tide.' }
-        : { cause: 'channel', stage: null, act: 'wait', text: text + 'The dredger is on its way.' }
-    }
-    if (l.channel > CHANNEL_WAIT && room('tug')) {
-      return {
-        cause: 'channel', stage: 'Berth',
-        text: 'Ships are waiting for the channel to clear. Tugs move them faster.',
-      }
-    }
-    if (l.queue > 40) {
-      const text = 'Ships are queuing offshore. '
-      // Late ships earn no stamps, so a port that cannot keep up cannot wait for a permit to save it.
-      const drop = port.reliability < 50 && port.contracts.length > 1 ? ' Or drop a line.' : ''
-      if (l.home > 20) {
-        return {
-          cause: 'queue', stage: 'Berth',
-          text: text + 'Let the lines with a berth of their own take any berth.',
-        }
-      }
-      if (some('crane', 'craneSpeed', 'spreader')) {
-        return { cause: 'queue', stage: 'Cranes', text: text + (room('crane') ? 'Add cranes or speed them up.' : 'Speed the cranes up.') + drop }
-      }
-      if (room('berth')) {
-        return { cause: 'queue', stage: 'Berth', text: text + 'The cranes are at their limit: open a berth.' + drop }
-      }
-      if (room('tug')) return { cause: 'queue', stage: 'Berth', text: text + 'Tugs would clear the channel sooner.' + drop }
-      return { cause: 'queue', stage: null, act: 'lines', full: true, text: text + 'This port is at its limit.' + drop }
-    }
-    if (this.busy < ROOM_TO_GROW) {
-      const left = port.def.contracts.filter((c) => !port.contracts.includes(c.id))
-      if (left.length && room('dredge') && left.every((c) => port.blocker(c.id) === 'Needs dredging')) {
-        return { cause: null, stage: 'Berth', text: 'There is room for another line. The next ones need deeper water: dredge.' }
-      }
-      if (!left.length) return { cause: null, stage: null, act: 'lines', text: 'Every line calls here, with room to spare. Ask for more sailings.' }
-      const next = this.nextLine
-      if (next) return { cause: null, stage: null, act: 'lines', text: `There is room for another line. ${next.line} would fit best.` }
-      // None can be had yet for want of a better record. Otherwise all of them would only make ships late, whatever room there seems to be.
-      if (!left.some((c) => port.canSign(c.id))) return { cause: null, stage: null, act: 'lines', text: 'There is room for another line.' + this.tip() }
-    }
-    // Nothing is wrong, but another line would not fit. Point at what would make room.
-    const text = `The berths are busy ${Math.round(this.busy * 100)}% of the time. `
-    if (some('crane', 'craneSpeed', 'spreader')) {
-      return { cause: null, stage: 'Cranes', text: text + 'More or faster cranes would make room for another line.' }
-    }
-    if (room('berth')) return { cause: null, stage: 'Berth', text: text + 'Another berth would make room for another line.' }
-    return { cause: null, stage: null, act: 'lines', full: true, text: text + 'This port is close to its limit.' }
   }
 
-  // With nothing wrong, a word on where a better arrangement would pay: the richest line whose last ship
-  // left on time but not early, when it has no berth of its own to be fitted out for it.
-  private tip(): string {
-    const port = this.port
-    if (!port.levels.berth) return ''
-    const slow = port.contracts
+  // Why there is nothing to be done.
+  private nothing(): Diagnosis {
+    const { port, advisor } = this
+    const { locked } = advisor
+    if (locked) {
+      const { line, minReliability } = port.contract(locked)
+      return { cause: null, stage: null, act: 'save', line: locked, text: port.reliability < minReliability
+        ? `Get ships away on time: ${line} calls once the port is ${minReliability}% reliable.` : 'Ships have been leaving late. Let them catch up before signing more.' }
+    }
+    // With nothing left to buy, a word on where a better arrangement would pay: the richest line whose last ship left on time but not early, when it has
+    // no berth of its own to be fitted out for it.
+    const slow = !port.levels.berth ? undefined : port.contracts
       .filter((id) => port.last[id] && port.last[id].used <= 1 && port.last[id].used > PACE[0].within && port.home(id) === null)
-      .map((id) => port.contract(id))
-      .sort((a, b) => b.bonus - a.bonus)[0]
-    return slow ? ` ${slow.line} would pay more with a berth of its own.` : ''
+      .map((id) => port.contract(id)).sort((a, b) => b.bonus - a.bonus)[0]
+    return { cause: null, stage: null, act: slow ? 'lines' : 'save', full: true, text: slow ? `Nothing to buy pays for itself soon. ${slow.line} would pay more with a berth of its own.`
+      : 'Nothing left here pays for itself soon. What more you build is for you to choose.' }
+  }
+
+  // The delays that show, the worst kind of trouble first. Nothing is said of a port that has not been watched for long enough.
+  private get symptoms(): Cause[] {
+    const l = this.lost
+    if (this.watched < WATCHED) return []
+    const shows: Record<Cause, boolean> = {
+      yard: l.yard > 6 && l.yard >= l.tractors, yardCranes: l.yardCranes > 30 && l.yardCranes > l.working * 0.5,
+      tractors: l.tractors > 6 && l.tractors > l.working * 0.3, exports: l.exports > 10, gate: this.yard.ready(this.game.time) > GATE_BACKLOG,
+      channel: l.tide > TIDE_WAIT || l.channel > CHANNEL_WAIT, queue: l.queue > 40,
+    }
+    return (Object.keys(shows) as Cause[]).filter((cause) => shows[cause])
+  }
+
+  // Takes up what was seen here when the player last left, if the port is still the same, and else how busy it is likely to be. What was seen
+  // long ago counts for less, and has to be seen again before anything is made of it.
+  private recall(): void {
+    const { port, game } = this
+    const { seen } = port
+    if (seen?.makeup === port.makeup) {
+      Object.assign(this.lost, seen.lost)
+      const { busy, berthTime, moved, grossed } = seen
+      Object.assign(this, { busy, berthTime, moved, grossed, watched: seen.watched * Math.exp((seen.at - game.time) / STALE) })
+    } else if (port.stats.boxes) this.busy = outlook(game, port).berths / Math.max(1, port.quays.length)
+  }
+  private remember(): void {
+    const { port, game, lost, busy, berthTime, moved, grossed, watched } = this
+    port.seen = { makeup: port.makeup, at: game.time, watched, lost: { ...lost }, busy, berthTime, moved, grossed }
   }
 
   // The advice in one line. A typhoon on its way is said first.
@@ -1385,6 +1364,7 @@ export class Terminal {
     this.moved *= slow
     this.grossed *= slow
 
+    this.watched = Math.min(this.watched + dt, WATCHED * 5)
     const fade = Math.exp(-dt / FADE)
     for (const key of Object.keys(this.lost) as (keyof typeof this.lost)[]) this.lost[key] *= fade
     this.lost.queue += this.queue.length * dt
