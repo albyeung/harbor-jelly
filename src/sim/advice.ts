@@ -31,7 +31,13 @@ export type Goal = 'recovery' | 'growth' | 'development'
 export interface Choice { plan: Plan; goal: Goal; step: Step; save: boolean; wait: number }
 // How a port stands: what ails it, if anything, and the plans there are for each end. That there is none for growth only means that nothing the advice
 // knows of pays soon. It says nothing of how far the port is built: `unbuilt` counts what is still for sale here, whatever it would bring.
-export interface Standing { ails: 'debt' | 'losing' | 'late' | null; recovery: Plan[]; growth: Plan[]; development: Plan[]; unbuilt: number }
+// `beyond` is what would be advised but for `PATIENCE`: worth doing by every other measure, and kept from the player by that limit alone.
+export interface Standing { ails: 'debt' | 'losing' | 'late' | null; recovery: Plan[]; growth: Plan[]; development: Plan[]; beyond: Plan[]; unbuilt: number }
+// The line that goes and the one that comes, where a plan puts one in the place of another.
+export function swapOf({ steps }: Pick<Plan, 'steps'>): { gone: string; line: string } | null {
+  const [gone, come] = (['drop', 'sign'] as const).map((what) => steps.find((step) => step.do === what))
+  return gone?.do === 'drop' && come?.do === 'sign' ? { gone: gone.line, line: come.line } : null
+}
 
 // ---- What the advice goes by. These are its own, and no numbers of the economy. ----
 
@@ -40,8 +46,8 @@ const FELT = 0.005
 // Seconds of running within which a step has to pay for itself to be advised at all. Provisional, and never a measure of when a port is finished:
 // it only says when the advice has nothing more to say.
 export const PATIENCE = 100 * 3600
-// A line has to bring this much more, and leave this share of the port's ships in time. Below two in three the council's stamps run out, and the
-// averages may be off by a good deal, so this is well above.
+// A line has to bring this much more, also one in the place of another, and leave this share of the port's ships in time. Below two in three the council's
+// stamps run out, and the averages may be off by a good deal, so this is well above.
 const LINE_PAYS = 0.1
 export const SAFE = 0.8
 // Bundles of steps are looked for among those that cost no more than some limit, which goes up by this much at a time. Of the bundles found so, this
@@ -103,6 +109,8 @@ export class Advisor {
   // The port as it is, and everything that could be done, whether or not it is any good.
   private now: State | null = null
   private plans: Plan[] = []
+  // The permits that everything still for sale here would take.
+  private owed = 0
 
   constructor(private game: Game, private port: Port) {}
 
@@ -118,8 +126,8 @@ export class Advisor {
     } else if (!this.work && !this.next && game.time - this.since >= KEPT) this.next = new Advisor(game, port)
     // Where only time has gone by, the old answer stands until the new one is there.
     if (this.next?.consider(looks)) {
-      const { now, plans } = this.next
-      Object.assign(this, { now, plans, since: game.time, next: null })
+      const { now, plans, owed } = this.next
+      Object.assign(this, { now, plans, owed, since: game.time, next: null })
     }
     for (; this.work && looks > 0; looks--) if (this.work.next().done) this.work = null
     return !this.work
@@ -133,6 +141,7 @@ export class Advisor {
   private *weigh(): Generator<void, void> {
     const { game, port } = this
     const now = (this.now = state(game, port))
+    this.owed = this.owing()
     yield
     const add = (steps: Step[], price: Price, then: State): Plan => {
       const plan = { steps, price, gain: then.keeps - now.keeps, onTime: then.onTime }
@@ -185,6 +194,21 @@ export class Advisor {
       fits = then.onTime >= SAFE
     }
 
+    // One line in the place of another, with the depth she needs and nothing more. Letting a line go costs nothing by itself, and what is lost by it is all in
+    // what the port then keeps: the pay of the ships that no longer come, and the company's share and the wages of what is left.
+    for (const line of unsigned) {
+      const dig = Array<UpgradeId>(Math.max(0, CLASSES[port.contract(line).ship].dredge - port.levels.dredge)).fill('dredge')
+      let best: { gone: string; bundle: Bundle } | null = null
+      // A line that the player keeps a berth for stays: the averages do not see what that berth is worth to it.
+      for (const gone of port.contracts.filter((id) => port.home(id) === null)) {
+        const bundle = this.bundle(dig, line, gone)
+        if (!bundle) break
+        yield
+        if (this.named(bundle.then, line, gone) && (!best || bundle.then.keeps > best.bundle.then.keeps)) best = { gone, bundle }
+      }
+      if (best) add([...dig.map((id): Step => ({ do: 'buy', id })), { do: 'drop', line: best.gone }, { do: 'sign', line }], best.bundle.price, best.bundle.then)
+    }
+
     // Each step by itself.
     for (const id of [...QUAY, ...SIDE].filter((one) => open(port, one))) {
       const one = first({ do: 'buy', id })
@@ -227,6 +251,20 @@ export class Advisor {
     }
   }
 
+  // A port's name comes to what share of its ships leave in time. Whether that stays good enough for each of some lines to be signed anew.
+  private named({ onTime }: Pick<State, 'onTime'>, ...lines: string[]): boolean {
+    return lines.every((id) => onTime >= Math.max(SAFE, this.port.contract(id).minReliability / 100))
+  }
+  private owing(): number {
+    const { game, port } = this
+    const then = likeness(port)
+    let sum = 0
+    const sold = [...QUAY, ...SIDE].filter((id) => id !== 'gang' && !(port.city && TOWN.some((one) => one.id === id)))
+    for (const id of sold) for (; then.levels[id] < port.maxLevel(id); then.levels[id]++) sum += priceOf(game, then, { do: 'buy', id }).permits
+    if (then.city) for (const kind of LEVEL_KINDS) for (; then.city.levels[kind] < LEVELS[kind].max; then.city.levels[kind]++) sum += priceOf(game, then, { do: 'level', kind }).permits
+    return sum
+  }
+
   // Every step of the quay that costs no more than `limit`, in an order they can be taken in, and whether there are dearer ones.
   private within(limit: number): { ids: UpgradeId[]; more: boolean } {
     const then = likeness(this.port)
@@ -246,8 +284,9 @@ export class Advisor {
     }
     return { ids, more }
   }
-  // What some steps come to, whatever order they are named in, with a line that they are for. Null if they cannot be taken without others.
-  private bundle(wanted: UpgradeId[], line: string | null): Bundle | null {
+  // What some steps come to, whatever order they are named in, with a line that they are for and one that makes way for it. Null if they cannot be taken
+  // without others.
+  private bundle(wanted: UpgradeId[], line: string | null, gone: string | null = null): Bundle | null {
     const { game, port } = this
     const then = likeness(port)
     const price = { ...FREE }
@@ -263,6 +302,7 @@ export class Advisor {
       take(then, { do: 'buy', id })
       ids.push(id)
     }
+    if (gone !== null) take(then, { do: 'drop', line: gone })
     if (line !== null) {
       if (!deepEnough(then, line)) return null
       take(then, { do: 'sign', line })
@@ -324,7 +364,8 @@ export class Advisor {
     const levels = port.city ? LEVEL_KINDS.reduce((sum, kind) => sum + LEVELS[kind].max - port.city!.levels[kind], 0) : 0
     return {
       ails, recovery: ails ? worthy : [], growth: ails ? [] : worthy,
-      development: this.plans.filter((plan) => plan.price.cash > 0 && !soon(plan)), unbuilt: sold + levels,
+      development: this.plans.filter((plan) => plan.price.cash > 0 && !soon(plan)),
+      beyond: this.worthy(true, true).filter((plan) => !soon(plan)), unbuilt: sold + levels,
     }
   }
 
@@ -345,23 +386,32 @@ export class Advisor {
     return this.worthy(false).find(({ steps: [step] }) => step.do === 'sign' && !port.canSign(step.line))?.steps.map((step) => (step as { line: string }).line)[0] ?? null
   }
 
-  // What is worth doing at all. `allowed` leaves out lines that want a better name than the port has.
-  private worthy(allowed = true): Plan[] {
+  // What is worth doing at all. `allowed` leaves out lines that want a better name than the port has. `whenever` asks for what never pays soon as well.
+  private worthy(allowed = true, whenever = false): Plan[] {
     const { port, now } = this
     if (!now) return []
     // The averages may think better of a port than it does: where ships have been leaving late, no more are asked for.
     const well = port.reliability / 100 >= SAFE
-    const fit = this.plans.filter(({ steps, price, gain, onTime }) => {
+    const fit = this.plans.filter((plan) => {
+      const { steps, price, gain, onTime } = plan
+      const swap = swapOf(plan)
       const more = steps.some((step) => step.do === 'sign' || (step.do === 'sail' && step.by > 0))
       const reach = steps.every((step) => step.do !== 'sign' || port.reliability >= port.contract(step.line).minReliability)
-      if (more && (onTime < SAFE || (allowed && (!reach || (!well && steps.length === 1))))) return false
+      if (more && (onTime < SAFE || (allowed && (!reach || (!well && (steps.length === 1 || swap)))))) return false
+      // Whoever is let go has to be willing to come back. And stamps are given by the ship, not by the box: a big ship in place of small ones brings fewer, and
+      // the whole port then waits for its permits. That costs far more than any swap brings in, so there is none before the permits for all that can still be
+      // built are in hand (`docs/economy.md`).
+      if (swap && (port.reliability < port.contract(swap.gone).minReliability || port.permits < this.owed)) return false
       // Nothing that is paid for may make ships late either.
       if (!more && onTime < Math.min(SAFE, now.onTime) - 0.02) return false
-      return gain > Math.max(1e-6, Math.abs(now.keeps)) * (price.cash ? FELT : LINE_PAYS) && soon({ price, gain })
+      return gain > Math.max(1e-6, Math.abs(now.keeps)) * (price.cash && !swap ? FELT : LINE_PAYS) && (whenever || soon(plan))
     })
     // More ships of a line take the room that another line would need, so they come after every line worth having.
-    const room = fit.some(({ steps }) => steps.at(-1)!.do === 'sign')
-    return fit.filter(({ steps: [step] }) => !(room && step.do === 'sail' && step.by > 0))
+    const room = fit.some((plan) => plan.steps.at(-1)!.do === 'sign' && !swapOf(plan))
+    // Where a line does well on top of the others, letting one go has to bring as much again as a line has to. Without that, whoever has let one go for her is
+    // told to let another go before she has come.
+    const top = Math.max(-Infinity, ...fit.map(({ steps: [step], onTime, gain }) => (step.do === 'sign' && this.named({ onTime }, step.line) ? gain : -Infinity)))
+    return fit.filter((plan) => !(room && plan.steps[0].do === 'sail' && plan.steps[0].by > 0) && !(swapOf(plan) && plan.gain < top + LINE_PAYS * Math.abs(now.keeps)))
   }
 
   choose(): Choice | null {

@@ -27,6 +27,12 @@ function follow(desk: Reader, mind: Mind, heed: Fit[] = ['fine', 'tight']): bool
     case 'drop':
       desk.drop(advice.line)
       return true
+    // Its card says what the line would do on top of the others, which is not what is asked here.
+    case 'swap':
+      if (!port.canSign(advice.line)) return false
+      desk.drop(advice.gone)
+      mind.signedAt[id(desk)] = mind.now
+      return desk.sign(port.contract(advice.line))
     case 'free':
       for (const line of Object.keys(port.homes)) desk.game.setHome(port, line, null)
       return true

@@ -8,6 +8,7 @@ export type Advice =
   | { kind: 'buy'; id: UpgradeId; text: string }
   | { kind: 'level'; level: LevelKind; text: string }
   | { kind: 'sign' | 'more' | 'fewer' | 'drop'; line: string; text: string }
+  | { kind: 'swap'; line: string; gone: string; text: string }
   | { kind: 'wait' | 'free' | 'none'; text: string }
 // What a line's card says of signing it: that it brings more, that it does but ships may leave late, or that the port would be poorer.
 export type Fit = 'fine' | 'tight' | 'over'
@@ -25,13 +26,16 @@ export class Reader extends Desk {
       return id === undefined ? null : { kind, line: id, text }
     }
     if (/take any berth/.test(text)) return { kind: 'free', text }
-    const what = /Buy (.+?)(?: to make room for .+| and then .+| twice)?: /.exec(text)?.[1]
+    const what = /Buy (.+?)(?: to make room for .+| to swap .+| and then .+| twice)?: /.exec(text)?.[1]
     if (what) {
       const level = port.city && LEVEL_KINDS.find((kind) => LEVELS[kind].name === what)
       if (level) return { kind: 'level', level, text }
       const upgrade = [...UPGRADES, ...GOODS, ...TOWN].find(({ name }) => name === what)
       if (upgrade) return { kind: 'buy', id: upgrade.id, text }
     }
+    const [, out, come] = /^Drop (.+) and sign (.+) in its place/.exec(text) ?? []
+    const [gone, instead] = [line(out), line(come)]
+    if (gone && instead) return { kind: 'swap', line: instead, gone, text }
     return named('sign', /line\. (.+) would fit best/) ?? named('more', /Ask (.+) for more sailings/) ?? named('fewer', /Ask (.+) for fewer sailings/)
       ?? named('drop', /Drop (.+)\./) ?? { kind: /^Save |^Get ships|catch up|^Working|dredger|typhoon|stopped/.test(text) ? 'wait' : 'none', text }
   }

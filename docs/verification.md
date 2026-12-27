@@ -42,8 +42,8 @@ and has to follow `main.ts` as `test/world.ts` does.
 ## The economy: a record that must match, and evaluations that only report
 
 `test/economy.test.ts` holds every price, payment and piece of advice to a record in `test/economy/today/`. It fails whenever one moves, meant or not; `docs/economy.md` says how to take a new state down. How the economy unfolds over days is
-a measurement and not a test: `npm run economy:quick` and `npm run economy` hold it against `test/economy/targets.ts` and never fail. Two faults known and not yet mended are kept as tests marked `test.fails`
-(`test/advice.test.ts`, `test/jam.test.ts`): the day one is mended its test fails, and the mark goes.
+a measurement and not a test: `npm run economy:quick` and `npm run economy` hold it against `test/economy/targets.ts` and never fail. A fault that is
+known and not yet mended is kept as a test marked `test.fails`: the day it is mended the test fails, and the mark goes. There is none just now.
 
 ## When a save cannot be read
 

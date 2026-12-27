@@ -9,7 +9,7 @@ import { outlook, steady, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { Advisor, type Step } from './advice'
+import { Advisor, swapOf, type Step } from './advice'
 import { URGENT } from './balance/pay'
 import { LEVELS, type LevelKind } from './city'
 import { portsOwn, restPay, rushPay, rushStake, spotBonus, spotFee, stagePay, usualBox, windowFor } from './economy'
@@ -699,6 +699,13 @@ export class Terminal {
     if (step.do === 'sign') {
       return { cause: null, stage: null, act: 'lines', line: step.line, text: `There is room for another line. ${name(step)} would fit best.` }
     }
+    const swap = swapOf(choice.plan)
+    const brings = `${sumOf(Number((gain * 60).toPrecision(2)))} a minute more`
+    const called = (id: string) => port.contract(id).line
+    if (swap && step.do === 'drop') {
+      const text = `Drop ${called(swap.gone)} and sign ${called(swap.line)} in its place`
+      return { cause: null, stage: null, act: 'lines', line: swap.gone, text: text.length + brings.length + 3 <= ROOM ? `${text}: ${brings}.` : `${text}.` }
+    }
     if (step.do === 'sail' || step.do === 'drop') {
       const text = step.do === 'drop' ? `Ships leave late: there are too many. Drop ${name(step)}.`
         : step.by > 0 ? `There is room for more ships. Ask ${name(step)} for more sailings.` : `Ships leave late: there are too many. Ask ${name(step)} for fewer sailings.`
@@ -708,8 +715,7 @@ export class Terminal {
     // What the step leads to, where it does not do much by itself.
     const last = steps.at(-1)!
     const other = steps.find((one) => one !== step && name(one) !== name(step))
-    const goal = steps.length === 1 ? '' : last.do === 'sign' ? ` to make room for ${name(last)}` : other ? ` and then ${name(other)}` : ' twice'
-    const brings = `${sumOf(Number((gain * 60).toPrecision(2)))} a minute more`
+    const goal = steps.length === 1 ? '' : swap ? ` to swap ${called(swap.gone)} for ${called(swap.line)}` : last.do === 'sign' ? ` to make room for ${name(last)}` : other ? ` and then ${name(other)}` : ' twice'
     const own = game.price(port, step.do === 'buy' ? step.id : 'tug')
     const needs = step.do === 'level' ? sumOf(price.cash) : own.cash > port.money ? sumOf(own.cash) : `${own.permits} permit${own.permits === 1 ? '' : 's'}`
     const texts = save ? [`Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}. ${brings}.`, `Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}.`,

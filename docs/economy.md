@@ -36,25 +36,46 @@ The player who follows the advice is a yardstick and not the usual player. Nothi
 
 The proposals in `candidates.ts` fit only what suits them: the goods yard's ladders (still a first price and a growth) and the prices of ports. The quay's early ladders are left alone, because nothing measured speaks against them.
 
-## Known gaps, to be closed before the numbers are balanced
+## Two gaps that were closed before the numbers are balanced
 
-**No swaps.** The advice adds lines and lets them go but never puts one in the place of another. At a week-old port the biggest line in place of a small one adds $31,000 to $39,000 a minute. With the dredging she needs that is paid back in 82 to 83 hours at the
-enthusiast's ports, and in 102 to 104 at those of somebody who only follows the advice, which is just past the limit of 100. So there the limit hides it as well. `test/advice.test.ts` holds it as a known failure.
+**One line in the place of another.** The advice now weighs it, with the dredging the new line needs and nothing more. What it counts:
 
-**The jam at the gate.** A stoppage (a storm, a strike) can leave a busy port jammed for an hour or more. How it comes about, from one jammed game replayed and six short runs made for it:
+- *Gain:* what the port keeps with the new line and without the old one, after the company's share and wages, late ships and lost bonuses counted in. The dredging is the whole price: letting a line go costs nothing.
+- *Name:* enough ships have to leave in time for either line to be signed anew, and the line let go has to be willing to come back as things stand. So nothing is advised that could not be taken back.
+- *Permits:* stamps are given by the ship and not by the box, so big ships in place of small ones bring fewer. No swap is named before the permits for everything still for sale are in hand. **This is what matters most.** With no more asked than that
+  a swap bring a larger share of cash than it costs of permits, the averages had a new port make eight swaps in its first eight hours, each of them sound by itself, and after eleven hours it kept $45,000 a minute in place of $112,000, short of permits all the way.
+- *The player's own arrangements:* a line with a berth kept for it is never the one to go.
+- *A line on top comes first:* where a line does well beside the others, letting one go has to bring another tenth. Without that, whoever had let one line go was told to let a second go before the new one had come.
 
-1. While work is stopped the lorries queueing at the booths stand still. After 15 seconds the rule for knots takes each for stuck and lets it through whoever is in front.
-2. So they come to stand on each other at the turn into the gate, where each blocks the ground the others need. From then on they get by only by that same rule, once in 15 seconds.
-3. The gate passes some 18 boxes a minute in place of about 70, all lorries are taken, the yard fills with imports, cranes wait, ships leave late. The averages know nothing of it, so the advice goes on saying that all is well.
+It counts neither the few minutes until the new line's first ship is worked nor what the player's own ships lose at fuller berths. At growing ports the advice is what it was: `npm run economy:quick` comes out the same to the last figure.
 
-It happened in 1 of 72 stoppages made for the purpose, at a port with everything but the last ladders, and never in the six hours without one. Not counting the time work is stopped as time stuck took away every knot in the same six runs. That is the mend
-to try first; it changes how the game plays, so it is not made here. `test/jam.test.ts` holds it as a known failure.
+*Played, not only worked out* (`Terminal`, three seeds, 90 minutes each after 20 to settle, a week-old Jelly Sound; money kept a minute):
+
+| | Before | After, averages | After, played | In time, played | Paid back, averages | Paid back, played |
+|---|---|---|---|---|---|---|
+| Polar in place of the feeder, eleven lines, free | $97,000 | +$13,500 | +$14,400 | 100% | at once | at once |
+| Titan in place of Skerry, advice follower, dredging $194M | $112,000 | +$30,900 | +$26,100 | 93% | 104 h | 124 h |
+| Titan in place of the feeder, enthusiast, dredging $194M | $111,000 | +$39,000 | +$16,500 | 86% | 83 h | 195 h |
+
+So a swap pays in all three, and in both of the last two it did better than the same line on top of the others. But **the averages think too well of the enthusiast's port**: they expect hardly a ship late there, and one in seven was. By what was played that swap is past the limit of
+100 hours, and the advice names it all the same. Why the averages miss it is not known. To be looked into before prices are set by paybacks at full ports.
+
+*What the limit of 100 hours keeps back* (`Advisor.standing.beyond`; 61 different ports as the third audit's players left them, by the averages): at 13 of them, all with twelve lines, the titan in place of a small line for the last dredging, $30,700 to $31,700 a minute more, paid back in 102 to 105 hours.
+At 4 more the same swap is within it, at 82 to 85 hours. The other way to the titan, with eleven to nineteen steps so that nobody has to go, takes 109 hours at best. Nothing else beyond the limit adds as much as $2,000 a minute. The limit stays as it is, and provisional.
+
+**The jam at the gate.** While work is stopped (a storm, a strike, a typhoon) the lorries queueing at the booths stand still, as they should. The rule for knots took each for stuck after 15 seconds and let it through whoever was in front, so they came to stand on each other at the turn into the gate, where
+they got by only by that same rule from then on. One stoppage in 72 left a busy port jammed for an hour or more. Now time while work is stopped is not counted as time stuck (`Vehicle.halted`). What had been counted before the stoppage still stands, so a real knot is undone after the same 15 seconds of
+work as ever. In the same six runs with twelve stoppages each there were 43 to 1,086 such knots, and now none. `test/jam.test.ts` holds both halves.
+
+## What the advice does not say
 
 **Nothing pays soon is not fully developed.** `Advisor.standing` tells them apart: `growth` is empty at a week-old port while `unbuilt` is 61. The screen says only that nothing pays for itself soon.
 
-## Going on past the fourth day
+## Going on past the fourth day: a problem of content and progression
 
-Not decided, and not only a matter of prices. Of the 61 steps left at that port only one plan adds much: the last dredging, thirteen steps with it and the biggest line, 31 hours of saving and 111 of payback. The others add next to nothing, since the port has all the ships it
+**Kept apart from the prices, by decision of 27 December 2026.** Most of what is left to build at a grown port brings next to nothing, and lower prices alone are not to be the answer. It is for the design of what there is to do and of how a port goes on growing, not for the calibration.
+
+By the averages, at a week-old small harbour: of the 61 steps left only the biggest line adds much: with the last dredging and thirteen steps, 31 hours of saving and 111 of payback, or with the dredging alone in place of a small line, 102 to 105. The others add next to nothing, since the port has all the ships it
 can take: more machines have nothing to do. **A lower price does not make a step worth building that adds nothing.** Ways to look at, each to be measured first:
 
 - the last dredging in several steps, each opening something, in place of one wall of $194M;

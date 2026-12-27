@@ -24,7 +24,7 @@ changed by whoever has a reason. What the code does today is no proof that it is
 | P1 | Machines stand where the counts say: cranes, gangs and blocks add up, each in a place that is open and may have it | `sound` in `books` and `play` |
 | P2 | Nothing goes past its most or below its least, and nothing saved is `NaN` | `sound` |
 | P3 | Every rule of pay and judgement is written once and holds in sight and out of it alike: money, stamps, name, run, fines | `quiet`, `rules`, `forecast` |
-| G1 | The advice changes nothing and forbids nothing. It never names what it reckons would bring nothing, nor a line it reckons would have ships leaving late, and it is the same however long the port has been looked at | `advice` |
+| G1 | The advice changes nothing and forbids nothing. It never names what it reckons would bring nothing, nor a line it reckons would have ships leaving late, nor one in place of another where that could not be taken back or costs permits the port still needs, and it is the same however long the port has been looked at | `advice` |
 | A1 | The simulation knows nothing of the page, the rules nothing of a port at work, a model nothing of the game's state; no file needs itself | `npm run lint` |
 | A2 | No failure is passed over in silence: no empty `catch`, no promise dropped | `npm run lint`, `rules` |
 | U1 | Every button is heard, by one handler | `rules` |

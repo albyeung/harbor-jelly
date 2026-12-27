@@ -1,8 +1,8 @@
 // What the port advises. The aim is not the best there is, only something safe, plain and worth doing; each test holds one part of that.
 import { expect, test } from 'vitest'
-import { Advisor, PATIENCE, SAFE, type Choice, type Step } from '../src/sim/advice'
+import { Advisor, PATIENCE, SAFE, swapOf, type Choice, type Step } from '../src/sim/advice'
 import { LEVEL_KINDS } from '../src/sim/city'
-import { COMPANY_SHARE, GOODS, PAYDAY, TOWN, UPGRADES, type Game, type Port, type UpgradeId } from '../src/sim/game'
+import { COMPANY_SHARE, GOODS, PAYDAY, PORTS, TOWN, UPGRADES, type Game, type Port, type UpgradeId } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
 import { reseed } from '../src/sim/random'
 import { Reader } from './playtest/reader'
@@ -443,13 +443,108 @@ function keenly(port: Port): void {
   Object.assign(port.levels, { carrierSpeed: 6, gate: 5, truckLoad: 2 })
 }
 
-// KNOWN GAP, to be closed before the numbers are balanced: the advice adds lines and lets them go, but never one for another. Here the biggest line in place of
-// a small one, with the dredging she needs, brings a third more and is paid back in 83 hours. (Where only the advice was followed there are fewer gate lanes, and it
-// takes 102 to 104, just past `PATIENCE`.) Once such a plan is found this test fails, and its `fails` goes.
-test.fails('a line that would do more good in place of another is found', () => {
-  const { game, port } = made('sound', keenly)
-  const plans = new Advisor(game, port).standing.growth
-  expect(plans.some(({ steps }) => steps.some((step) => step.do === 'sign') && steps.some((step) => step.do === 'drop'))).toBe(true)
+// The biggest line in place of a small one, with the dredging she needs: a third more, paid back in 83 hours.
+const swaps = (game: Game, port: Port) => {
+  const { growth, beyond } = new Advisor(game, port).standing
+  return [growth, beyond].map((plans) => plans.filter((plan) => swapOf(plan)))
+}
+test.each([['an enthusiast', keenly], ['a follower, once the channel is deep enough', (port: Port) => { weekOld(port); port.levels.dredge = 5 }]])(
+'a swap is carried through one step after the other and brings what was said: %s', (_, build) => {
+  const { game, port } = made('sound', build)
+  const before = comes(game, port)
+  const { plan } = new Advisor(game, port).choose()!
+  const { gone, line } = swapOf(plan)!
+  expect(line).toBe('titan')
+  const deep = port.levels.dredge === 5
+  expect(plan.price.cash).toBe(deep ? 0 : game.price(port, 'dredge').cash)
+  if (!deep) expect(plan.price.cash / plan.gain / 3600).toBeCloseTo(82.6, 0)
+  // What it says it costs is all it costs, and one step leads to the next.
+  const purse = port.money
+  const { contracts } = port
+  for (const step of [...(deep ? [] : [{ do: 'buy', id: 'dredge' }]), { do: 'drop', line: gone }, { do: 'sign', line }]) {
+    const choice = new Advisor(game, port).choose()!
+    expect(choice.step).toEqual(step)
+    act(game, port, choice.step)
+  }
+  expect(purse - port.money).toBe(plan.price.cash)
+  expect(new Set(port.contracts)).toEqual(new Set([...contracts.filter((id) => id !== gone), line]))
+  const after = comes(game, port)
+  // Of its own, the company's share and all wages paid.
+  expect(after.keeps - before.keeps).toBeCloseTo(plan.gain, 3)
+  expect(after.onTime).toBeGreaterThan(0.9)
+  // And there it rests: nobody is sent back and forth.
+  expect(swaps(game, port)).toEqual([[], []])
+})
+test('a swap that the limit of 100 hours keeps back is told apart from what is not worth doing', () => {
+  const { game, port } = made('sound', weekOld)
+  const [soon, later] = swaps(game, port)
+  expect(soon).toEqual([])
+  expect(later).toHaveLength(1)
+  const [{ price, gain }] = later
+  expect(price.cash / gain / 3600).toBeGreaterThan(100)
+  expect(price.cash / gain / 3600).toBeLessThan(106)
+  expect(new Advisor(game, port).choose()).toBe(null)
+})
+test('no swap is advised that would shake a port, undo what the player arranged or cost it permits it still needs', () => {
+  const found = (change: (port: Port) => void) => {
+    const { game, port } = made('sound', (one) => {
+      keenly(one)
+      change(one)
+    })
+    return swaps(game, port).flat()
+  }
+  expect(found(() => {})).toHaveLength(1)
+  // Big ships bring fewer stamps, and what is still for sale here takes 55 permits.
+  expect(found((port) => { port.permits = 54 })).toEqual([])
+  expect(found((port) => { port.permits = 55 })).toHaveLength(1)
+  // The new line wants a name of 90.
+  expect(found((port) => { port.reliability = 89 })).toEqual([])
+  // With a berth kept for it, a line is not the one to go, whichever would be otherwise.
+  const { gone } = swapOf(found(() => {})[0])!
+  const [other] = found((port) => { port.homes[gone] = 1 })
+  expect(swapOf(other)!.gone).not.toBe(gone)
+  expect(found((port) => { for (const id of port.contracts) port.homes[id] = 1 })).toEqual([])
+  // Where she would leave the port with too many late ships for its name to stay as good as she wants it, she is not asked for.
+  const slow = made('sound', (port) => {
+    keenly(port)
+    Object.assign(port.levels, { craneSpeed: 4, carrierSpeed: 2, carrier: 9 })
+  })
+  for (const plan of swaps(slow.game, slow.port).flat()) expect(plan.onTime).toBeGreaterThanOrEqual(slow.port.contract(swapOf(plan)!.line).minReliability / 100)
+  // Nor is anybody let go at a port that is still growing and, as such a port is, short of permits.
+  for (const { name, game, port } of ports) {
+    const held = port.permits
+    port.permits = Math.min(held, 6)
+    expect(swaps(game, port).flat(), name).toEqual([])
+    port.permits = held
+  }
+})
+test('a line takes nobody\'s place where the port is better off with both', () => {
+  const { game, port } = made('sound', (one) => {
+    keenly(one)
+    one.contracts = one.contracts.filter((id) => id !== 'grand')
+  })
+  const advisor = new Advisor(game, port)
+  expect(advisor.lines).toEqual(['grand'])
+  expect(advisor.choose()!.plan.steps).toEqual([{ do: 'sign', line: 'grand' }])
+})
+test('a swap is said in words that fit the panel and that a reader can act on', () => {
+  for (const [levels, wants] of [[{}, /^Buy Dredging to swap Baltic Feeder for /], [{ dredge: 5 }, /^Drop Baltic Feeder and sign .+ in its place: \$\d+k a minute more\.$/i]] as const) {
+    const play = new Play({ prepare: (game) => {
+      keenly(game.port)
+      Object.assign(game.port.levels, levels)
+      game.port.reliability = 100
+    } })
+    const { text } = play.terminal.diagnosis()
+    expect(text).toMatch(wants)
+    expect(text.length).toBeLessThanOrEqual(90)
+    const read = new Reader(play, play.game.port, () => {}).advice()
+    expect(read).toMatchObject('dredge' in levels ? { kind: 'swap', gone: 'feeder', line: 'titan' } : { kind: 'buy', id: 'dredge' })
+  }
+  // Whatever the names of the two.
+  for (const { contracts } of PORTS) {
+    const [one, two] = contracts.map(({ line }) => line.length).sort((a, b) => b - a)
+    expect('Drop  and sign  in its place.'.length + one + two).toBeLessThanOrEqual(90)
+  }
 })
 test('and it is there to be found', () => {
   const { game, port } = made('sound', keenly)
