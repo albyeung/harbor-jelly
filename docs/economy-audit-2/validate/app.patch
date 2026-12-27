@@ -1,0 +1,47 @@
+diff --git a/src/main.ts b/src/main.ts
+index 5f13492..0180c06 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -34,7 +34,7 @@ import { Folk, type Stray } from './folk'
+ import { stroller } from './malaga/cats'
+ import { CAT_SIZE, townLevel, townSteps } from './models/town'
+ import { GROUND_Y, ROAD } from './sim/layout'
+-import { random } from './sim/random'
++import { chance, random } from './sim/random'
+ import { Ledger } from './sim/ledger'
+ import { YARD_SIZE, blockCenter } from './sim/yard'
+ import { CATS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing } from './sim/city'
+@@ -766,11 +766,20 @@ function draw(all = false): void {
+ const fastForward = Number(params.get('ff') ?? 0)
+ if (fastForward) {
+   rush(fastForward)
++  for (const leg of (params.get('legs') ?? '').split(',').filter(Boolean)) {
++    const [id, seconds, buy] = leg.split(':')
++    const to = game.ports.find((one) => one.def.id === id)!
++    if (buy) { game.company = game.portPrice(to); game.expand(to); hush(to) }
++    game.active = game.ports.indexOf(to)
++    show()
++    rush(Number(seconds))
++  }
++  Object.assign(window, { audit: { game, events, terminal: () => worldOf(game.port).terminal } })
+   const { port, terminal } = worldOf(game.port)
+   console.log('STATS ' + JSON.stringify({
+     port: port.def.name, minutes: Math.round(game.time / 60), money: Math.round(game.money),
+     reliability: Math.round(port.reliability), ...port.stats, yard: Math.round(terminal.yardFill * 100),
+-    waiting: terminal.waiting, hint: terminal.hint(), rate: Math.round(port.rate * 60), company: Math.round(game.company),
++    waiting: terminal.waiting, hint: terminal.hint(), chance: chance(), hour: game.time, deciding: game.deciding, wage: game.wageLevel, permits: port.permits, lines: port.contracts, rate: Math.round(port.rate * 60), company: Math.round(game.company),
+     lost: Object.fromEntries(Object.entries(terminal.lost).map(([k, v]) => [k, Math.round(v)])),
+   }))
+ }
+diff --git a/src/sim/random.ts b/src/sim/random.ts
+index bdb2688..803febd 100644
+--- a/src/sim/random.ts
++++ b/src/sim/random.ts
+@@ -1,6 +1,6 @@
+ // The simulation's own source of chance, so a run can be repeated exactly from a seed.
+ // (Three.js draws on Math.random whenever it creates an object, which would otherwise shift every roll.)
+-let state = (Math.random() * 4294967296) >>> 0
++let state = Number(new URLSearchParams(location.search).get('seed')) >>> 0
+ 
+ export function reseed(seed: number): void {
+   state = seed >>> 0

@@ -36,8 +36,9 @@ writes down what came of it. It is for questions about the economy, not a check,
 says at its top what else it takes. It never touches the player's save. `test/playtest.test.ts` holds the harness it runs on (`Play` in `test/harness.ts`) to the game,
 and has to follow `main.ts` as `test/world.ts` does.
 
-- **Not yet up to date (2026-12-26):** its players still read the old figure on a line's card and pass over the line that the advice now names. Measure nothing with them before that is mended.
-- `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one.
+- The players read the screen's own words (`desk.ts`): change the advice or what a line's card says, and they have to be taught it. A test names any advice they do not know.
+- `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one. Its runs and
+  tools are kept on the branch `economy-audit-1`. `docs/economy-audit-2/` holds the same for commit `f8ffce3`.
 
 ## When a save cannot be read
 
