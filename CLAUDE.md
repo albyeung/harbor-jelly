@@ -9,6 +9,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   balance and what nobody has decided: `docs/invariants.md`.** Read that before changing a rule of the game.
 - `npm test` runs every test (`test/`), among them on-time service, no seizing up, and a player who follows the port's advice for half an hour. Run it after any
   change to `src/sim/`.
+- **A new machine, line, cargo, port or way of working: `docs/extending.md`** says how it gets into the forecast and the advice, and where the forecast is not to be trusted (a requirement for work to come).
 - **Prices, pay and everything else that is balance: `docs/economy.md`.** The numbers are in `src/sim/balance/`, the sums in `src/sim/economy.ts`. `npm run economy:quick` plays
   days by the averages and holds them against the aims in half a minute; `npm run economy` really plays them. Both report and never fail.
 - `npm run bench:accuracy` shows how near ports out of sight come to themselves (run it before and after touching `outlook.ts` or `rates.ts`), and `npm run bench:memory` what each port

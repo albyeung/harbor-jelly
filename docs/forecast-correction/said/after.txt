@@ -1,0 +1,7 @@
+late income error old 25.7 new 7.2 n 15
+late without 219 income error old 16.5 new 6.7 n 12
+late without 219 and 226 income error old 4.6 new 3.8 n 9
+purchases 5.2 1.5 without 219 truckLoad 1.6 1.5
+edge 0.02: played good 6 bad 0; right old 14 new 14 of 18
+edge 0.03: played good 6 bad 0; right old 14 new 14 of 18
+edge 0.05: played good 4 bad 0; right old 15 new 17 of 18

@@ -1,0 +1,72 @@
+luck in one comparison, one standard error: healthy 3.1%, late 5.4%
+
+PORT AND PURCHASE   income played | old, new / played | in time played old new | yard cranes played old new | boxes old, new / played
+202 yardSpreader        8852 | 1.03 1.02 | 100 100 100 |  31  27  27 | 1.02 1.02
+202 trailer             8513 | 1.07 1.01 | 100 100  92 |  31  34  32 | 1.02 1.02
+202 -                   8677 | 1.05 1.04 | 100 100  99 |  32  33  32 | 1.02 1.02
+201 -                   4729 | 1.01 1.01 | 100 100 100 |  35  33  33 | 1.02 1.02
+201 line                6828 | 1.01 1.01 | 100 100 100 |  49  45  45 | 0.97 0.97
+201 truckLoad           4733 | 1.01 1.01 | 100 100 100 |  30  25  28 | 1.02 1.02
+203 yardCrane           6510 | 0.79 0.77 | 100  51  48 |  33  32  32 | 0.99 0.98
+203 -                   6276 | 0.81 0.79 | 100  51  47 |  42  39  39 | 1.01 1.00
+203 truckLoad           6291 | 0.82 0.79 |  97  52  47 |  40  39  39 | 1.01 0.99
+204 -                   7187 | 0.98 0.97 | 100 100 100 |  30  30  29 | 0.99 0.99
+204 craneSpeed          7206 | 0.98 0.97 | 100 100 100 |  30  30  29 | 0.99 0.99
+204 line                8666 | 0.99 0.99 | 100 100 100 |  33  34  32 | 0.99 0.99
+205 -                 109825 | 1.10 1.05 |  12   6   5 |  66  47  62 | 1.06 1.02
+205 truckLoad         110665 | 1.10 1.04 |   6   6   4 |  66  48  64 | 1.09 1.03
+205 yardCrane         120881 | 1.01 0.98 |   8   6   5 |  55  39  52 | 1.06 1.03
+207 -                 169607 | 1.01 0.99 |  90  81  79 |  44  33  40 | 0.99 0.98
+207 truckLoad         171871 | 1.00 0.97 |  92  81  78 |  46  28  40 | 1.00 0.98
+226 -                 115920 | 0.67 0.87 |  24   2   6 |  84  66  83 | 0.70 0.90
+226 line              113929 | 0.66 0.85 |  11   2   5 |  85  66  83 | 0.70 0.91
+207 gate              169207 | 1.01 0.99 |  92  81  79 |  46  33  40 | 1.02 1.00
+226 yardSpreader      123976 | 0.65 0.88 |  43   2   9 |  84  61  79 | 0.70 0.95
+218 yardSpreader      265465 | 1.07 1.07 | 100 100 100 |  43  33  44 | 1.07 1.07
+219 -                  68063 | 0.52 0.91 | 100  84  92 |  45  31  48 | 0.52 0.97 PILING
+218 -                 266358 | 1.06 1.06 | 100 100 100 |  51  60  58 | 1.06 1.06
+219 truckLoad          66976 | 1.01 0.92 | 100 100  92 |  45  52  49 | 1.01 0.99
+219 trailer            69046 | 0.52 0.91 | 100  84  94 |  44  31  49 | 0.52 0.99 PILING
+218 line              277144 | 1.06 1.05 | 100 100 100 |  54  65  63 | 1.05 1.05
+
+PURCHASE            played  old  new (% of income)
+202 yardSpreader        2.0    0.0    0.5   even: even, even   (asked about the usual timetable 0.0, 0.3)
+202 trailer            -1.9   -0.1   -4.5   even: even, bad   (asked about the usual timetable -0.1, -1.8)
+201 line               44.4   44.8   44.6   good: good, good   (asked about the usual timetable -37.7, -38.2)
+201 truckLoad           0.1    0.0    0.0   even: even, even   (asked about the usual timetable 0.0, 0.0)
+203 yardCrane           3.7    0.4    0.7   even: even, even   (asked about the usual timetable 1.7, 0.7)
+203 truckLoad           0.3    0.9    0.1   even: even, even   (asked about the usual timetable 3.4, 0.1)
+204 craneSpeed          0.3    0.3    0.4   even: even, even   (asked about the usual timetable 0.3, 0.4)
+204 line               20.6   22.4   22.4   good: good, good   (asked about the usual timetable 22.1, 22.1)
+205 truckLoad           0.8    1.0   -0.8   even: even, even   (asked about the usual timetable 0.9, -0.8)
+205 yardCrane          10.1    1.0    2.7   even: even, good   (asked about the usual timetable 1.0, 2.6)
+207 truckLoad           1.3    0.2   -0.3   even: even, even   (asked about the usual timetable 0.2, -0.3)
+226 line               -1.7   -3.7   -3.7   even: bad, bad   (asked about the usual timetable -3.4, -3.3)
+207 gate               -0.2   -0.0   -0.0   even: even, even   (asked about the usual timetable -0.0, -0.0)
+226 yardSpreader        6.9    3.3    7.8   even: good, good   (asked about the usual timetable 3.3, 7.8)
+218 yardSpreader       -0.3    0.0    0.5   even: even, even   (asked about the usual timetable 0.0, 0.4)
+219 truckLoad          -1.6   90.2    0.2   even: good, even   (asked about the usual timetable 91.0, 0.3)
+219 trailer             1.4   -0.0    2.3   even: even, good   (asked about the usual timetable -0.0, -44.7)
+218 line                4.0    3.7    3.3   even: good, good   (asked about the usual timetable 3.6, 3.4)
+
+MEAN ERROR              old   new   (against the usual timetable: old  new)
+income late              25.7   7.2  24.3  11.5
+income healthy            8.0   8.2  16.7  18.3
+boxes, all               13.8   3.1  16.3   9.0
+in time, points          10.6  10.9  10.5  11.7
+yard cranes, points       9.0   3.0   9.6   4.1
+purchases, points         5.2   1.5   9.9   9.3
+stored ports kept back (28): income 11.8 > 11.0, median 8.1 > 10.8, within a fifth 24 > 24; boxes 8.9 > 8.3
+old: placed right 14 of 18; of the 2 that clearly did good or harm 2; harmful ones praised 0
+new: placed right 12 of 18; of the 2 that clearly did good or harm 2; harmful ones praised 0
+
+PASS 1a purchases: mean error at least a fifth smaller
+FAIL 1b purchases: at least as many placed right
+PASS 1c purchases: four in five of the clear ones right
+PASS 1d purchases: no more harmful ones praised
+PASS 2  income at late ports: smaller error
+PASS 3a ordinary ports played: income no more than 1 point worse
+PASS 3b ordinary ports stored: income and boxes no more than 1 point worse
+PASS 4a yard cranes: smaller error
+PASS 4b in time: no more than 1 point worse
+PASS 4c boxes: no more than 1 point worse

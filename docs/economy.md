@@ -58,7 +58,8 @@ It counts neither the few minutes until the new line's first ship is worked nor 
 | Titan in place of the feeder, enthusiast, dredging $194M | $111,000 | +$39,000 | +$16,500 | 86% | 83 h | 195 h |
 
 So a swap pays in all three, and in both of the last two it did better than the same line on top of the others. But **the averages think too well of the enthusiast's port**: they expect hardly a ship late there, and one in seven was. By what was played that swap is past the limit of
-100 hours, and the advice names it all the same. Why the averages miss it is not known. To be looked into before prices are set by paybacks at full ports.
+100 hours, and the advice names it all the same. Why is known since (`docs/forecast-diagnosis`): they
+make too little of the yard cranes' work with bigger lorries. A mended forecast was tried and not taken (`docs/forecast-correction`), so paybacks at full ports with bigger lorries are still not to be relied on.
 
 *What the limit of 100 hours keeps back* (`Advisor.standing.beyond`; 61 different ports as the third audit's players left them, by the averages): at 13 of them, all with twelve lines, the titan in place of a small line for the last dredging, $30,700 to $31,700 a minute more, paid back in 102 to 105 hours.
 At 4 more the same swap is within it, at 82 to 85 hours. The other way to the titan, with eleven to nineteen steps so that nobody has to go, takes 109 hours at best. Nothing else beyond the limit adds as much as $2,000 a minute. The limit stays as it is, and provisional.
