@@ -5,7 +5,7 @@ import { LEVEL_KINDS } from '../src/sim/city'
 import { COMPANY_SHARE, GOODS, PAYDAY, TOWN, UPGRADES, type Game, type Port, type UpgradeId } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
 import { reseed } from '../src/sim/random'
-import { Desk } from './playtest/desk'
+import { Reader } from './playtest/reader'
 import { Play, sim } from './harness'
 
 // A port by itself, with whatever it is to have. It is not at work: the advice needs only its numbers.
@@ -308,7 +308,7 @@ test('every text fits the panel and says to a reader what the advice means', () 
     const { terminal } = play
     const { text, buy: id, level, line, act } = terminal.diagnosis()
     expect(text.length, text).toBeLessThanOrEqual(90)
-    const read = new Desk(play, play.game.port, () => {}).advice()
+    const read = new Reader(play, play.game.port, () => {}).advice()
     if (act === 'save') expect(['wait', 'none'], text).toContain(read.kind)
     else if (id) expect(read, `${name}: ${text}`).toMatchObject({ kind: 'buy', id })
     else if (level) expect(read, `${name}: ${text}`).toMatchObject({ kind: 'level', level })

@@ -1,10 +1,13 @@
 // Holds the playtesting harness to the real game: what it leaves out must not change what happens, and what it writes
 // down must add up. The long runs themselves are not tests: see `playtest/run.mjs`.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { PORTS, type Game } from '../src/sim/game'
 import { reseed } from '../src/sim/random'
+import { Terminal } from '../src/sim/terminal'
 import { Play, type PlayOptions } from './harness'
+import { ALONE } from './playtest/alone'
 import { Desk } from './playtest/desk'
+import { Reader } from './playtest/reader'
 import { run } from './playtest/session'
 import { trial } from './playtest/trial'
 
@@ -200,12 +203,29 @@ describe('what a player reads on the screen', () => {
   const told = (index: number, text: string) => {
     const port = { def: PORTS[index] } as never
     const play = { terminal: { port, diagnosis: () => ({ text, act: undefined, full: false }) } } as never
-    return new Desk(play, port, () => {}).advice()
+    return new Reader(play, port, () => {}).advice()
   }
 
   it('takes the line the advice names, and no other', () => {
     for (const [index, { contracts }] of PORTS.entries()) for (const { id, line } of contracts) {
       expect(told(index, `There is room for another line. ${line} would fit best.`)).toMatchObject({ kind: 'sign', line: id })
     }
+  })
+})
+
+describe('players who measure the advice from outside', () => {
+  it.each(Object.entries(ALONE))('%s never hears it, nor what the averages say a line would bring', (name, player) => {
+    const heard = (['diagnosis', 'prospect'] as const).map((what) => vi.spyOn(Terminal.prototype, what).mockImplementation(() => { throw new Error(`${name} heard ${what}`) }))
+    let did = 0
+    try {
+      reseed(3)
+      const play = new Play()
+      const mind = { roll: () => 0.5, signedAt: {}, now: 0, memo: {} }
+      play.run(40 * MINUTE, () => {
+        mind.now = play.played
+        if (Math.round(play.played) % 60 === 0) player.look(new Desk(play, play.terminal.port, () => did++), mind)
+      })
+    } finally { for (const one of heard) one.mockRestore() }
+    if (name !== 'idle') expect(did).toBeGreaterThan(5)
   })
 })

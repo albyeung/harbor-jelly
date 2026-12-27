@@ -3,7 +3,8 @@
 import './browser'
 import type { Port } from '../../src/sim/game'
 import { outlook } from '../../src/sim/outlook'
-import { HOURS, PLAYERS, type Mind } from './players'
+import { HOURS, type Mind } from './mind'
+import { PLAYERS } from './players'
 import { begin } from './session'
 
 export interface Recovery {

@@ -1,48 +1,22 @@
-// What someone at the screen can see of a port, and what they can press. Nothing here looks past the interface: advice is
-// read from its words, and a line is judged by what its card says signing it would bring (`UI.lineSays`).
-import { CARGO, GOODS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
-import { LEVEL_KINDS, LEVELS, type LevelKind } from '../../src/sim/city'
-import { PUNCTUAL, type Terminal } from '../../src/sim/terminal'
+// What someone at the screen can see of a port, and what they can press, without the advice and without what a line's card foretells of signing it.
+// Nothing here looks past the interface. Whoever goes by the advice as well sits at a `Reader` (`reader.ts`).
+import { CARGO, GOODS, GOODS_SHARE, SAILINGS, TOWN, TOWN_PAYS, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
+import { CITY_PAYS, LEVEL_KINDS } from '../../src/sim/city'
+import type { Terminal } from '../../src/sim/terminal'
 import type { Play } from '../harness'
 
-export type Advice =
-  | { kind: 'buy'; id: UpgradeId; text: string }
-  | { kind: 'level'; level: LevelKind; text: string }
-  | { kind: 'sign' | 'more' | 'fewer' | 'drop'; line: string; text: string }
-  | { kind: 'wait' | 'free' | 'none'; text: string }
-// What a line's card says of signing it: that it brings more, that it does but ships may leave late, or that the port would be poorer.
-export type Fit = 'fine' | 'tight' | 'over'
+// What can be seen of a port at work: how busy its berths are, who waits, who asks to call.
+export type Sight = Pick<Terminal, 'load' | 'waiting' | 'requests' | 'fits' | 'accept' | 'urgent' | 'reckon' | 'hurryIn'>
 
 export class Desk {
-  constructor(readonly play: Play, readonly port: Port, private note: (kind: string, what: string, price?: Price) => void) {}
+  constructor(protected readonly play: Play, readonly port: Port, private note: (kind: string, what: string, price?: Price) => void) {}
 
   get game() { return this.play.game }
   get onScreen(): boolean { return this.play.terminal.port === this.port }
-  // Only the port on screen has cranes and a queue to look at, and advice to give.
-  get terminal(): Terminal {
+  // Only the port on screen has cranes and a queue to look at.
+  get terminal(): Sight {
     if (!this.onScreen) throw new Error(`${this.port.def.name} is not on screen`)
     return this.play.terminal
-  }
-
-  // What the words ask for, by the names on the cards.
-  advice(): Advice {
-    const { text } = this.terminal.diagnosis()
-    const { port } = this
-    const line = (name: string | undefined) => port.def.contracts.find((c) => c.line === name)?.id
-    const named = (kind: 'sign' | 'more' | 'fewer' | 'drop', words: RegExp): Advice | null => {
-      const id = line(words.exec(text)?.[1])
-      return id === undefined ? null : { kind, line: id, text }
-    }
-    if (/take any berth/.test(text)) return { kind: 'free', text }
-    const what = /Buy (.+?)(?: to make room for .+| and then .+| twice)?: /.exec(text)?.[1]
-    if (what) {
-      const level = port.city && LEVEL_KINDS.find((kind) => LEVELS[kind].name === what)
-      if (level) return { kind: 'level', level, text }
-      const upgrade = [...UPGRADES, ...GOODS, ...TOWN].find(({ name }) => name === what)
-      if (upgrade) return { kind: 'buy', id: upgrade.id, text }
-    }
-    return named('sign', /line\. (.+) would fit best/) ?? named('more', /Ask (.+) for more sailings/) ?? named('fewer', /Ask (.+) for fewer sailings/)
-      ?? named('drop', /Drop (.+)\./) ?? { kind: /^Save |^Get ships|catch up|^Working|dredger|typhoon|stopped/.test(text) ? 'wait' : 'none', text }
   }
 
   // What a card says still stands in the way of buying something: nothing, or what is short.
@@ -69,22 +43,18 @@ export class Desk {
     return true
   }
 
-  // What a line's card says signing it would add a minute, to the two figures it is shown with, and in which of its three ways it says so.
-  more(c: Contract): number { return Number(this.terminal.prospect(c).more.toPrecision(2)) }
-  fit(c: Contract): Fit {
-    const { more, onTime } = this.terminal.prospect(c)
-    return more <= 0 ? 'over' : onTime < PUNCTUAL ? 'tight' : 'fine'
-  }
   // What a line brings a minute by the terms on its card, if she leaves on time.
   value(c: Contract): number {
     const { port } = this
     return (((c.unload + c.load) * c.fee * port.worth + c.bonus) * port.appeal * 60) / port.every(c)
   }
   get signable(): Contract[] { return this.port.def.contracts.filter((c) => this.port.canSign(c.id)) }
+  // What its card says, for whoever reads it.
+  protected says(_: Contract): string { return '' }
   sign(c: Contract): boolean {
-    const fit = this.fit(c)
+    const says = this.says(c)
     this.game.sign(this.port, c.id)
-    this.note('sign', `${c.id} ${fit}`)
+    this.note('sign', says ? `${c.id} ${says}` : c.id)
     return true
   }
   drop(id: string): void {
@@ -125,16 +95,16 @@ export class Desk {
       return sum + ((c.unload + c.load) * c.fee * 60) / port.every(c)
     }, 0) * port.appeal
     const list: ReturnType<Desk['extras']> = GOODS.filter(({ id }) => this.open(id)).map(({ id, pays }) => ({
-      what: id, gain: boxes * 0.025 * port.fill(id) * (pays - 1), price: game.price(port, id), buy: () => this.buy(id),
+      what: id, gain: boxes * GOODS_SHARE * port.fill(id) * (pays - 1), price: game.price(port, id), buy: () => this.buy(id),
     }))
     if (port.city) {
       for (const kind of LEVEL_KINDS) {
         const price = game.levelPrice(port, kind)
-        list.push({ what: `city ${kind}`, gain: this.gross * 0.02, price, buy: () => game.level(port, kind) && (this.note('buy', `city ${kind}`, price), true) })
+        list.push({ what: `city ${kind}`, gain: this.gross * CITY_PAYS, price, buy: () => game.level(port, kind) && (this.note('buy', `city ${kind}`, price), true) })
       }
       return list
     }
-    for (const { id } of TOWN) if (this.open(id)) list.push({ what: id, gain: this.gross * 0.01, price: game.price(port, id), buy: () => this.buy(id) })
+    for (const { id } of TOWN) if (this.open(id)) list.push({ what: id, gain: this.gross * TOWN_PAYS, price: game.price(port, id), buy: () => this.buy(id) })
     return list
   }
 

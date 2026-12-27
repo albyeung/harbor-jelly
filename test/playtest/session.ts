@@ -2,7 +2,8 @@
 import { reseed } from '../../src/sim/random'
 import { Play } from '../harness'
 import { wipe } from './browser'
-import { HOURS, PLAYERS, type Mind } from './players'
+import { HOURS, type Mind } from './mind'
+import { PLAYERS } from './players'
 import { Record_ } from './record'
 
 export interface Plan { player: string; hours: string; seed: number; start?: string; days?: number; length: number; every?: number; luck?: number; step?: number; hasty?: boolean; events?: boolean; owned?: string; keep?: number[]; founds?: boolean }

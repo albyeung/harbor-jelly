@@ -1,33 +1,18 @@
-// Ways to play. Each is a rule that can be read and argued with, not a claim about how many people play like that.
+// Ways to play that go by the advice, by what a line's card foretells, or by both, and the list of all there are. Each is a rule that can be read and argued with, not a claim about how many people play like that.
 import type { PortEvent } from '../../src/sim/events'
-import { GOODS, TOWN, UPGRADES, type Contract, type UpgradeId } from '../../src/sim/game'
-import { CHAIN, Desk, type Fit } from './desk'
+import { UPGRADES, type UpgradeId } from '../../src/sim/game'
+import { ofPurse } from '../../src/sim/economy'
+import { CUSTOMS, HEARING } from '../../src/sim/balance/events'
+import { ALONE } from './alone'
+import { CHAIN } from './desk'
+import { SELDOM, every, id, ignored, shed, since, times, type Mind, type Player as Anyone } from './mind'
+import type { Fit, Reader } from './reader'
 
-export interface Mind { roll: () => number; signedAt: Record<string, number>; now: number; memo: Record<string, number> }
-export interface Player {
-  about: string
-  // Seconds from one look at the game to the next, while it is open.
-  every: (mind: Mind) => number
-  // How likely a rare decision, which chimes and sends a notification, brings the player over in time.
-  alert: number
-  answer: (event: PortEvent, desk: Desk, mind: Mind) => number
-  // One look at one port.
-  look: (desk: Desk, mind: Mind) => void
-  // Whether ports are bought as soon as the company can.
-  founds: boolean
-}
-
-const every = (from: number, to = from) => ({ roll }: Mind) => from + roll() * (to - from)
-const id = ({ port }: Desk) => port.def.id
-const since = (desk: Desk, mind: Mind) => mind.now - (mind.signedAt[id(desk)] ?? -Infinity)
-const ignored = (event: PortEvent) => event.fallback
-const SELDOM = every(600, 1800)
-// The berths busier than this are taken to have no room for another line, by whoever goes by that figure alone.
-const ROOM_TO_GROW = 0.6
+export type Player = Anyone<Reader>
 
 // Does what the port's advice says, and nothing it does not. Returns false when there was nothing to be done. `heed` is what the card of the
 // line it names has to say as well.
-function follow(desk: Desk, mind: Mind, heed: Fit[] = ['fine', 'tight']): boolean {
+function follow(desk: Reader, mind: Mind, heed: Fit[] = ['fine', 'tight']): boolean {
   const { port } = desk
   const advice = desk.advice()
   switch (advice.kind) {
@@ -50,25 +35,23 @@ function follow(desk: Desk, mind: Mind, heed: Fit[] = ['fine', 'tight']): boolea
   }
   return false
 }
-const times = (n: number, act: () => boolean) => { while (n-- > 0 && act()); }
-
 // Weighs an answer by its card alone.
-function weigh(event: PortEvent, desk: Desk): number {
+function weigh(event: PortEvent, desk: Reader): number {
   const minute = Math.max(1, desk.port.rate * 60)
   switch (event.title) {
     case 'Storm front on the forecast': return 0
     // How busy the berths are at a port the player has left since cannot be seen, and then the answer is no.
     case 'Unscheduled call requested': return desk.onScreen && desk.terminal.load < 0.7 && desk.terminal.waiting === 0 ? 0 : 1
     case 'Dockers ask for a raise': return 1
-    case 'Customs crackdown': return Math.max(150, desk.port.money * 0.08) < minute * 1.5 ? 0 : 1
-    case 'Council hearing on the port': return Math.max(600, desk.port.money * 0.15) < minute * 20 ? 0 : 1
+    case 'Customs crackdown': return ofPurse(CUSTOMS.fee, desk.port.money) < minute * 1.5 ? 0 : 1
+    case 'Council hearing on the port': return ofPurse(HEARING.gift, desk.port.money) < minute * 20 ? 0 : 1
   }
   return event.fallback
 }
 
 // What each step on offer would bring a minute, as far as the cards and the advice let anyone tell, and the best for its
 // price. A chain upgrade the advice names is taken to be worth some of what the port takes in and some of the next line.
-function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean }): boolean {
+function invest(desk: Reader, { horizon, town }: { horizon: number; town: boolean }): boolean {
   const { port, game } = desk
   const advice = desk.advice()
   const named: UpgradeId[] = advice.kind === 'buy' ? [advice.id] : []
@@ -98,7 +81,7 @@ function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean 
 }
 
 // Fits out a berth for the line with the biggest bonus and gives it first call on tractors.
-function arrange(desk: Desk): void {
+function arrange(desk: Reader): void {
   const { port, game } = desk
   const { quays } = port
   if (quays.length < 2 || port.contracts.length < 4) return
@@ -113,34 +96,13 @@ function arrange(desk: Desk): void {
 }
 
 // Takes the line whose card promises most, whatever the advice says, among those whose cards say what they should.
-const lines = (desk: Desk, mind: Mind, heed: Fit[], wait: number): boolean => {
+const lines = (desk: Reader, mind: Mind, heed: Fit[], wait: number): boolean => {
   if (since(desk, mind) < wait) return false
   const best = desk.signable.filter((c) => heed.includes(desk.fit(c))).sort((a, b) => desk.more(b) - desk.more(a))[0]
   if (!best) return false
   mind.signedAt[id(desk)] = mind.now
   return desk.sign(best)
 }
-// A line that is too much is let go once the port has been in the red for a while.
-const shed = (desk: Desk, mind: Mind, floor: number) => {
-  const { port } = desk
-  if (port.reliability >= floor || port.contracts.length < 2 || since(desk, mind) < 900) return
-  mind.signedAt[id(desk)] = mind.now
-  desk.drop(port.contracts.at(-1)!)
-}
-
-const MOVERS: UpgradeId[] = ['berth', 'crane', 'craneSpeed', 'spreader', 'carrier', 'carrierSpeed', 'trailer', 'yardCrane', 'yardBlock', 'tug']
-// Lines taken and let go by somebody who only watches the ships: one more once the port has kept up for a quarter of an hour, the last one gone when it does not.
-function unread(desk: Desk, mind: Mind, order: (a: Contract, b: Contract) => number): void {
-  const { port, terminal } = desk
-  shed(desk, mind, 50)
-  if (since(desk, mind) < 900 || port.reliability < 95 || terminal.waiting > 0 || terminal.load > ROOM_TO_GROW) return
-  const [next] = desk.signable.sort(order)
-  if (next) {
-    mind.signedAt[id(desk)] = mind.now
-    desk.sign(next)
-  } else if (port.def.contracts.some((c) => port.blocker(c.id) === 'Needs dredging')) desk.buy('dredge')
-}
-
 const shipowner = (stubborn: boolean): Player => ({
   about: 'Opens the second stretch of quay as a shipyard and builds ships of its own as fast as the slip allows, for as long as the berths are said to be under 60% busy. Otherwise follows the advice.',
   every: every(60), alert: 0.6, answer: weigh, founds: true,
@@ -192,8 +154,7 @@ const expert = (without: Habit[], seldom = false): Player => {
   }
 }
 
-export const PLAYERS: Record<string, Player> = {
-  idle: { about: 'Never touches anything. A control, not a way to play.', every: every(3600), alert: 0, answer: ignored, founds: false, look: () => {} },
+const READERS: Record<string, Player> = {
   spectator: {
     about: 'Looks in once an hour and does the one thing the advice says. Never answers an event.',
     every: every(3600), alert: 0, answer: ignored, founds: true, look: (desk, mind) => void follow(desk, mind),
@@ -236,27 +197,6 @@ export const PLAYERS: Record<string, Player> = {
   'advice seldom': {
     about: 'Does what the advice says and nothing else, as the advice follower, but looks in every 10 to 30 minutes and then does all of it.',
     every: SELDOM, alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(12, () => follow(desk, mind)),
-  },
-  // Two who never read the advice, nor what a card foretells: they measure the advice from outside. Both go by what can be seen in the port and by prices.
-  cheapest: {
-    about: 'Looks every minute. Buys whatever on the quay costs least, and signs the next line on the list once every ship has left on time for a while and none waits.',
-    every: every(60), alert: 0, answer: ignored, founds: true,
-    look: (desk, mind) => {
-      unread(desk, mind, (a, b) => desk.port.def.contracts.indexOf(a) - desk.port.def.contracts.indexOf(b))
-      times(3, () => { const id = desk.cheapest(CHAIN); return id !== null && desk.buy(id) })
-    },
-  },
-  'by eye': {
-    about: 'Looks every minute. While ships wait offshore it buys for the quay whatever costs least of what moves boxes, else what costs least anywhere, goods yard and town too. Signs the richest line by its terms once the port keeps up.',
-    every: every(60), alert: 0, answer: ignored, founds: true,
-    look: (desk, mind) => {
-      unread(desk, mind, (a, b) => desk.value(b) - desk.value(a))
-      times(3, () => {
-        const { port, game, terminal } = desk
-        const id = terminal.waiting > 0 ? desk.cheapest(MOVERS) : desk.cheapest([...CHAIN, ...GOODS.map((one) => one.id), ...TOWN.map((one) => one.id)])
-        return id !== null && game.canBuy(port, id) && desk.buy(id)
-      })
-    },
   },
   careful: {
     about: 'As the advice follower, but leaves a line alone whose own card says that ships may leave late.',
@@ -304,22 +244,7 @@ export const PLAYERS: Record<string, Player> = {
   // As the fleet player, but it holds on to its lines however late their ships are, saving for its yard all the while.
   stubborn: shipowner(true),
 }
-for (const habit of ['goods', 'town', 'rush', 'spot', 'berth', 'forecast', 'events'] as const) PLAYERS[`no ${habit}`] = enthusiast(habit)
+for (const habit of ['goods', 'town', 'rush', 'spot', 'berth', 'forecast', 'events'] as const) READERS[`no ${habit}`] = enthusiast(habit)
 
-// When the game is open. `always` leaves the strip up; the others close it, in seconds open and seconds shut by turns.
-export const HOURS: Record<string, { about: string; turns: [open: number, shut: number][] }> = {
-  always: { about: 'Never closed', turns: [] },
-  workday: { about: 'Up for eight hours, closed for sixteen', turns: [[8 * 3600, 16 * 3600]] },
-  visits: {
-    about: 'Four visits of a quarter of an hour a day, four hours apart, and a night',
-    turns: [[900, 3.75 * 3600], [900, 3.75 * 3600], [900, 3.75 * 3600], [900, 11.75 * 3600]],
-  },
-  // Three to four hours a day in two sittings, five hours between them, and a night.
-  'day 3h': { about: 'Two hours and one', turns: [[2 * 3600, 5 * 3600], [3600, 16 * 3600]] },
-  'day 3.5h': { about: 'Two hours and one and a half', turns: [[2 * 3600, 5 * 3600], [1.5 * 3600, 15.5 * 3600]] },
-  'day 4h': { about: 'Two hours, twice', turns: [[2 * 3600, 5 * 3600], [2 * 3600, 15 * 3600]] },
-  glances: {
-    about: 'Six visits of three minutes a day, three hours apart, and a night',
-    turns: [...Array.from({ length: 5 }, (): [number, number] => [180, 3 * 3600 - 180]), [180, 9 * 3600 - 180]],
-  },
-}
+// Everybody, by name.
+export const PLAYERS: Record<string, Player> = { ...ALONE, ...READERS }

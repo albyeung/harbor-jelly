@@ -91,6 +91,15 @@
       }
     },
     {
+      // Players who are to measure the advice from outside may not hear it, nor what the averages know. They have what `Desk` shows them.
+      "files": ["test/playtest/{alone,desk,mind}.ts"],
+      "rules": {
+        "typescript/no-restricted-imports": ["error", { "patterns": [
+          { "group": ["**/advice", "**/outlook", "**/rates", "./reader", "./players"], "message": "These players may not hear the advice or look into the averages. Whoever does belongs in `players.ts`." }
+        ] }]
+      }
+    },
+    {
       // A model shows what it is told. It takes lists and sizes from the game, never its state.
       "files": ["src/models/**/*.ts", "src/malaga/**/*.ts", "src/kit.ts", "src/style.ts", "src/trim.ts"],
       "rules": {

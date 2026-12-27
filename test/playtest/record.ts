@@ -6,7 +6,7 @@ import type { Quiet } from '../../src/sim/quiet'
 import type { Terminal } from '../../src/sim/terminal'
 import type { Call } from '../../src/sim/ship'
 import type { Play } from '../harness'
-import { Desk } from './desk'
+import { Reader } from './reader'
 
 export type Source = 'boxes' | 'bonus' | 'spot' | 'rush' | 'yards' | 'fleet' | 'fines' | 'offline' | 'unseen'
 const SOURCES: Source[] = ['boxes', 'bonus', 'spot', 'rush', 'yards', 'fleet', 'fines', 'offline', 'unseen']
@@ -76,8 +76,8 @@ export class Record_ {
     }
   }
 
-  desk(play: Play, port: Port): Desk {
-    return new Desk(play, port, (kind, what, price) => this.did(port, kind, what, price))
+  desk(play: Play, port: Port): Reader {
+    return new Reader(play, port, (kind, what, price) => this.did(port, kind, what, price))
   }
   did(port: Port, kind: string, what: string, price?: Price): void {
     this.acts++
@@ -151,7 +151,7 @@ export class Record_ {
   private hold(play: Play): Hold {
     const { port } = play.terminal
     if (port !== play.game.owned[0]) return 'elsewhere'
-    const desk = new Desk(play, port, () => {})
+    const desk = new Reader(play, port, () => {})
     const advice = desk.advice()
     if (advice.kind === 'wait') return 'wait'
     if (advice.kind === 'fewer') return 'full'
