@@ -154,6 +154,46 @@ The averages stand up at such ports: real first ports made 0.97 to 1.06 of them 
 
 The advice names only the quay, on purpose. So the player who follows it is on the weakest of these paths, and nothing tells them. That is a matter for "comfortable recommended progression", more than for prices.
 
+### The 770 hours, step by step [sum]
+
+A small port with goods yard and town complete, $65M of quay bought, making $150,900 a minute. What is left costs $3,053M and brings $66,000 a minute more, which is the 770 hours. `ladder.ts` takes it apart: it buys whichever step pays back soonest, chooses lines and sailings anew after each, and goes on to the end. Wages are not counted.
+
+| | Step and level | Price of this step | Adds a minute | **This step pays back in** | Spent since the start | All so far pays back in |
+|---|---|---|---|---|---|---|
+| 1 | Dredging 5 of 5 | $193.6M | $55,028 | 59 h | $193.6M | 59 h |
+| 2 | Crane drives 11 of 15 | $11.9M | $1,937 | 103 h | $205.5M | 60 h |
+| 3 | Big spreaders 2 of 2 | $80.0M | $4,287 | 311 h | $285.5M | 78 h |
+| 4 | Yard crane drives 10 of 14 | $11.9M | $523 | 380 h | $297.5M | 80 h |
+| 5 | Tugs 7 of 8 | $13.0M | $699 | 309 h | $310.4M | 83 h |
+| 6 | Crane drives 12 of 15 | $28.7M | $596 | 802 h | $339.1M | 90 h |
+| 7 | Yard crane drives 11 of 14 | $28.7M | $507 | 943 h | $367.8M | 96 h |
+| 8 | Crane drives 13 of 15 | $68.8M | $526 | 2,179 h | $436.6M | 114 h |
+| 9 | Yard spreaders 2 of 2 | $50.0M | $480 | 1,735 h | $486.6M | 126 h |
+| 10 | Tugs 8 of 8 | $77.8M | $111 | 11,671 h | $564.3M | 145 h |
+| 11 | Crane drives 14 of 15 | $165.1M | $62 | 44,705 h | $729.4M | 188 h |
+| 12 | Tractor engines 11 of 15 | $11.9M | $2 | 86,871 h | $741.4M | 191 h |
+| 13 | Crane drives 15 of 15 | $396.3M | $21 | 309,783 h | $1,138M | 293 h |
+| 14 | Tractor engines 12 of 15 | $28.7M | nothing (within $1) | never | $1,166M | 300 h |
+| 15 | Stack height 4 of 4 | $21.0M | nothing (within $1) | never | $1,187M | 305 h |
+| 16 | Faster trucks 10 of 12 | $23.2M | nothing (within $1) | never | $1,211M | 311 h |
+| 17 | Bigger loads 3 of 3 | $150.0M | nothing (within $1) | never | $1,361M | 350 h |
+| 18 | Tractor engines 13 of 15 | $68.8M | nothing (within $1) | never | $1,429M | 368 h |
+| 19 | Yard crane drives 12 of 14 | $68.8M | nothing (within $1) | never | $1,498M | 385 h |
+| 20 | Faster trucks 11 of 12 | $62.8M | nothing (within $1) | never | $1,561M | 402 h |
+| 21 | Tractor engines 14 of 15 | $165.1M | nothing (within $1) | never | $1,726M | 444 h |
+| 22 | Yard crane drives 13 of 14 | $165.1M | nothing (within $1) | never | $1,891M | 487 h |
+| 23 | Faster trucks 12 of 12 | $169.5M | nothing (within $1) | never | $2,061M | 530 h |
+| 24 | Stacked loads 3 of 3 | $200.0M | nothing (within $1) | never | $2,261M | 582 h |
+| 25 | Tractor engines 15 of 15 | $396.3M | nothing (within $1) | never | $2,657M | 684 h |
+| 26 | Yard crane drives 14 of 14 | $396.3M | nothing (within $1) | never | $3,053M | 786 h |
+
+- **770 hours is an average of things that have nothing in common.** One purchase, the last dredging, is 6% of the money and brings 83% of the gain, in 59 hours. The first nine are $487M and bring nearly all of it. The last $2,570M bring some $200 a minute between them.
+- **Why.** After the dredging the port runs out of ships, not of machines: twelve of its thirteen lines are signed, most at their most sailings, and every ship leaves in time. Faster machines have nothing left to do.
+- **What a step adds depends on what is there.** Bought by itself at the start, the first of these yard crane drives adds $9 a minute and the second big spreader $2,100; in their place in the row, $520 and $4,300. Taken away from the finished quay, whole ladders are worth: crane drives 11 to 15 $4,400 a minute, spreader $2,800, tugs $900, yard crane drives $200, and tractor engines, truck speed, loads and heights less than $40 each.
+- **How sure.** These are the averages, not play. The finished corner is where they have been checked least, and differences of a few dollars mean nothing. The order of size is safe. Lines chosen a little better or worse move the total by 1% ($215,600 here, $217,100 in the table above).
+
+**Open question, not to be settled here: what are these steps for?** Three kinds could be told apart: *core development* (what a port needs, paid back within hours), *late development* (the last dredging, the next crane drives, the second big spreader: days), and *completion* (the rest: never paid back, bought for having it). If the last is meant, the game could say so. If not, there would have to be ships for the machines to serve, or other prices. Nothing is changed for now.
+
 ### Is the limit on time away meant to be there?
 
 The rule and its test say half. Nothing in the game itself promises the player a share; only the homes card says that a port earns more while away.
@@ -296,6 +336,18 @@ That crane step cost $0.9M to $2.1M, more than any of these ports had, and by th
 
 **For the economy:** later ports may be taken to grow like the first **if the player stays a while or the advice is mended**. Until then an estimate for quick visits is too hopeful. The advice also still names lines whose own cards warn of late ships, which ruined the hourly player's port in 8 of 12 runs.
 
+### With the advice mended [run]
+
+The branch `advice-protocol` has new advice, not merged yet. The six stalled companies again, a minute at a port, one trial each, four hours:
+
+| Second port, income by the averages | Start | Old advice, 4 hours | New advice, 4 hours |
+|---|---|---|---|
+| Six companies | $2,500 to $4,100 | $3,400 to $14,900 (four of six under $4,100) | $20,700 to $48,500 |
+
+A first port left open with the advice follower (12 seeds before, 4 after): after 2 hours $900 a minute before and $3,600 after, after 6 hours $3,300 and $14,000. Ships late or turned away: 0 to 4% before (8 hours), 3 to 5% after (6 hours). The company had the $75,000 for a second port after 5.3 to 5.7 hours of play; before, in none of 12 runs of 8 hours.
+
+**So everything above about how fast the advice follower gets on is out of date once that is merged**: port 2, the seven days for port 10, and the price that fits them. That is for the new baseline.
+
 ### Which figures for 3 to 4 hours a day were played
 
 | Figure | Basis |
@@ -336,4 +388,4 @@ Pecorella, *The Math of Idle Games*, [part I](https://www.gamedeveloper.com/desi
 
 ## To do it again
 
-`docs/company-economy/`: `ceiling.ts` (section 1), `growth.ts` (one port over days, kept in `curves/`), `company.py` (sections 2, 3), `laws.py` and `rules.py` (sections 4, 5), `second.py` (second ports), `state.py` (whether schedules can stand in for each other: they cannot), `value.ts` (quay against goods and town), `bonus.py` (milestones), `stall_plans.py`, `test/playtest/stall.ts`, `stall.py` and `runs/stall.jsonl.gz` (the stall test), `stalled.ts` (what the stalled ports could have bought). The `.ts` files are bundled as `docs/economy-audit-2/README.md` shows; the `.py` files are run from their own folder.
+`docs/company-economy/`: `ceiling.ts` (section 1), `growth.ts` (one port over days, kept in `curves/`), `company.py` (sections 2, 3), `laws.py` and `rules.py` (sections 4, 5), `second.py` (second ports), `state.py` (whether schedules can stand in for each other: they cannot), `value.ts` (quay against goods and town), `bonus.py` (milestones), `stall_plans.py`, `test/playtest/stall.ts`, `stall.py` and `runs/stall.jsonl.gz` (the stall test), `stalled.ts` (what the stalled ports could have bought), `ladder.ts` and `runs/ladder.json` (the last steps of the quay one by one), `runs/stall-new-advice.jsonl.gz` (the stall test with the new advice). The `.ts` files are bundled as `docs/economy-audit-2/README.md` shows; the `.py` files are run from their own folder.
