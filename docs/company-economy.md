@@ -8,7 +8,9 @@ Every figure carries one of three marks:
 - **[sum]** worked out with the game's own averages (`outlook`) and prices. No game is played.
 - **[beyond]** a formula carried past anything that exists or was run.
 
-No new runs were made for this.
+One new experiment was run for this, the stall test of section 6. Everything else is archived or worked out.
+
+**Decided since the first version:** goods yard and town count as development. The 100-hour cutoff is not a requirement, and halfway is not defined yet. `n^2` prices look promising, with waits that may go on growing past port 10. No surcharge or discount for how developed the other ports are: if more is needed, look at company-wide benefits from milestones.
 
 ## 1. What the game does now
 
@@ -82,7 +84,9 @@ Over the long run neglect does cost: never touching any port but the first puts 
 
 ## 3. Measuring a port's development
 
-Proposed definition, one number per kind of port:
+**Not settled.** What follows was the first proposal; the 100 hours in it are my choice and move the answer a great deal. What ports really do comes after it.
+
+First proposal, one number per kind of port:
 
 1. **Policy:** follows the advice, and spends what is left on whichever goods or town step pays back soonest.
 2. **Grown:** the day it has bought every step that pays back within 100 running hours. Beyond that lie the $200M steps, which take the whole ladder to over 1,600 running hours for almost nothing.
@@ -100,6 +104,72 @@ By the sum, slowed 1.8 times (see section 6), a small port is halfway after 4.2 
 | **Rotterdam** | **$16k** | $150k |
 
 Halfway in time falls on the steepest part of the curve, so a day either way changes it a good deal. Rotterdam is behind there and catches up later; its tide deserves a real run before any number is fixed.
+
+### What development really looks like
+
+First port, eight hours a day, middle run, income in thousands a minute [run]:
+
+| Hours played | 2 | 4 | 6 | 8 | 10 | 12 | 16 | 20 | 24 |
+|---|---|---|---|---|---|---|---|---|---|
+| Advice only | 0.9 | 2.0 | 3.1 | 4.1 | 7.4 | 12.4 | 17.7 | 15.5 | 16.8 |
+| Uses everything | 1.5 | 3.9 | 5.7 | 8.2 | 18.3 | 22.2 | 55.6 | 73.3 | 88.4 |
+| Plans ahead | 2.0 | 3.1 | 6.5 | 15.8 | 24.7 | 33.9 | 57.0 | 77.0 | 74.8 |
+
+- Advice only: finished growing after about 14 hours, at $17,000. The purchases left are $2M to $13M each and add next to nothing.
+- Uses everything: still growing at 24 hours, with 0 to 8 of the 85 goods and town steps left to buy.
+- The path is the same in the sum: cheap quay first, then goods and town, then nothing worth much.
+
+**A mark that needs no cutoff: goods yard and town complete.** The sum puts it at $103,000 a minute, $57M spent and 14 hours of play (25 when slowed 1.8 times), which the runs bear out roughly (about 24 hours). Half that time gives $41,000 by the sum, but **$22,000 in the runs at 12 hours** and $56,000 at 16. The middle of the climb is steep and the sum is too early there.
+
+So the price that makes port 10 take seven days is about **$25M to $60M**, depending on that one definition. Step 3 of the plan measures it at 3.5 hours a day. I would not fix it before.
+
+### Is money in the quay worth as much as money in goods and town?
+
+The first version set $3,118M of quay beside $50M of goods and town. The incomes are comparable (same averages, same port, best lines for each), but **the comparison by totals was misleading**: goods and town multiply what the quay moves, so what each is worth depends on the others. In the same terms [sum]:
+
+| Quay bought | Quay alone | + goods ($37.5M) | + town ($12M) | + both |
+|---|---|---|---|---|
+| nothing | $0.2k | $0.2k | $0.3k | $0.3k |
+| $0.26M | $7.9k | $32.7k | $12.1k | $50.1k |
+| $7M | $18.9k | $72.1k | $28.9k | $110.3k |
+| $65M | $26.3k | $98.6k | $40.3k | $150.9k |
+| $3,118M | $39.2k | $141.9k | $60.0k | $217.1k |
+
+(Lines and sailings tuned for each, so higher than the table in section 1.)
+
+- Without a quay goods and town are worth nothing. The first $0.3M of quay pays back within the hour.
+- From there the goods yard pays back in 9 to 25 hours, and the town in 4 to 12 once the goods are there.
+- The last $3,050M of quay takes some 770 hours beside goods and town, and 3,900 without. **That end of the ladder is what is unattractive.**
+
+**So there is one dominant order:** about $7M of quay, the goods yard and town alongside, and the long quay ladders hardly ever. Same port, 3.5 hours a day [sum]:
+
+| Buys | Takings by day 2 | by day 7 | Pace on day 14 |
+|---|---|---|---|
+| Quay only | $5M | $31M | $24k |
+| Quay and town | $7M | $46M | $37k |
+| Quay and goods | $8M | $125M | $138k |
+| All three | $12M | $202M | $212k |
+
+The averages stand up at such ports: real first ports made 0.97 to 1.06 of them with goods and town, 1.04 to 1.25 without [run]. The market, the player's own ships and the other yards are not in this table.
+
+The advice names only the quay, on purpose. So the player who follows it is on the weakest of these paths, and nothing tells them. That is a matter for "comfortable recommended progression", more than for prices.
+
+### Is the limit on time away meant to be there?
+
+The rule and its test say half. Nothing in the game itself promises the player a share; only the homes card says that a port earns more while away.
+
+The limit was added on 25 December 2026 to stop one great bonus just before closing from being paid for hours. Its test says "an honest pace is paid as it is", and law M5 says time away "never pays more than a full quay could make". **It does not do what those say.** It counts box fees only, $3,200 a minute at a small port without goods or town, while the same quay with its bonuses makes $17,000 and could make $30,000.
+
+What a night really paid, as a share of the pace at closing [run], eight hours a day:
+
+| Player | Night 1 | Night 2 |
+|---|---|---|
+| Advice only | 41% | 15% |
+| Heeds warnings | 47% | 13% |
+| Uses everything | 50% | 35% |
+| Plans ahead | 37% | 33% |
+
+Ports of people who come by for an hour a day are too small to reach it and get their 50%. So this looks like a side effect of a guard, not a decision. It barely touches port 2 at 3 to 4 hours a day, and it cuts the nights after to 13 to 35% of the pace. It also favours goods and town, because they raise the limit. **Every later date in this memo has the limit in it**, so whether it stays has to be settled before prices.
 
 ## 4. The mathematics
 
@@ -123,7 +193,7 @@ Pecorella's first article: costs that grow exponentially overtake income that gr
 
 **A company bonus for each port acquired adds nothing of its own.** Multiply income by (1+b) for each port and prices by the same, and every date is unchanged. Without raising prices it is only a price cut, and it runs away: with a power law k the wait peaks near port (k-1)/ln(1+b) and then falls for ever. At b = 10%, k = 3.4, port 25 takes 17 days and port 50 takes 9 [beyond]. If it raised the ports' own takings too, port 25 would develop about nine times as fast as port 1, and local play would stop mattering. As a bigger cut of takings it would pass 100% at port 32.
 
-**A bonus or price tied to ports DEVELOPED does do something new.** The plainest form needs no bonus:
+**A bonus or price tied to ports DEVELOPED does do something new.** The surcharge below was my first proposal. It is **set aside**: players are not to feel punished for expanding early. It stays here for comparison.
 
     price of the next port = c x n^2 x size x (1+b)^(ports not yet halfway)
 
@@ -136,6 +206,23 @@ Pecorella's first article: costs that grow exponentially overtake income that gr
 | n^2, +50% per undeveloped port | 21% | 32% | 40% |
 
 Whoever has every port halfway pays the plain price and waits the seven days. Nobody is locked out, no income is inflated, and nothing can run away. It still weakens to 1 to 12% when the older ports are fully grown.
+
+### Milestones that help the whole company [sum]
+
+The form that is safe is one that **adds**: company income x (1 + b x milestones reached), prices left at plain `n^2`. Days of saving with every port at the milestone:
+
+| Benefit for each milestone | Port 3 | 5 | 7 | 10 | 12 | 25 | 50 |
+|---|---|---|---|---|---|---|---|
+| none | 1.6 | 3.1 | 4.7 | 7.0 | 8.6 | 19 | 38 |
+| +5%, added | 1.4 | 2.6 | 3.6 | 4.8 | 5.5 | 8.5 | 11 |
+| +10%, added | 1.3 | 2.2 | 2.9 | 3.7 | 4.1 | 5.5 | 6.5 |
+| +10%, compounding | 1.3 | 2.1 | 2.6 | 3.0 | 3.0 | 1.9 | 0.4 |
+
+- **Nobody is punished:** without milestones the plan is exactly the plain one. Added, it levels off; compounding, it runs away.
+- **It clashes with the seven days.** Seven days is the wait with nine developed ports, who would now wait 4.8. Raising prices by 45% puts seven back, but then those without milestones pay for it. That is the surcharge again under another name.
+- **As a push to develop the newest port it is weak:** with prices so raised, growing that port shortens the wait for port 10 by 11% at +5% and 12% at +10%, against 9% with nothing. For port 3 it is 19% and 25%, against 12%.
+
+So its worth is a visible prize and calmer late waits, not a strong pull. Milestones could give something other than income (a better start for the next port, better pay for time away), which leaves the seven days nearly alone. I would first see whether later ports develop well once the advice is right, and add milestones only if they do not.
 
 ## 5. The whole way [sum; ports 11 and 12 beyond]
 
@@ -167,17 +254,59 @@ This is for a player who builds goods and town. **For one who only follows the a
 | Upgrades are bought the moment they can be paid for | the sum | Real play is slower: 1.6 to 2.1 times for those who use everything, 2.5 to 3.5 on advice alone [run]. 1.8 is used. At 1.4 port 10 comes at day 31 and at 2.5 day 41 (n^3, one at a time) |
 | 3.5 hours in one sitting, one absence of 8 paid hours | the target | At 3 hours the port 10 price is $54M, at 4 hours $64M |
 | All company money is saved | | A share f spent elsewhere makes every wait 1/(1-f) times as long |
-| Later ports grow like the first | **not what the runs show** | See below |
+| Later ports grow like the first | shown for visits of 15 minutes, not for quick ones [run] | See below |
 | Decisions, storms, rush jobs and rises in wages left out | small in the audit | A little slower or faster |
 | Nine small ports | plain sum | There are only five. The famous ones are bigger; see order, above |
 
-### Advice cannot yet be relied on to grow a second port
+### Why later ports stalled [run]
 
-In 23 of the 24 three-day runs the second port was still making only $1,800 to $7,400 a minute after 10 to 16 hours of play (middle about $3,400). The first port had made about $17,000 (advice) or $22,000 to $34,000 (everything) at that age [run]. **They were not short of money or permits**: $0.7M to $3.9M and 32 to 140 permits lay unspent at the end. All had bought every gate lane and yard block, and signed only 3 to 7 lines. In the one other run the second port reached $16,800, so it can be done.
+In 23 of the 24 three-day runs the second port was still making only $1,800 to $7,400 a minute after 10 to 16 hours, with money and permits unspent. The first port had made $17,000 or more at that age.
 
-A likely cause, read in the code but not tested: a port's memory of its delays, and of how busy its berths are, starts empty at each visit and takes 90 seconds to 4 minutes to fill. These players look a minute after arriving and move on. People who stay longer may not meet this.
+**The test.** The six advice followers' companies were put together again as they stood after three days, and played for eight more hours, twice each. The player and the number of looks were the same. One group went to the other port after every look, a minute apart, as before. The other stayed 15 minutes at a port. 24 runs.
 
-If later ports really stall there, `n^3` puts port 10 at day 54 and not 20 to 40, and today's prices put it at day 302. The advice also still names lines whose own cards warn of late ships, which ruined the hourly player's port in 8 of 12 runs. **No price formula mends either.** Prices fitted before that is settled would be fitted to a fault.
+| Second port | Moves on every minute | Stays 15 minutes |
+|---|---|---|
+| Income at the start | $3,400 | $3,400 |
+| Reached $10,000 | 7 of 12 | **12 of 12** |
+| When, middle run | 5.25 hours among those that did | **2.75 hours** (1 to 4) |
+| After eight hours | $3,400 to $15,100 | $15,100 in all |
+
+(Incomes are the averages' own.) Staying was sooner in both trials of five of the six companies. The sixth recovered within an hour either way.
+
+**What went wrong.** While a port was stuck, the advice blamed the yard cranes:
+
+| Minutes since arriving | Looks that said so |
+|---|---|
+| First minute, moving on | 1,687 of 1,750 |
+| First minute, staying | 20 of 21 |
+| After the fourth minute, staying | 4 of 240 |
+
+That crane step cost $0.9M to $2.1M, more than any of these ports had, and by the averages would have added nothing. Within reach were tugs at $150, dredging at $9,000 and a fourth berth at $61,000. In five of the six ports one of those, with the line it makes room for, would have added 18 to 80%; in the sixth nothing added more than 5%.
+
+**Whose fault each part is:**
+
+| | |
+|---|---|
+| **The game's** | `Terminal` is made anew at every visit, in the app just as in the test, and forgets the port's delays and how busy its berths were. For the first few minutes the advice judges by the bustle of opening. Anyone who glances at a port and follows it is misled |
+| **The game's** | The advice names a step the port cannot pay for, that would not help, over a $150 one that would |
+| **My players'** | They look exactly once, after a minute, and leave. They never wait for the picture to settle and never read another card. A person might. That made a delay of minutes last for days |
+| **Not the cause** | Money, permits, prices, or anything about second ports as such. With 15-minute visits they reach what first ports reach |
+
+**What it does not show.** Only the advice follower was tested, on six companies, so the twelve trials are not twelve separate cases. That the other players' second ports stalled for the same reason is likely, not shown. Which part of opening a port sets the yard crane alarm off was not taken apart.
+
+**For the economy:** later ports may be taken to grow like the first **if the player stays a while or the advice is mended**. Until then an estimate for quick visits is too hopeful. The advice also still names lines whose own cards warn of late ships, which ruined the hourly player's port in 8 of 12 runs.
+
+### Which figures for 3 to 4 hours a day were played
+
+| Figure | Basis |
+|---|---|
+| Anything at 3, 3.5 or 4 hours a day | **None was simulated** |
+| Port 2: income and takings on day 1 | Archived runs left open, cut at 3, 3.5 or 4 hours. Played, but not on this schedule |
+| Port 2: the night between | The rule for time away, applied to those runs |
+| Port 2: day 2 | Bounds worked out from the same runs: the night's money does nothing, or helps at once |
+| Halfway, grown, port 3 to 10, every price | The averages, slowed 1.8 times to match runs of 8 hours a day |
+| Ports 11 and up | Formula only |
+| Simulated on either side | 1 hour a day: 0 of 24 have port 2 by day 2. 8 hours a day: 6 of 6 |
 
 ## 7. Other things to spend company money on
 
@@ -195,10 +324,11 @@ If later ports really stall there, `n^3` puts port 10 at day 54 and not 20 to 40
 | **`n^2`, port 2 apart** | Two numbers; every wait long enough to develop something; still sane at 50 | Port 2 is an exception; hardly rewards the newest port |
 | Bonus per port acquired | Feels good; big numbers | Changes nothing if prices follow, runs away if not; rewards collecting ports |
 | Bonus per port developed | Rewards development, reads as a prize | New money to account for; must be matched by prices or it runs away |
-| **`n^2` with undeveloped ports dearer** | Strongest reward for development; no inflation | Can feel like a fine unless shown as a discount for developed ports; needs the halfway mark |
+| `n^2` with undeveloped ports dearer | Strongest reward for development; no inflation | Punishes expanding early. **Set aside** |
+| `n^2` and milestones that add to company income | Nobody punished; late waits level off | Weak pull; shortens the seven days unless prices rise |
 | Each new port bigger than the last | Newest port always matters | Old ports stop mattering (Pecorella warns of it); wages, yards and ships do not scale |
 
-**Where I would start:** `n^2` with port 2 priced apart, shown as a discount for ports that are halfway, once later ports have been shown to grow.
+**Where I would start:** plain `n^2` with port 2 priced apart. Before any number is fixed: the advice in the first minutes of a visit, whether the limit on time away stays, and a measured growth curve at 3.5 hours a day. Milestones after that, if they are still wanted.
 
 ## Literature
 
@@ -206,4 +336,4 @@ Pecorella, *The Math of Idle Games*, [part I](https://www.gamedeveloper.com/desi
 
 ## To do it again
 
-`docs/company-economy/`: `ceiling.ts` (section 1), `growth.ts` (one port over days, kept in `curves/`), `company.py` (sections 2, 3), `laws.py` and `rules.py` (sections 4, 5), `second.py` (second ports), `state.py` (whether schedules can stand in for each other: they cannot). The `.ts` files are bundled as `docs/economy-audit-2/README.md` shows; the `.py` files are run from their own folder.
+`docs/company-economy/`: `ceiling.ts` (section 1), `growth.ts` (one port over days, kept in `curves/`), `company.py` (sections 2, 3), `laws.py` and `rules.py` (sections 4, 5), `second.py` (second ports), `state.py` (whether schedules can stand in for each other: they cannot), `value.ts` (quay against goods and town), `bonus.py` (milestones), `stall_plans.py`, `test/playtest/stall.ts`, `stall.py` and `runs/stall.jsonl.gz` (the stall test), `stalled.ts` (what the stalled ports could have bought). The `.ts` files are bundled as `docs/economy-audit-2/README.md` shows; the `.py` files are run from their own folder.
