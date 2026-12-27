@@ -280,6 +280,25 @@ test('worked out a little at a time it comes to the same, and it says so until i
   expect(terminal.diagnosis().text).not.toMatch(/^Working out/)
 })
 
+test('looking an answer over again is done a little at a time too, however often the panel asks meanwhile', () => {
+  const { game, port } = made('sound', () => {})
+  const advisor = new Advisor(game, port)
+  const before = advisor.choose()
+  const again = () => (advisor as unknown as { next: Advisor | null }).next
+  game.time += 301
+  let asked = 0
+  do {
+    expect(advisor.consider(10)).toBe(true)
+    expect(advisor.choose()).toEqual(before)
+    void advisor.lines
+    asked++
+  } while (again())
+  expect(asked).toBeGreaterThan(10)
+  // And then it rests until it is due once more.
+  advisor.consider(10)
+  expect(again()).toBeNull()
+})
+
 test('every text fits the panel and says to a reader what the advice means', () => {
   for (const { name, port } of ports) for (const money of [0, 1e4, 1e7]) {
     const play = new Play({ start: port.def.id, prepare: (game) => {

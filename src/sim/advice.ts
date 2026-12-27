@@ -110,6 +110,11 @@ export class Advisor {
     return !this.work
   }
 
+  // Works on until there is an answer. One that is only being looked over again will do, or the whole of that would be done in one go.
+  private ready(): void {
+    if (!this.consider(0)) this.consider()
+  }
+
   private *weigh(): Generator<void, void> {
     const { game, port } = this
     const now = (this.now = state(game, port))
@@ -295,7 +300,7 @@ export class Advisor {
 
   // The lines that can be signed now and would do the port good, the best first.
   get lines(): string[] {
-    this.consider()
+    this.ready()
     return this.worthy().filter(({ steps }) => steps.length === 1 && steps[0].do === 'sign').sort((a, b) => b.gain - a.gain)
       .map(({ steps: [step] }) => (step as { line: string }).line)
   }
@@ -325,7 +330,7 @@ export class Advisor {
   }
 
   choose(): Choice | null {
-    this.consider()
+    this.ready()
     const { game, port, now } = this
     const good = this.worthy()
     if (!now || !good.length) return null
