@@ -1,8 +1,8 @@
 // What someone at the screen can see of a port, and what they can press. Nothing here looks past the interface: advice is
-// read from its words, and a line is judged by the "berths busy" figure on its card (`UI.lineSays`).
-import { CARGO, GOODS, HOLDS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
+// read from its words, and a line is judged by what its card says signing it would bring (`UI.lineSays`).
+import { CARGO, GOODS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
 import { LEVEL_KINDS, LEVELS, type LevelKind } from '../../src/sim/city'
-import type { Terminal } from '../../src/sim/terminal'
+import { PUNCTUAL, type Terminal } from '../../src/sim/terminal'
 import type { Play } from '../harness'
 
 export type Advice =
@@ -10,6 +10,8 @@ export type Advice =
   | { kind: 'level'; level: LevelKind; text: string }
   | { kind: 'sign' | 'more' | 'fewer' | 'drop'; line: string; text: string }
   | { kind: 'wait' | 'free' | 'none'; text: string }
+// What a line's card says of signing it: that it brings more, that it does but ships may leave late, or that the port would be poorer.
+export type Fit = 'fine' | 'tight' | 'over'
 
 export class Desk {
   constructor(readonly play: Play, readonly port: Port, private note: (kind: string, what: string, price?: Price) => void) {}
@@ -67,8 +69,12 @@ export class Desk {
     return true
   }
 
-  // What a line's card says the berths would come to with it: 1 is always full. A line already signed counts as it is.
-  then(c: Contract): number { return this.terminal.load + this.terminal.forecast(c) }
+  // What a line's card says signing it would add a minute, to the two figures it is shown with, and in which of its three ways it says so.
+  more(c: Contract): number { return Number(this.terminal.prospect(c).more.toPrecision(2)) }
+  fit(c: Contract): Fit {
+    const { more, onTime } = this.terminal.prospect(c)
+    return more <= 0 ? 'over' : onTime < PUNCTUAL ? 'tight' : 'fine'
+  }
   // What a line brings a minute by the terms on its card, if she leaves on time.
   value(c: Contract): number {
     const { port } = this
@@ -76,9 +82,9 @@ export class Desk {
   }
   get signable(): Contract[] { return this.port.def.contracts.filter((c) => this.port.canSign(c.id)) }
   sign(c: Contract): boolean {
-    const then = this.then(c)
+    const fit = this.fit(c)
     this.game.sign(this.port, c.id)
-    this.note('sign', `${c.id} ${Math.round(then * 100)}%`)
+    this.note('sign', `${c.id} ${fit}`)
     return true
   }
   drop(id: string): void {
@@ -144,12 +150,6 @@ export class Desk {
     if (this.game.shipPrice(design).cash > this.port.money || !this.game.order(this.port, berth, design)) return false
     this.note('order', size, this.game.shipPrice(design))
     return true
-  }
-  // How much busier the berths would get with one more ship of the player's own, by the pace on the lines' cards.
-  ownLoad(size: 'feeder' | 'panamax'): number {
-    const like = this.port.def.contracts[0]
-    const perBox = (this.terminal.forecast(like) * this.port.every(like)) / (like.unload + like.load)
-    return (HOLDS[size]!.boxes * 2 * perBox) / 750
   }
 }
 
