@@ -46,10 +46,14 @@ It is felt where the game races: tests, playtests, the settings' Speed, and catc
 
 - **A search that found nothing was made again at every step, through every box in the yard.** When a truck is due and no box may be collected, the gate asks 30 times a second.
   With the counting of exports beside it that was 46% of a growing port's time. `Yard` now knows for each column when its earliest box may be had
-  (`soonest`), and counts its boxes as they come and go. The fingerprints are the same, on GitHub's machines too.
+  (`soonest`), and counts its boxes as they come and go. The fingerprints are the same, and the same as GitHub's machine had given for the old version.
 - **The list of crossings was made afresh for every idle tractor at every step a crane waited.** It never changes, and is now made once: 17% of a crowded port, some 6% of a finished one.
 - How it grows, from a quarter built to all of it (107 to 1,680 boxes, 7 to 24 tractors): 0.022 to 0.058 ms a step before, 0.014 to 0.035 after. Nothing left grows faster than the port.
   Two hundred resting ports take no more than ten do, within what can be measured (0.002 ms), a save 0.03 ms.
+- **That nothing in play was changed** was seen at every step and not only in the outcome. `f97b967` and the version with both changes, side by side: 36 games of an hour and a half (six ways of playing, open all day or in visits, at the four
+  famous harbours, Málaga and Jelly Sound) and 240 ports made up by `setups` (seed 20261228) for ten minutes each, 183 of them with ships late and 164 with ships turned away. After each of 7.7 million steps the dice, cash, permits, trust, pace,
+  the counts and the place and state of every ship, crane, tractor and truck, and every ten seconds everything a `Terminal` holds (4,500 to 10,000 values, less `held` and `soonest` themselves): alike in all 276. With one `touch` taken out on
+  purpose, 114 of 120 ports came apart, the first within a minute; by their cash at the end only 91 would have been noticed. Not covered: the window, and any port, player or length of play that was not among these.
 - What is left is spread thin. The most is `Vehicle.room`, 11% of a finished port, where every vehicle looks at every other; with some fifty at most that is as it should be.
 - **Turned down: passing over tractors that cannot be the nearest.** 8% at a crowded port and nothing in ordinary games, for a margin that somebody would have to keep right.
 - `test/yard.test.ts` holds the first of these: it counts what is looked at, not seconds, so it is as good on a busy machine.
