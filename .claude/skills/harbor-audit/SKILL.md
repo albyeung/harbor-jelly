@@ -35,8 +35,8 @@ Answer from the code, with the line. "Probably" is not an answer: write a test t
 
 ## 4. Look harder where it matters
 
-For money, time, saves or averages: `npm run check:deep` (about ten minutes; ask first if the machine is in use). A change that ought to change nothing in play:
-`npm run bench` on both sides, and the fingerprints have to be the same.
+For money, time, saves or averages: `npm run remote -- submit deep --seeds=1-4` (on GitHub's machines; the branch has to be pushed). A change that ought to change nothing in play:
+`npm run remote -- submit speed --against=main`, and the two have to play alike.
 
 ## 5. Report
 

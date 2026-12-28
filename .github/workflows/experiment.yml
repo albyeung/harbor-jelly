@@ -1,0 +1,123 @@
+# Long calculations on GitHub's machines, so that nobody's own computer has to do them: `npm run remote -- submit …` starts one and
+# docs/remote-experiments.md says how. Never started by a push. Only standard machines, which cost nothing for a public repository,
+# and nothing at all runs should the repository ever become private.
+name: experiment
+run-name: ${{ inputs.title }}
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Written by `npm run remote`, as is everything here
+        required: true
+      group:
+        description: A newer experiment of the same group stops the older one
+        required: true
+      request:
+        description: What to do, as JSON (remote/shares.mjs)
+        required: true
+      machines:
+        description: A JSON list of numbers from 1, one for each machine
+        required: true
+      before:
+        description: The first commit, all 40 letters
+        required: true
+      after:
+        description: The commit to compare it with, if any
+        default: ''
+      runs:
+        description: The run whose results the trials go on from, if any
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: experiment-${{ inputs.group }}
+  cancel-in-progress: true
+env:
+  REQUEST: ${{ inputs.request }}
+jobs:
+  share:
+    if: ${{ !github.event.repository.private }}
+    # A fixed kind of machine and not the latest, so that this month's results can be set beside last month's.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      # What the others found is worth having even if one breaks down.
+      fail-fast: false
+      # The free plan has 20 for everything its owner does (LIMITS in remote/shares.mjs).
+      max-parallel: 8
+      matrix:
+        machine: ${{ fromJSON(inputs.machines) }}
+    name: share ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: tools
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.before }}
+          path: code/before
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.after != ''
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.after }}
+          path: code/after
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: code/*/package-lock.json
+      # Without install scripts there is no window to download, and none is needed.
+      - run: for code in code/*; do (cd "$code" && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline) || exit 1; done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.runs != ''
+        with:
+          name: results
+          path: earlier
+          run-id: ${{ inputs.runs }}
+          github-token: ${{ github.token }}
+      - run: node tools/remote/job.mjs share "$MACHINE" --code="code/before${AFTER:+,code/after}" --out=share ${RUNS:+--runs=$(ls earlier/runs-*.jsonl | head -1)}
+        env:
+          MACHINE: ${{ matrix.machine }}
+          AFTER: ${{ inputs.after }}
+          RUNS: ${{ inputs.runs }}
+      # Also when some of it failed: what was done is kept, and `gather` says what is missing.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: share-${{ matrix.machine }}
+          path: share
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+  gather:
+    needs: share
+    if: ${{ !cancelled() && !github.event.repository.private }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: share-*
+          path: shares
+      - run: node remote/job.mjs gather --in=shares --out=results
+      # The owner has 500 MB for everything that is kept, and these are not to fill it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: results
+          path: results
+          retention-days: 14
+          compression-level: 9
+          overwrite: true

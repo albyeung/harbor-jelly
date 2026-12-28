@@ -10,6 +10,10 @@
 | `npm run bench:accuracy` | before and after a change to `outlook.ts` or `rates.ts` | how near a hidden port comes to itself, at 71 frozen ports | 80 s |
 | `npm run bench:memory` | after anything that is kept, drawn or made per port | what each port adds to memory, and whether it levels off | 2 minutes |
 
+**What takes long is done on GitHub's machines and not here** (`docs/remote-experiments.md`): `check:full` by pushing the branch, `check:deep` by `npm run remote -- submit deep --seeds=1-4`
+and `npm run bench` on both sides of a change by `submit speed --against=main`, `bench:accuracy` by `submit accuracy`. The table says what they take when done here. `npm run check` stays here, and so do `bench:app`
+and `bench:memory`, which are about the computer they run on.
+
 What has to hold is in `docs/invariants.md`. None of this needs Claude. `.claude/skills/harbor-audit` tells Claude how to use it.
 
 ## The tests that make things up
@@ -33,7 +37,7 @@ Never make a test pass by taking a move away or widening a tolerance without say
 
 `test/playtest/` plays the game as different people would (someone who follows the advice, someone who looks in now and then, and so on; `players.ts`), for hours or days, and
 writes down what came of it. It is for questions about the economy, not a check, and nothing fails by it: `node test/playtest/run.mjs --players=advice,casual --seeds=1-8 --length=8h --out=<file>`
-says at its top what else it takes. It never touches the player's save. `test/playtest.test.ts` holds the harness it runs on (`Play` in `test/harness.ts`) to the game,
+says at its top what else it takes. More than a few games go to GitHub's machines: `npm run remote -- submit plays`, with the same options. It never touches the player's save. `test/playtest.test.ts` holds the harness it runs on (`Play` in `test/harness.ts`) to the game,
 and has to follow `main.ts` as `test/world.ts` does.
 
 - **Not yet up to date (2026-12-26):** its players still read the old figure on a line's card and pass over the line that the advice now names. Measure nothing with them before that is mended.

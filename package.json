@@ -18,6 +18,7 @@
     "bench:accuracy": "HARBOR_BENCH=accuracy vitest run --disable-console-intercept",
     "bench:memory": "HARBOR_BENCH=memory vitest run --disable-console-intercept && vite build && electron bench/app.cjs memory",
     "bench:app": "vite build && electron bench/app.cjs",
+    "remote": "node remote/remote.mjs",
     "dist": "npm run build && electron-builder"
   },
   "devDependencies": {

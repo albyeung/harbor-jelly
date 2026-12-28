@@ -1,0 +1,70 @@
+# Long calculations on GitHub's machines
+
+`npm run remote` sends playtests, trials, deep checks and comparisons of speed to GitHub's standard machines, deals them out, puts the results together and fetches them. Your own
+computer only waits, and need not even do that. It needs the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`), as somebody who may write to the repository, and
+`experiment.yml` on `main`: GitHub starts nothing by hand that is not there.
+
+## What runs where
+
+| Here | There |
+|---|---|
+| `npm run check` before a commit, one test, a run of a few minutes | anything that keeps the processor busy for more than some two minutes and does not ask what computer it is on |
+| Looking for a fault step by step | `check:full`: push the branch, GitHub does that by itself (`gh run watch`) |
+| `npm run shot`, `bench:app`, `bench:memory`: the picture, the graphics chip, memory in the window | playtests over many seeds, `run.mjs --experiment`, `check:deep` |
+| How many milliseconds something takes on the player's kind of computer | whether one version is faster than another, and by what share; `bench:accuracy` |
+
+Getting ready takes a machine some 25 seconds (10 in the queue, 15 to fetch the code and its packages; from three runs of the checks on 27 December), so less than two minutes' work is sooner done here.
+
+## How to
+
+    npm run remote -- submit plays --players=advice,casual --seeds=1-100 --length=8h      # the commit checked out here; it has to be pushed
+    npm run remote -- submit plays … --ref=my-branch --against=main                       # both versions, the same seeds, pair by pair
+    npm run remote -- submit trials --experiment=overload [--seeds=1-30]                  # `--runs=<number>`: those that go on from earlier runs
+    npm run remote -- submit deep --seeds=1-4                                             # what `check:deep` does, from seeds that are written down
+    npm run remote -- submit speed --against=main                                         # which is faster, and do they play alike?
+    npm run remote -- submit accuracy
+    npm run remote -- get <number>                                                        # waits, fetches, prints the summary
+    npm run remote -- list | cancel <number> | cancel --obsolete | retry <number>
+
+`--dry` shows what would be sent. `try` in place of `submit` does the same here on the files as they are, one share after another, with `--with=<folder>` for a second version: for a few short runs, before sending many.
+
+**For agents:** `submit` comes back at once with a number. Go on with other work and leave `get` running in the background; do not sit and wait, and do not play the same runs here meanwhile.
+Say in the report which commits and seeds were used and whether the summary said *complete*.
+
+## What comes back
+
+In `remote-results/<number>/` (never committed), and for 14 days under the run on GitHub as `results`:
+
+- `summary.json` and `summary.md`: whether it is whole, the comparison, and what machines it ran on.
+- `runs-<version>.jsonl` for plays and trials, just as `run.mjs` writes them, so `analyse.mjs` and `compare.mjs` read them. `results.jsonl` for the other kinds.
+
+## What it promises
+
+- **Each run once.** Every machine works the whole list out from the request and takes its own share. Whoever gathers knows what should be there, and says what is missing, there twice or failed; then
+  the run is red. What did come back is kept, and `retry` does the failed shares alone.
+- **Seeds are written down and never drawn.** The same commit and request give the same results. A seed named twice is refused. The main test in `forecast` draws its ports from a seed of its own whatever it is
+  told, so a deep check gives it to one machine, in full.
+- **It comes out the same everywhere.** Each machine also plays the first run of its neighbour, and the two have to be alike.
+- **Two versions are compared on the same machine:** games from the same seeds, speed in turns (one, two, two, one) within the same few minutes. Each machine counts as one measurement, for they differ from
+  one another. Never compare the milliseconds of two machines or two experiments, and give a speed experiment three machines at least, or its range means nothing.
+- **Seeds do not change everything.** The terminals' own chance (ships asking to call, rush jobs, typhoons) is the same for every seed, as it is in every real game. `--luck=1` changes it with the seed: use it to ask how much hangs on it.
+
+## What GitHub allows (read 2026-12-28)
+
+- Standard machines cost nothing for a public repository. **Larger ones always cost money**, so the workflow names `ubuntu-26.04` and a test holds it to that. In a repository that is not public the command refuses and the workflow does nothing.
+- 20 jobs at a time on the free plan, for everything the *owner* has. Hence 8 for an experiment and 2 experiments at once, which leaves 4 for the checks. The command counts before it sends.
+- 6 hours for a job; ours stop after one. 256 jobs in a matrix; ours stop at 40.
+- What is kept counts against the owner's 500 MB, and is not free without end. So shares are kept for a day and results for 14. An eight-hour game is some 10 KB packed: mind `--keep`, which adds whole saves.
+- Packages are cached by `package-lock.json`, some of the 10 GB a repository has.
+- The terms want Actions used for making and testing the project it belongs to, and nothing whose burden is out of proportion to its use; "excessive usage" in public repositories can cost the account its access.
+  Trying out this game's economy is testing it. Sweeps nobody will read are not. Ask before anything above some 20 machine hours.
+- **No paid machines and nothing else that costs money without the user's word.**
+
+A newer experiment of the same name on the same branches, by the same person, stops the older one. `cancel --obsolete` stops those of yours whose branch has moved on.
+
+## What was measured
+
+- The same fingerprints of `npm run bench` on GitHub's machine (run 52028439095), in a container elsewhere and with another version of Node, to the last digit.
+- `check:deep` took 5½ minutes there, on one machine, against some ten on the 2018 laptop.
+- **Not yet measured: what several machines gain.** `npm run remote -- pilot` plays the same 48 games on one and on six, checks that they are alike, and writes both times to `remote-results/pilot.json`.
+  Run it once this is on `main`, and put the figures here before sending anything big.

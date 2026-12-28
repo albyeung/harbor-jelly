@@ -12,6 +12,10 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - `npm run bench:accuracy` shows how near ports out of sight come to themselves (run it before and after touching `outlook.ts` or `rates.ts`), and `npm run bench:memory` what each port
   adds to memory.
 - `npm run bench` times the simulation and prints a fingerprint of what came of it; `npm run bench:app` measures the game in its window (`docs/performance.md`).
+- **Long calculations are not done on this computer.** Whatever keeps the processor busy for more than some two minutes and does not ask what computer it is on (playtests, trials, `check:deep`, `bench:accuracy`,
+  comparing the speed of two versions) goes to GitHub's machines: `npm run remote -- submit …`, then other work, then `get` in the background. `check:full` runs there by itself for every branch that is pushed. Here:
+  `npm run check`, single tests, looking for faults, and whatever is about this computer (`bench:app`, `bench:memory`, `shot`). `docs/remote-experiments.md`. Never a paid machine
+  or anything else that costs money without the user's word. If it cannot be reached, say so and ask before doing the long thing here.
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
 - `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
   changing, adding or reordering a design there.
