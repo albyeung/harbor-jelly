@@ -729,9 +729,12 @@ scenePass.contextNode = builtinAOContext(mix(crevices.getTextureNode().sample(sp
 pipeline.outputNode = scenePass
 // Shadows and contact shading change little from one frame to the next, so they take turns, each drawn afresh this many milliseconds
 // after the last time: every other frame as a rule, and less often when the machine is short of breath. Any longer, and what moves
-// would leave its shade behind. When time races, the shadows are drawn every time.
+// would leave its shade behind. So where the pictures themselves are further apart than that, there are no turns and both are drawn for each. When time
+// races, the shadows are drawn every time.
 const STALE = { usual: 50, strained: 90 }
-const due = { shade: true, shaded: 0, shadowed: 0 }
+// Pictures never come quite evenly, and at 20 a second they are just as far apart as `usual`: give or take this many milliseconds, which still leaves them their turns.
+const SLACK = 8
+const due = { shade: true, shaded: 0, shadowed: 0, drawn: 0 }
 for (const node of [depthPass, crevices] as { updateBefore: (frame: THREE.NodeFrame) => unknown }[]) {
   const run = node.updateBefore.bind(node)
   node.updateBefore = (frame) => (due.shade ? run(frame) : undefined)
@@ -744,19 +747,21 @@ function draw(all = false): void {
   if (!all) for (const crowd of worldOf(game.port).crowds) crowd.update(cam.x, (cam.tall * camera.aspect) / 2)
   const now = performance.now()
   const stale = sharpness.strained ? STALE.strained : STALE.usual
+  const sparse = now - due.drawn > stale + SLACK
+  due.drawn = now
   if (params.has('flat')) {
     sky.sun.shadow.needsUpdate = true
     return void renderer.render(scene, camera)
   }
   const { aspect } = camera
   due.shade = all || made.wide !== renderer.domElement.width || Math.abs(Math.log(cam.tall / made.tall)) > 0.1 ||
-    (now - due.shaded > stale && due.shaded <= due.shadowed)
+    sparse || (now - due.shaded > stale - SLACK && due.shaded <= due.shadowed)
   if (made.wide !== renderer.domElement.width) unsettle()
   if (due.shade) {
     Object.assign(made, cam, { wide: renderer.domElement.width })
     due.shaded = now
   }
-  if ((!due.shade && now - due.shadowed > stale) || game.speed > 1 || all) {
+  if (sparse || (!due.shade && now - due.shadowed > stale - SLACK) || game.speed > 1 || all) {
     sky.sun.shadow.needsUpdate = true
     due.shadowed = now
   }
@@ -1026,7 +1031,7 @@ void renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
   // Asked again each time the screen is ready for one, so that a touch is answered at once.
   // Racing, the game is played on in the time between pictures, so there it keeps the usual number.
-  const rate = moving ? 60 : fixed || (game.speed > 1 ? 30 : pictures({ moving, touched: (now - touched) / 1000, scale: window.innerHeight / cam.tall }, power()))
+  const rate = moving ? 60 : fixed || (game.speed > 1 ? 30 : pictures({ moving, touched: (now - touched) / 1000 }, power()))
   if (elapsed < 1 / rate - 0.002 || document.hidden) return
   last = now
   const began = performance.now()

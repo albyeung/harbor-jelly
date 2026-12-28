@@ -7,7 +7,7 @@ import { Model, STAND_IN } from './kit'
 // ends of a very wide strip.
 const SEEN = { side: 1.3, low: 0.26, high: 0.62 }
 // The same for where the light comes from: what the sun or the moon can see throws a shadow (`Sky` says where they go).
-const LIT = { side: 1.3, low: 0.26, high: 1.9 }
+const LIT = { side: 2.6, low: 0.26, high: 1.9 }
 
 // Which triangles of a shape are worth drawing once it stands as `at` says. With `turns` it may face any way round, as a truck does,
 // and only what looks straight down can go.

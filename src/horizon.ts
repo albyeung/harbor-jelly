@@ -15,7 +15,7 @@ import { BAY, C } from './style'
 // How far the land runs to either side: past the edges of a very wide screen with the whole port shown.
 export const LAND = 12
 type Chance = () => number
-interface Hill { x: number; z: number; w: number; h: number; d: number }
+interface Hill { x: number; z: number; w: number; h: number; d: number; up?: (x: number, z: number) => number }
 
 const at = <T extends THREE.Object3D>(object: T, x: number, y: number, z: number): T => {
   object.position.set(x, y, z)
@@ -40,21 +40,57 @@ function mound(hill: Hill, color: string): THREE.Mesh {
   return at(dome, hill.x, 0, hill.z)
 }
 // How high a hill is at a place on it.
-const rise = (hill: Hill, x: number, z: number): number =>
+const rise = (hill: Hill, x: number, z: number): number => hill.up?.(x, z) ??
   hill.h * Math.sqrt(Math.max(0, 1 - ((x - hill.x) / hill.w) ** 2 - ((z - hill.z) / hill.d) ** 2))
 
-// A row of round hills shouldering into one another. The row swells and sinks as it goes.
-function range(chance: Chance, z: number, low: number, high: number, wide: [number, number], colors: string[], depth: number): { group: THREE.Group; hills: Hill[] } {
-  const group = far(new THREE.Group(), depth)
-  const hills: Hill[] = []
-  for (let x = -LAND; x < LAND;) {
-    const w = wide[0] + chance() * (wide[1] - wide[0])
-    const swell = 0.5 + 0.3 * Math.sin(x * 1.3 + z * 40) + 0.2 * Math.sin(x * 3.1 + z * 9)
-    const hill = { x: x + w * 0.6, z: z - chance() * 0.03, w, h: low + (high - low) * Math.min(1, Math.max(0, swell + (chance() - 0.5) * 0.35)), d: 0.07 + w * 0.12 }
-    hills.push(hill)
-    group.add(mound(hill, colors[hills.length % colors.length]))
-    x += w * 1.25
+// Values that come and go smoothly, `long` apart, between 0 and 1.
+function wander(chance: Chance, long: number): (x: number) => number {
+  const posts = Array.from({ length: Math.ceil((LAND * 2) / long) + 4 }, chance)
+  return (x) => {
+    const at = Math.max(0, (x + LAND) / long + 1)
+    const k = Math.floor(at)
+    const t = at - k
+    return posts[k] + (posts[k + 1] - posts[k]) * t * t * (3 - 2 * t)
   }
+}
+// A row of hills in one piece: a crest that rises and falls, long hills with smaller ones on them, never two alike. It has one colour from end to end, for what
+// tells one row from the next is how far off it is. Where it is given two, the ground goes over from one to the other and back so slowly that no hill
+// has an edge. The slopes it is made of are handed back for what is to stand on them.
+function range(chance: Chance, z: number, low: number, high: number, long: number, colors: [string, string?], depth: number): { group: THREE.Group; hills: Hill[] } {
+  const [big, middling, small, turn] = [wander(chance, long), wander(chance, long * 0.43), wander(chance, long * 0.17), wander(chance, 1.7)]
+  const crest = (x: number): number => low + (high - low) * Math.min(1, Math.max(0, (big(x) * 0.66 + middling(x) * 0.27 + small(x) * 0.07 - 0.15) * 1.4))
+  const deep = 0.07 + long * 0.05
+  const [columns, rows] = [Math.round((LAND * 2) / Math.min(0.05, long * 0.06)), 7]
+  const [place, tint, index]: number[][] = [[], [], []]
+  const [one, other, now] = [new THREE.Color(colors[0]), new THREE.Color(colors[1] ?? colors[0]), new THREE.Color()]
+  for (let c = 0; c <= columns; c++) {
+    const x = -LAND + (c / columns) * LAND * 2
+    const h = crest(x)
+    for (let r = 0; r <= rows; r++) {
+      const angle = (r / rows) * (Math.PI / 2)
+      const up = Math.sin(angle)
+      place.push(x, h * up, z + deep * Math.cos(angle))
+      // Darker towards the foot, where the next row stands before it.
+      now.lerpColors(one, other, turn(x)).multiplyScalar(0.7 + 0.3 * Math.min(1, up * 1.15))
+      tint.push(now.r, now.g, now.b)
+      if (c && r) {
+        const k = c * (rows + 1) + r
+        index.push(k - rows - 2, k - 1, k, k - rows - 2, k, k - rows - 1)
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(place, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  const group = far(new THREE.Group(), depth)
+  // Nothing stands on the ranges far off, so they can be drawn out upwards where there is sky for it (`Sky.follow`).
+  group.userData.air.grows = depth > 0.3
+  group.add(new THREE.Mesh(geometry, mat(colors[0])))
+  const hills: Hill[] = []
+  const up = (x: number, back: number): number => crest(x) * Math.sqrt(Math.max(0, 1 - ((back - z) / deep) ** 2))
+  for (let x = -LAND; x < LAND; x += 0.25) hills.push({ x: x + 0.125, z, w: 0.2, h: crest(x), d: deep, up })
   return { group, hills }
 }
 
@@ -222,9 +258,10 @@ function cathedral(): THREE.Group {
 export function malagaLand(): THREE.Group {
   const chance = rand(23)
   const g = new THREE.Group()
-  const mountains = range(chance, -0.25, 0.06, 0.13, [0.2, 0.36], [C.teal, C.copper, C.paleBlue], 0.4)
-  const slopes = range(chance, -0.16, 0.04, 0.095, [0.15, 0.28], [C.leaf, C.weed, C.grass], 0.18)
-  const near = range(chance, -0.09, 0.025, 0.055, [0.13, 0.24], [C.grass, C.sand, C.leafLight], 0.07)
+  const beyond = range(chance, -0.25, 0.04, 0.14, 1.05, [C.mackerel], 0.56)
+  const mountains = range(chance, -0.19, 0.025, 0.1, 0.75, [C.teal], 0.34)
+  const slopes = range(chance, -0.16, 0.035, 0.085, 0.7, [C.leaf, C.weed], 0.18)
+  const near = range(chance, -0.09, 0.02, 0.05, 0.5, [C.grass, C.leafLight], 0.07)
   const rock: Hill = { x: 0.98, z: -0.12, w: 0.5, h: 0.14, d: 0.12 }
   near.group.add(mound(rock, C.leaf), castle(rock))
   grove(chance, slopes.hills, ['round', 'pine'], 0.026, 16, slopes.group)
@@ -234,7 +271,7 @@ export function malagaLand(): THREE.Group {
   streets(chance, -LAND, -4, [C.white, C.cream], [C.roofTerracotta, C.clay], 0.012, 0.6, 'round', town)
   streets(chance, 3.6, LAND, [C.white, C.cream], [C.roofTerracotta, C.clay], 0.012, 0.6, 'round', town)
   town.add(at(cathedral(), -0.68, 0.01, 0.03))
-  g.add(mountains.group, slopes.group, near.group, town)
+  g.add(beyond.group, mountains.group, slopes.group, near.group, town)
   return g
 }
 
@@ -245,14 +282,14 @@ export const HORIZONS: Record<Look, () => THREE.Group> = {
     const g = new THREE.Group()
     const tops = far(new THREE.Group(), 0.34)
     for (let x = -LAND; x < LAND;) {
-      const w = 0.2 + chance() * 0.16
-      const top = peak(w, 0.1 + chance() * 0.06, 1.1, chance() < 0.5 ? C.mackerel : C.paleBlue, 0.62)
+      const w = 0.16 + chance() * 0.26
+      const top = peak(w, 0.075 + chance() ** 1.5 * 0.12, 1.1, C.mackerel, 0.62)
       top.scale.z = 0.3
       tops.add(at(top, x + w, 0, -0.25 - chance() * 0.03))
       x += w * 1.3
     }
-    const slopes = range(chance, -0.17, 0.04, 0.09, [0.15, 0.28], [C.weed, C.moss, C.leaf], 0.18)
-    const near = range(chance, -0.08, 0.025, 0.055, [0.13, 0.25], [C.leaf, C.grass, C.leafLight], 0.07)
+    const slopes = range(chance, -0.17, 0.035, 0.085, 0.7, [C.weed, C.moss], 0.18)
+    const near = range(chance, -0.08, 0.02, 0.05, 0.5, [C.leaf, C.grass], 0.07)
     grove(chance, slopes.hills, ['pine'], 0.034, 22, slopes.group)
     grove(chance, near.hills, ['pine', 'pine', 'round'], 0.036, 12, near.group)
     const huts = far(new THREE.Group(), 0.03)
@@ -263,14 +300,15 @@ export const HORIZONS: Record<Look, () => THREE.Group> = {
   sunbelt: () => {
     const chance = rand(37)
     const g = new THREE.Group()
-    const mountains = range(chance, -0.27, 0.055, 0.125, [0.2, 0.36], [C.teal, C.copper, C.paleBlue], 0.42)
-    const slopes = range(chance, -0.17, 0.035, 0.09, [0.15, 0.28], [C.sand, C.grass, C.leaf], 0.18)
-    const near = range(chance, -0.08, 0.025, 0.055, [0.13, 0.24], [C.grass, C.sand, C.leafLight], 0.07)
+    const beyond = range(chance, -0.26, 0.04, 0.135, 1.05, [C.mackerel], 0.56)
+    const mountains = range(chance, -0.2, 0.025, 0.1, 0.75, [C.copper], 0.36)
+    const slopes = range(chance, -0.17, 0.03, 0.085, 0.7, [C.sand, C.grass], 0.18)
+    const near = range(chance, -0.08, 0.02, 0.05, 0.5, [C.grass, C.leafLight], 0.07)
     grove(chance, slopes.hills, ['round'], 0.026, 14, slopes.group)
     grove(chance, near.hills, ['round', 'palm'], 0.034, 12, near.group)
     const town = far(new THREE.Group(), 0.03)
     streets(chance, -LAND, LAND, [C.white, C.white, C.cream, C.ochre, C.pink], [C.roofTerracotta, C.roofTile], 0.016, 0.45, 'palm', town)
-    return g.add(mountains.group, slopes.group, near.group, town)
+    return g.add(beyond.group, mountains.group, slopes.group, near.group, town)
   },
   // Mount Fuji over the bay, behind a line of low hills.
   yokohama: () => {
@@ -279,8 +317,8 @@ export const HORIZONS: Record<Look, () => THREE.Group> = {
     const cone = peak(0.62, 0.26, 1.7, C.mackerel, 0.62)
     cone.scale.z = 0.22
     const fuji = far(at(cone, 0.1, -0.13, -0.32), 0.22, 0.1)
-    const slopes = range(chance, -0.18, 0.025, 0.06, [0.15, 0.28], [C.weed, C.leaf, C.moss], 0.18)
-    const near = range(chance, -0.08, 0.02, 0.04, [0.13, 0.24], [C.leaf, C.grass, C.leafLight], 0.07)
+    const slopes = range(chance, -0.18, 0.02, 0.06, 0.7, [C.weed, C.leaf], 0.18)
+    const near = range(chance, -0.08, 0.018, 0.04, 0.5, [C.leaf, C.grass], 0.07)
     grove(chance, slopes.hills, ['pine', 'round'], 0.028, 16, slopes.group)
     grove(chance, near.hills, ['round', 'pine'], 0.03, 14, near.group)
     const town = far(new THREE.Group(), 0.03)
@@ -309,7 +347,7 @@ export const HORIZONS: Record<Look, () => THREE.Group> = {
   rotterdam: () => {
     const chance = rand(13)
     const g = new THREE.Group()
-    const polder = range(chance, -0.12, 0.012, 0.022, [0.5, 0.9], [C.grass, C.leafLight, C.leaf], 0.24)
+    const polder = range(chance, -0.12, 0.01, 0.022, 1.6, [C.grass, C.leafLight], 0.24)
     grove(chance, polder.hills, ['round'], 0.034, 9, polder.group)
     const mills = far(new THREE.Group(), 0.3)
     for (const [x, h] of [[-5.2, 0.12], [-4.1, 0.13], [-2.4, 0.13], [-1.9, 0.12], [-1.45, 0.14], [1.5, 0.13], [2.1, 0.14], [2.6, 0.12], [4.4, 0.13], [5.1, 0.12]]) mills.add(at(windmill(h), x, 0, -0.2))
@@ -329,14 +367,15 @@ export const HORIZONS: Record<Look, () => THREE.Group> = {
   losangeles: () => {
     const chance = rand(17)
     const g = new THREE.Group()
-    const mountains = range(chance, -0.29, 0.08, 0.145, [0.2, 0.36], [C.mackerel, C.clay, C.paleBlue], 0.4)
-    const slopes = range(chance, -0.17, 0.035, 0.08, [0.15, 0.28], [C.sand, C.grass, C.sand], 0.18)
+    const beyond = range(chance, -0.26, 0.04, 0.135, 1.05, [C.mackerel], 0.56)
+    const mountains = range(chance, -0.2, 0.03, 0.105, 0.75, [C.clay], 0.34)
+    const slopes = range(chance, -0.17, 0.03, 0.08, 0.7, [C.sand, C.grass], 0.18)
     grove(chance, slopes.hills, ['round'], 0.024, 12, slopes.group)
     const downtown = far(city(chance, -0.78, -0.18, 0.06, 0.15, [C.herring, C.cream, C.mackerel, C.white, C.clay], -0.09, 0), 0.2)
     downtown.add(tower(chance, 0.06, 0.175, C.herring, -0.47, -0.08))
     const shore = far(new THREE.Group(), 0.04)
     streets(chance, -LAND, LAND, [C.white, C.cream, C.mint, C.pink], [C.roofTerracotta, C.roofTile], 0.012, 0.3, 'palm', shore)
     for (let x = -LAND; x < LAND; x += 0.12 + chance() * 0.35) shore.add(tree('palm', x, 0, 0.02, 0.085 + chance() * 0.045, chance, true))
-    return g.add(mountains.group, slopes.group, downtown, shore)
+    return g.add(beyond.group, mountains.group, slopes.group, downtown, shore)
   },
 }

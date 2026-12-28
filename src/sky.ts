@@ -93,6 +93,18 @@ const EDGE = new THREE.Vector3(0, 0.3, LAND_Z0)
 // How far to either side the shadow map reaches in the close views. With the whole port shown it takes in all of it.
 const NEAR_SHADOW = 11
 
+// Where the sun's light comes from: how far to the side and how far back a thing throws its shadow, for each unit of its height. To the side it is next to nothing
+// only for an hour and a half before and after noon. Back it is little, for what falls behind a house is seen by nobody. `trim.ts` has to know the furthest of it.
+const SLANT = { side: 1.9, noon: 0.6, low: 0.75 }
+
+// The sun and the moon start and end this far below the feet of the land, which is a little more than the half of them. Across the sky they go as high as the whole
+// of them fits in under the top of the picture, which is at 0.5: `DISC` is how far they reach from their middle. Close to, there is less sky over the land than they
+// need (`SKY`), and they are smaller there. They are up after the share `RISE` of their way: the sun from nine in the morning until five.
+const SUNK = 0.11
+const DISC = 0.084
+const SKY = 0.306
+const RISE = 0.237
+
 // How far back each thing in the sky hangs, in strip heights. The land comes first.
 const DEPTH = { cloud: 0.62, burst: 0.8, sun: 0.86, halo: 0.95, stars: 1 }
 // How fast a row of the land goes by, as a share of the port's own speed, by how much air lies before it.
@@ -136,6 +148,8 @@ export class Sky {
   private mist = sharedly(uniform(0))
   private stars = sharedly(uniform(0))
   private moonlight = sharedly(uniform(0))
+  // How far the sun has come clear of the land. Its light runs over what stands before it, so it has to go down with it.
+  private risen = sharedly(uniform(0))
   private backdrop = new THREE.Group()
   private clouds: Cloud[] = []
   private starField: THREE.InstancedMesh
@@ -293,7 +307,7 @@ export class Sky {
     const away = positionLocal.xy.length()
     const spill = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })
     const bloom = float(1).sub(smoothstep(0.1, 1, away)).pow(2.6)
-    spill.colorNode = this.halo.mul(bloom).mul(mix(float(0.3), float(0.39), breath)).mul(this.sunlight)
+    spill.colorNode = this.halo.mul(bloom).mul(mix(float(0.3), float(0.39), breath)).mul(this.sunlight).mul(this.risen)
     spill.fog = false
     this.haloes = {
       sun: pin(new THREE.Mesh(disc, solid(this.halo, this.sunlight.mul(near.pow(2)).mul(0.22))), DEPTH.halo),
@@ -352,9 +366,10 @@ export class Sky {
       land = new THREE.Group()
       // Each row of it goes by at a pace of its own.
       for (const row of make().children) {
-        const { depth = 0, pace = paceOf(depth) } = row.userData.air as { depth?: number; pace?: number }
+        const { depth = 0, pace = paceOf(depth), grows = false } = row.userData.air as { depth?: number; pace?: number; grows?: boolean }
         const layer = new THREE.Group()
         layer.userData.pace = pace
+        layer.userData.grows = grows
         for (const part of bake(row, 3)) {
           const mesh = new THREE.Mesh(part, this.clay)
           mesh.layers.set(AIR)
@@ -397,6 +412,8 @@ export class Sky {
       const pace: number = row.userData.pace
       const size = scale < 1 ? scale ** Math.min(1, 0.27 + pace * 1.1) : scale
       row.scale.setScalar(size)
+      // Lower close to, where the sun has to get over them, and higher with the whole port in view.
+      if (row.userData.grows) row.scale.y *= 0.76 + 0.56 * Math.min(1, Math.max(0, (0.2 - land.position.y) / 0.06))
       row.position.x = (0.1 - (view.x * pace) / CLOSE_VIEW) * size
     }
   }
@@ -451,12 +468,14 @@ export class Sky {
     // Under cloud the sun is weaker and whiter, the shadows fade and more of the light comes from the sky.
     const veiled = Math.max(w.cover, w.mist)
     this.sun.color.copy(tones.sun).lerp(tones.sky, w.cover * 0.5)
-    this.sun.intensity = now.sunIntensity * (1 - 0.55 * w.cover) * (1 - 0.45 * w.gloom) * (1 - 0.3 * w.mist)
-    this.sun.shadow.intensity = 1 - 0.65 * veiled
+    // A few clouds take little from it, a closed sky nearly all.
+    const sunny = (1 - veiled ** 2) * (1 - now.night)
+    this.sun.intensity = now.sunIntensity * (1 + LIGHT.clearSun * sunny) * (1 - 0.55 * w.cover) * (1 - 0.45 * w.gloom) * (1 - 0.3 * w.mist)
+    this.sun.shadow.intensity = LIGHT.shadowStrength * (1 - 0.9 * veiled ** 2)
     this.fill.color.copy(tones.sky)
     this.fill.groundColor.copy(tones.bounce)
-    this.fill.intensity = now.skyIntensity * (1 + 0.22 * w.cover) * (1 - 0.3 * w.gloom)
-    this.scene.environmentIntensity = LIGHT.environmentIntensity * (1 - 0.55 * now.night) * (1 - 0.25 * w.gloom)
+    this.fill.intensity = now.skyIntensity * (1 - LIGHT.clearShade * sunny) * (1 + 0.22 * w.cover) * (1 - 0.3 * w.gloom)
+    this.scene.environmentIntensity = LIGHT.environmentIntensity * (1 - LIGHT.clearShade * sunny) * (1 - 0.55 * now.night) * (1 - 0.25 * w.gloom)
 
     // The sun comes up over the town, passes behind the viewer and goes down over the sea. The moon is up
     // from nine in the evening until five and goes the same way round; they change places at twilight,
@@ -464,8 +483,10 @@ export class Sky {
     const offset = this.sun.position
     const up = (hour + 3) % 24
     if (up > 8) {
-      const arc = ((hour - 5) / 16) * Math.PI
-      offset.set(6.5 * Math.cos(arc), 3 + 6.5 * Math.sin(arc), 6)
+      const past = (hour - 13) / 8
+      offset.set(-SLANT.side * Math.sin((past * Math.PI) / 2), 1, SLANT.noon + (SLANT.low - SLANT.noon) * past ** 2)
+      // Low light spreads thin over the ground. An eye gets used to that, so some of it is made up for: mornings are softer than noon, but not dull.
+      this.sun.intensity *= (offset.length() / Math.hypot(1, SLANT.noon)) ** LIGHT.lowSun
     } else {
       offset.set(4 * Math.cos((up / 8) * Math.PI), 8, 6)
     }
@@ -525,34 +546,38 @@ export class Sky {
       field.visible = this.stars.value > 0.002
     }
 
-    // The sun is up out of the hills in the east, high at noon, and down over the sea; the moon follows it by night.
-    // In the east both keep low until they are clear of the status chips.
-    const ride = (arc: number): [number, number] => {
-      const high = Math.sin(arc)
-      return [this.camera.aspect * 0.38 * Math.cos(arc), 0.29 + 0.105 * (arc < Math.PI / 2 ? high ** 5 : high)]
+    // The sun comes up from behind the land in the east, goes straight across the sky for the better part of its day, and goes down behind the land in the
+    // west, all at one pace; the moon follows it by night. Where the land has its feet hangs on the zoom, so how far down it has to go is asked.
+    const feet = this.behind?.position.y ?? 0
+    const fit = Math.min(1, Math.max(0.6, 1 - (SKY - (0.49 - feet)) * 5))
+    const aloft = 0.49 - DISC * fit
+    const ride = (gone: number): [number, number] => {
+      const short = Math.max(0, 1 - Math.min(gone, 1 - gone) / RISE)
+      return [this.camera.aspect * 0.38 * (1 - 2 * gone), aloft - Math.max(0, aloft - feet + SUNK) * short ** 2]
     }
     const lights = own?.lights ?? this.common
     for (const set of [this.common, this.own?.lights]) if (set && set !== lights) for (const mesh of [set.sun, set.moon, ...set.shells.flatMap(({ heads, rocket }) => [rocket, ...heads])]) mesh.visible = false
     const day = (hour - 5.4) / 15.2
     const arc = day * Math.PI
-    this.sunlight.value = smooth(Math.min(day, 1 - day) / 0.04) * (1 - 0.92 * smooth((w.cover - 0.45) / 0.5)) * (1 - 0.7 * w.mist)
+    this.sunlight.value = smooth(Math.min(day, 1 - day) / 0.02) * (1 - 0.92 * smooth((w.cover - 0.45) / 0.5)) * (1 - 0.7 * w.mist)
     lights.sun.visible = this.haloes.sun.visible = this.haloes.spill.visible = this.sunlight.value > 0.002
     if (lights.sun.visible) {
-      const [x, y] = ride(arc)
-      hang(lights.sun, x, y, 1.16, DEPTH.sun)
-      hang(this.haloes.sun, x, y, 0.36, DEPTH.halo)
-      hang(this.haloes.spill, x, y, 0.26, DEPTH.burst)
+      const [x, y] = ride(day)
+      this.risen.value = smooth((y - feet + SUNK / 2) / 0.2)
+      hang(lights.sun, x, y, 1.16 * fit, DEPTH.sun)
+      hang(this.haloes.sun, x, y, 0.36 * fit, DEPTH.halo)
+      hang(this.haloes.spill, x, y, 0.26 * fit, DEPTH.burst)
       lights.sun.rotation.z = -arc * 0.25
       this.halo.value.copy(tones.sun).lerp(this.gold, 0.6)
     }
-    this.moonlight.value = up > 8 ? 0 : smooth(Math.min(up, 8 - up) / 0.7) * (1 - 0.85 * w.cover) * (1 - 0.5 * w.mist)
+    this.moonlight.value = up > 8 ? 0 : smooth(Math.min(up, 8 - up) / 0.35) * (1 - 0.85 * w.cover) * (1 - 0.5 * w.mist)
     lights.moon.visible = this.haloes.moon.visible = this.moonlight.value > 0.002
     if (lights.moon.visible) {
-      const [x, y] = ride((up / 8) * Math.PI)
+      const [x, y] = ride(up / 8)
       if (dt > 0) this.moonPace = Math.abs(x - this.moonX) < 0.2 ? (x - this.moonX) / (dt * hurry(speed)) : 0
       this.moonX = x
-      hang(lights.moon, x, y, 1.2, DEPTH.sun)
-      hang(this.haloes.moon, x, y, 0.26, DEPTH.halo)
+      hang(lights.moon, x, y, 1.2 * fit, DEPTH.sun)
+      hang(this.haloes.moon, x, y, 0.26 * fit, DEPTH.halo)
     }
     this.celebrate(dt * hurry(speed), lights.shells, smooth(Math.min(up, 5 - up) / 0.6) * (1 - 0.7 * w.cover), hang)
 

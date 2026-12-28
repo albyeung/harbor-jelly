@@ -456,7 +456,7 @@ Answer these in a line each, in the plan or the commit. Where one has no good an
 
 ## Speed
 
-How to add things is above; this is how what is there works. It aims at 30 pictures a second, and 60 while the view is dragged; fewer on a battery or with nobody at the computer, never within ten seconds of a touch (`src/pace.ts`). On a 2018
+How to add things is above; this is how what is there works. It aims at 30 pictures a second for ten seconds after any touch of the strip, 60 while the view moves, and 20 whenever it is left alone, plugged in or not; 15 with nobody at the computer, 10 if it runs on a battery besides (`src/pace.ts`). On a 2018
 laptop's built-in graphics (Intel UHD 630), Málaga with everything built keeps 30 at the sharpness the game picks for it.
 
 **What is drawn**
@@ -491,7 +491,7 @@ laptop's built-in graphics (Intel UHD 630), Málaga with everything built keeps 
   sight; further behind it does so by `rush()`, as it does unseen or racing, for so many milliseconds a picture. `still()` then
   leaves the water alone and has the machines looked over only four times a second (`Terminal.hasty`).
 - `draw()` works out where everything stands once. Shadows and contact shading take turns and are kept for `STALE`
-  milliseconds; while the view moves the last shading is slid along with it (`slid`), and is left off wherever something else stood when
+  milliseconds, and are both drawn each time where the pictures are further apart than that, as at 15 a second; while the view moves the last shading is slid along with it (`slid`), and is left off wherever something else stood when
   it was made (`apart`). When time races shadows are drawn every time. The first pass of the shading only finds out which way things face.
   `ao()` is set up once and kept (`crevices`): three.js would build its long shader anew for every kind of paint.
 - When nobody can see the strip (hidden, covered, under a full-screen program) no pictures are drawn, and `unseen()` plays the game on from a clock of its own.

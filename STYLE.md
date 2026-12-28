@@ -91,9 +91,10 @@ which bakes it into a few meshes; only parts that move on their own stay separat
   tiled town houses, a shrine behind its gate, cherry trees and brick warehouses; Rotterdam is brick gables,
   mills on the dike and stripes of bulbs; Los Angeles is pastel blocks, palms, the sign on the hill and the old
   liner. Write no words on anything but that sign.
-- **Far land and sky are toys too** (`src/horizon.ts`, `src/models/heavens.ts`): gumdrop hills darker at the foot, little rounded
+- **Far land and sky are toys too** (`src/horizon.ts`, `src/models/heavens.ts`): hills darker at the foot, little rounded
   houses, puffed clouds, a jelly sun and a chalk moon, all solid and lit like the port, never flat cut-outs. Far things are
   paler and simpler than near ones, with white only for snow, and fade in mist and under cloud.
+  A range of hills is one piece with one crest and one colour from end to end. Only how far off it is tells one from the next: never colour hill by hill.
 
 - **A port with an art of its own** (`src/malaga/art/`) is painted in the character of its city wherever nothing works:
   the water and all that lives in it, the quay wall, the paving, the harbour's buildings, the sun, the moon and the colours of the day.
@@ -112,8 +113,13 @@ which bakes it into a few meshes; only parts that move on their own stay separat
 ## Light and rendering
 
 - One warm sun plus a soft sky and bounce fill, all taken from the mood of the hour. The sun comes up over the
-  town, passes behind the viewer and goes down over the sea, so shadows swing through the day; at night the
+  town, passes behind the viewer and goes down over the sea, so shadows swing through the day (the sun and moon one sees climb out of the hills, go straight across above
+  them and sink again: from one step out the whole of either clears every range of hills, while in the closest view the highest
+  tops still hide its lower edge; `DISC` and `SKY` in `src/sky.ts` say how it is fitted in): long and to the
+  side in the morning and towards evening, short only for an hour and a half before and after noon (`SLANT` in `src/sky.ts`); at night the
   moon lights the port, cooler and dimmer but still easy to read.
+- Dawn and dusk take their time. The sun comes up from behind the hills and goes down behind them at every zoom, never out of open sky, and the
+  colours of the dawn stay until it is well up (`MOODS` in `src/style.ts`).
 - Weather is gentle and stays in the background: puffy clouds that drift along the top of the strip, a
   greyer sky and softer shadows under cloud, thin rain that rings the water, low mist that thins with height.
   Nothing flashes: a firework climbs, opens, droops and fades over some five seconds, always as a whole.
@@ -124,7 +130,8 @@ which bakes it into a few meshes; only parts that move on their own stay separat
 - After dark every lamp has a soft halo of its own colour, tall lamps throw a pool of light, ships' lamps streak the water and
   the lighthouse sweeps its beam round (`src/gleam.ts`). The lamp stays small; only the air round it glows. Turn it down before
   it hides what it stands on.
-- Shadows are soft and filtered. No hard shadow edges.
+- Shadows are soft and filtered. No hard shadow edges. How dark they are is `LIGHT.shadowStrength`. By day they follow the weather: under a clear sky sun and
+  shade part (`LIGHT.clearSun`, `LIGHT.clearShade`), a few clouds take little from them, a closed sky or mist nearly all.
 - Contact shading darkens the crevices where surfaces meet (`LIGHT.contactRadius`, `LIGHT.contactStrength`).
   It only dims the sky's light, never the sun, so it stays soft. Keep it subtle: it should be missed when off,
   not noticed when on.

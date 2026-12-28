@@ -128,26 +128,35 @@ const TWILIGHT = {
 }
 export const MOODS: Mood[] = [
   { hour: 0, ...NIGHT },
-  { hour: 4.4, ...NIGHT },
+  { hour: 4, ...NIGHT },
   { hour: 5, ...TWILIGHT },
   {
-    hour: 6.25, top: '#bcc6e2', horizon: '#f6cfc0', floor: '#efdbd0', veil: '#d6d2d6', cloud: '#fde6dc',
+    hour: 6.25, top: '#a5aede', horizon: '#f7b5a9', floor: '#efdbd0', veil: '#d6d2d6', cloud: '#fde6dc',
     sun: '#ffd0a8', sunIntensity: 1.5, sky: '#f0e2ee', bounce: '#c8a79c', skyIntensity: 0.9, night: 0.2,
   },
+  // The colours of the dawn stay while the sun climbs, and go over from rose to apricot to straw. Plain blue is for the hours round noon alone.
   {
-    hour: 8, top: '#cfe4ea', horizon: '#f3ecdc', floor: '#efe6d6', veil: '#dfe0da', cloud: '#fdfaf2',
+    hour: 7.75, top: '#aec2ea', horizon: '#fac79c', floor: '#f0ddcc', veil: '#dad8d8', cloud: '#fdeadb',
+    sun: '#ffdcb4', sunIntensity: 2.2, sky: '#f6e8e6', bounce: '#cbb09e', skyIntensity: 0.9, night: 0,
+  },
+  {
+    hour: 9.75, top: '#bcd6ec', horizon: '#f8dbb6', floor: '#f0e2d0', veil: '#dcdcd8', cloud: '#fdf2e4',
+    sun: '#ffe6c4', sunIntensity: 2.45, sky: '#f9efe6', bounce: '#ccb59f', skyIntensity: 0.9, night: 0,
+  },
+  {
+    hour: 11.75, top: '#cfe4ea', horizon: '#f3ecdc', floor: '#efe6d6', veil: '#dfe0da', cloud: '#fdfaf2',
     sun: '#fff0d6', sunIntensity: 2.5, sky: '#fbf6ea', bounce: '#cdb9a0', skyIntensity: 0.9, night: 0,
   },
   {
-    hour: 12.5, top: '#d2e6ec', horizon: '#f1ecdd', floor: '#efe6d6', veil: '#dfe0da', cloud: '#fefcf6',
+    hour: 14, top: '#d2e6ec', horizon: '#f1ecdd', floor: '#efe6d6', veil: '#dfe0da', cloud: '#fefcf6',
     sun: '#fff5e6', sunIntensity: 2.7, sky: '#fff6e6', bounce: '#cdb9a0', skyIntensity: 0.9, night: 0,
   },
   {
-    hour: 16.5, top: '#dbe6e2', horizon: '#f3e9d6', floor: '#efe6d6', veil: '#dfdfd8', cloud: '#fdf9ef',
+    hour: 16, top: '#cddfe4', horizon: '#f7dfb4', floor: '#efe6d6', veil: '#dfdfd8', cloud: '#fdf9ef',
     sun: '#fff1dc', sunIntensity: 2.6, sky: '#fff6e6', bounce: '#cdb9a0', skyIntensity: 0.9, night: 0,
   },
   {
-    hour: 18.75, top: '#d3cfe2', horizon: '#f8d4a6', floor: '#f1ddc2', veil: '#ddd0c8', cloud: '#fde0c4',
+    hour: 18.25, top: '#d3cfe2', horizon: '#f8d4a6', floor: '#f1ddc2', veil: '#ddd0c8', cloud: '#fde0c4',
     sun: '#ffc488', sunIntensity: 2.1, sky: '#ffe6d2', bounce: '#d1a98c', skyIntensity: 0.85, night: 0,
   },
   {
@@ -155,7 +164,7 @@ export const MOODS: Mood[] = [
     sun: '#ff9a78', sunIntensity: 0.5, sky: '#c2b8dc', bounce: '#8c7890', skyIntensity: 0.85, night: 0.6,
   },
   { hour: 21, ...TWILIGHT },
-  { hour: 21.75, ...NIGHT },
+  { hour: 22.25, ...NIGHT },
   { hour: 24, ...NIGHT },
 ]
 
@@ -178,8 +187,16 @@ export const LIGHT = {
   skyIntensity: 0.9,
   environmentIntensity: 0.55,
   shadowRadius: 3,
+  // At 1 a shadow keeps the light of the sky and loses all of the sun's. Past that it is darker than it would be, for the look of it: a little of the sky's
+  // light goes too. Much more, and black boxes in the shade turn into holes at night.
+  shadowStrength: 1.18,
+  // Under a clear sky by day the sun is stronger by this share and the soft light from all round weaker by that one, so that sun and shade part. Clouds undo it.
+  clearSun: 0.3,
+  clearShade: 0.35,
+  // How much of what a low sun loses by its slant is given back: 0 nothing, 1 all of it.
+  lowSun: 0.5,
   contactRadius: 0.12,
-  contactStrength: 1.7,
+  contactStrength: 2.16,
 }
 
 // ---------------------------------------------------------------- the art of Málaga
@@ -199,11 +216,11 @@ export const FERIA = {
   yard: '#7d6870',
 } as const
 
-// A day in six colours of the sky each: the top, the horizon, the clouds and the sun's light, at night, in twilight,
-// at dawn, at noon, in the golden hour and at dusk. How strong the light is stays as it is everywhere.
+// A day in nine colours of the sky each: the top, the horizon, the clouds and the sun's light, at night, in twilight,
+// at dawn, in the morning, before noon, at noon, in the afternoon, in the golden hour and at dusk. How strong the light is stays as it is everywhere.
 type Shade = [top: string, horizon: string, cloud: string, sun: string]
-function day(night: Shade, twilight: Shade, dawn: Shade, noon: Shade, gold: Shade, dusk: Shade): Mood[] {
-  const shades = [night, night, twilight, dawn, noon, noon, noon, gold, dusk, twilight, night, night]
+function day(night: Shade, twilight: Shade, dawn: Shade, morning: Shade, forenoon: Shade, noon: Shade, afternoon: Shade, gold: Shade, dusk: Shade): Mood[] {
+  const shades = [night, night, twilight, dawn, morning, forenoon, noon, noon, afternoon, gold, dusk, twilight, night, night]
   return MOODS.map((mood, i) => {
     const [top, horizon, cloud, sun] = shades[i]
     return { ...mood, top, horizon, cloud, sun }
@@ -211,6 +228,7 @@ function day(night: Shade, twilight: Shade, dawn: Shade, noon: Shade, gold: Shad
 }
 // Bleached at noon, magenta at sundown, violet all night.
 export const FERIA_DAY = day(
-  ['#2e1a5a', '#5c2d86', '#7d4ba0', '#cfb4ff'], ['#6b3a94', '#f0688a', '#cf7aa8', '#ffb3b0'], ['#c3b4e6', '#ffc0c0', '#ffe6e8', '#ffcbb0'],
-  ['#5cc6e0', '#fff0d2', '#ffffff', '#fff3dc'], ['#f59aa8', '#ffb84f', '#ffd8c0', '#ffb263'], ['#a04aa6', '#ff5f7e', '#f590a8', '#ff7f78'],
+  ['#2e1a5a', '#5c2d86', '#7d4ba0', '#cfb4ff'], ['#6b3a94', '#f0688a', '#cf7aa8', '#ffb3b0'], ['#a68fe0', '#ff9f9f', '#ffd3dc', '#ffb898'],
+  ['#9db0f0', '#ffb983', '#ffe2cc', '#ffcf9c'], ['#7fc0ec', '#ffd9a6', '#fff0de', '#ffe2b8'],
+  ['#5cc6e0', '#fff0d2', '#ffffff', '#fff3dc'], ['#74bade', '#ffdb98', '#fff0d8', '#ffe4b4'], ['#f59aa8', '#ffb84f', '#ffd8c0', '#ffb263'], ['#a04aa6', '#ff5f7e', '#f590a8', '#ff7f78'],
 )
