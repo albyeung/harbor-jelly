@@ -39,14 +39,18 @@ function ask(command, given, { quiet = false } = {}) {
 }
 const git = (...given) => ask('git', given)
 let repo = args.repo
+// The branch whose workflow and `remote/` are used unless told otherwise.
+let main
 const gh = (...given) => ask('gh', given)
 const inRepo = (...given) => gh(...given, '--repo', repo)
 
 // Only where standard machines cost nothing.
 function open() {
-  const { nameWithOwner, visibility } = JSON.parse(gh('repo', 'view', ...(repo ? [repo] : []), '--json', 'nameWithOwner,visibility'))
-  if (visibility !== 'PUBLIC') throw new Mistake(`${nameWithOwner} is not public, and there these machines cost money. Nothing was started.`)
-  repo = nameWithOwner
+  // Not by `gh repo view`: that asks GraphQL, which Claude's cloud sessions may not. `gh` itself fills in {owner}/{repo}, from the folder.
+  const about = JSON.parse(gh('api', `repos/${repo ?? '{owner}/{repo}'}`))
+  if (about.visibility !== 'public') throw new Mistake(`${about.full_name} is not public, and there these machines cost money. Nothing was started.`)
+  repo = about.full_name
+  main = about.default_branch
 }
 // The branches as they are on GitHub now.
 const branches = () => new Map(ask('git', ['ls-remote', '--heads', `https://github.com/${repo}`]).split('\n').filter(Boolean).map((line) => {
@@ -115,7 +119,7 @@ async function submit(kind, change = {}) {
     return null
   }
   // --tools=<branch> tries out a change to the workflow or to this folder itself.
-  inRepo('workflow', 'run', WORKFLOW, '--ref', args.tools ?? JSON.parse(inRepo('repo', 'view', '--json', 'defaultBranchRef')).defaultBranchRef.name, ...Object.entries(inputs).flatMap(([name, value]) => ['-f', `${name}=${value}`]))
+  inRepo('workflow', 'run', WORKFLOW, '--ref', args.tools ?? main, ...Object.entries(inputs).flatMap(([name, value]) => ['-f', `${name}=${value}`]))
   for (let k = 0; k < 20; k++) {
     await pause(2)
     const mine = experiments().find(({ displayTitle }) => displayTitle === title)
