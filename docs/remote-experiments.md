@@ -2,7 +2,7 @@
 
 `npm run remote` sends playtests, trials, deep checks and comparisons of speed to GitHub's standard machines, deals them out, puts the results together and fetches them. Your own
 computer only waits, and need not even do that. It needs the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`), as somebody who may write to the repository, and
-`experiment.yml` on `main`: GitHub starts nothing by hand that is not there.
+`experiment.yml` on `main`: GitHub starts nothing by hand that is not there. A cloud session of Claude's needs the repository attached under the name it has now; under an earlier one GitHub's answers about runs are refused.
 
 ## What runs where
 
@@ -85,5 +85,8 @@ A newer experiment of the same name on the same branches, by the same person, st
 
 - The same fingerprints of `npm run bench` on GitHub's machine (run 52028439095), in a container elsewhere and with another version of Node, to the last digit.
 - `check:deep` took 5½ minutes there, on one machine, against some ten on the 2018 laptop.
-- **Not yet measured: what several machines gain.** `npm run remote -- pilot` plays the same 48 games on one and on six, checks that they are alike, and writes both times to `remote-results/pilot.json`.
-  Run it once this is on `main`, and put the figures here before sending anything big.
+- **Six machines did in 98 s what took one 243 s: 2.5 times as fast** (28 December, runs 52352614268 and 52353329518: `npm run remote -- pilot`, 48 games of four hours, alike on both to the last digit). By the longest share alone it was 3.7
+  times, 204 s to 55: machines differ, games are of unequal length, and each plays one of its neighbour's as well. Some 40 s went by whatever the number: 6 to 15 in the queue, 16 getting ready, 17 putting together. So more machines pay
+  only for more work.
+- `deep --seeds=1-4` took 1 min 43 s on five machines (run 52354198732). It is some of what `check:deep` does and not all, so not to be set beside its time.
+- An experiment that could not be played ended red and said what was missing (run 52353680568, a commit without playtests).

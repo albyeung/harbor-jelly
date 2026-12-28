@@ -35,15 +35,17 @@ In sight nothing was won: the work moved from the one half to the other. The gai
 
 ## Where the simulation's time went (2026-12-28)
 
-Profiled without a window (`node --cpu-prof`), at the fixed ports and in whole games played by `test/playtest`. In a borrowed container (Xeon at 2.3 GHz), so
-only the ratios count. Nothing was measured in the window: on screen the simulation is a small part of a core, and nobody should expect to see this there.
+Profiled without a window (`node --cpu-prof`), at the fixed ports and in whole games played by `test/playtest`. In a borrowed container (Xeon at 2.3 GHz) and on
+GitHub's machines, so only the ratios count. Nothing was measured in the window: on screen the simulation is a small part of a core, and nobody should expect to see this there.
 It is felt where the game races: tests, playtests, the settings' Speed, and catching up.
 
 | | before | after | |
 |---|---|---|---|
 | A step at the finished / crowded / middling port, `npm run bench` in turns | 1 | 0.57 / 0.69 / 0.73 | two rounds of two, `npm run remote -- try speed` |
+| The same at the finished / crowded / middling / young port, on four of GitHub's machines (run 52353880930) | 1 | 0.70 / 0.61 / 0.83 / 0.91 | 95% ranges 0.66–0.73, 0.59–0.64, 0.73–0.94, 0.84–0.98 |
 | 36 games of three hours, six ways of playing | 88 s | 46 s | processor time; all 36 the same to the last cent, and their 36 saves to the last letter |
 
+- Whole games gained less on GitHub's machines than in the container: the 120 of run 52353899273 took 678 s before and 470 after, 31% less, by the clock and with several going at once. Count on that and not on the half.
 - **A search that found nothing was made again at every step, through every box in the yard.** When a truck is due and no box may be collected, the gate asks 30 times a second.
   With the counting of exports beside it that was 46% of a growing port's time. `Yard` now knows for each column when its earliest box may be had
   (`soonest`), and counts its boxes as they come and go. The fingerprints are the same, and the same as GitHub's machine had given for the old version.
@@ -53,7 +55,8 @@ It is felt where the game races: tests, playtests, the settings' Speed, and catc
 - **That nothing in play was changed** was seen at every step and not only in the outcome. `f97b967` and the version with both changes, side by side: 36 games of an hour and a half (six ways of playing, open all day or in visits, at the four
   famous harbours, Málaga and Jelly Sound) and 240 ports made up by `setups` (seed 20261228) for ten minutes each, 183 of them with ships late and 164 with ships turned away. After each of 7.7 million steps the dice, cash, permits, trust, pace,
   the counts and the place and state of every ship, crane, tractor and truck, and every ten seconds everything a `Terminal` holds (4,500 to 10,000 values, less `held` and `soonest` themselves): alike in all 276. With one `touch` taken out on
-  purpose, 114 of 120 ports came apart, the first within a minute; by their cash at the end only 91 would have been noticed. Not covered: the window, and any port, player or length of play that was not among these.
+  purpose, 114 of 120 ports came apart, the first within a minute; by their cash at the end only 91 would have been noticed. On GitHub 120 pairs of four-hour games, written down every minute, came out alike as well
+  (run 52353899273). Not covered: the window, and any port, player or length of play that was not among these.
 - What is left is spread thin. The most is `Vehicle.room`, 11% of a finished port, where every vehicle looks at every other; with some fifty at most that is as it should be.
 - **Turned down: passing over tractors that cannot be the nearest.** 8% at a crowded port and nothing in ordinary games, for a margin that somebody would have to keep right.
 - `test/yard.test.ts` holds the first of these: it counts what is looked at, not seconds, so it is as good on a busy machine.
