@@ -1,0 +1,98 @@
+[
+ {
+  "id": "advice-1",
+  "hours": 14,
+  "plan": {
+   "player": "advice",
+   "hours": "day 3.5h",
+   "seed": 1,
+   "length": 289800,
+   "founds": false,
+   "luck": 1000003
+  }
+ },
+ {
+  "id": "advice-2",
+  "hours": 14,
+  "plan": {
+   "player": "advice",
+   "hours": "day 3.5h",
+   "seed": 2,
+   "length": 289800,
+   "founds": false,
+   "luck": 2000006
+  }
+ },
+ {
+  "id": "advice-3",
+  "hours": 14,
+  "plan": {
+   "player": "advice",
+   "hours": "day 3.5h",
+   "seed": 3,
+   "length": 289800,
+   "founds": false,
+   "luck": 3000009
+  }
+ },
+ {
+  "id": "by_eye-1",
+  "hours": 14,
+  "plan": {
+   "player": "by eye",
+   "hours": "day 3.5h",
+   "seed": 1,
+   "length": 289800,
+   "founds": false,
+   "luck": 1000003
+  }
+ },
+ {
+  "id": "by_eye-2",
+  "hours": 14,
+  "plan": {
+   "player": "by eye",
+   "hours": "day 3.5h",
+   "seed": 2,
+   "length": 289800,
+   "founds": false,
+   "luck": 2000006
+  }
+ },
+ {
+  "id": "by_eye-3",
+  "hours": 14,
+  "plan": {
+   "player": "by eye",
+   "hours": "day 3.5h",
+   "seed": 3,
+   "length": 289800,
+   "founds": false,
+   "luck": 3000009
+  }
+ },
+ {
+  "id": "advice_seldom-1",
+  "hours": 14,
+  "plan": {
+   "player": "advice seldom",
+   "hours": "day 3.5h",
+   "seed": 1,
+   "length": 289800,
+   "founds": false,
+   "luck": 1000003
+  }
+ },
+ {
+  "id": "advice_seldom-2",
+  "hours": 14,
+  "plan": {
+   "player": "advice seldom",
+   "hours": "day 3.5h",
+   "seed": 2,
+   "length": 289800,
+   "founds": false,
+   "luck": 2000006
+  }
+ }
+]
