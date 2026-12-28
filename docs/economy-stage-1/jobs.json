@@ -1,0 +1,2175 @@
+[
+ {
+  "id": "sound-A-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "1",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-2",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "2",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-3",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "3",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-4",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "4",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-5",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "5",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-6",
+  "batch": 2,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "6",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-7",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "7",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-8",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "8",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-9",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "9",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-10",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "10",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-11",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "11",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-12",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "12",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-13",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "13",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-14",
+  "batch": 3,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "14",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-15",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "15",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-A-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-A",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-B-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-B",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-C-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-C",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-D-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-E-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-E",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "sound-F-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "sound-F",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-C-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-C",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-D-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-D",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "amber-E-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "amber-E",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "none-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "none",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "licences-16",
+  "batch": 4,
+  "cmd": [
+   "play.mjs",
+   "licences",
+   "16",
+   "20",
+   "90"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "luck-sound-D-1",
+  "batch": 1,
+  "cmd": [
+   "play.mjs",
+   "sound-D",
+   "1",
+   "20",
+   "90",
+   "1000003"
+  ],
+  "hours": 1.8333333333333333
+ },
+ {
+  "id": "luck-follower-0",
+  "batch": 1,
+  "plan": {
+   "player": "advice",
+   "hours": "always",
+   "seed": 1,
+   "length": 12600,
+   "luck": 0
+  },
+  "hours": 3.5
+ },
+ {
+  "id": "luck-follower-1",
+  "batch": 1,
+  "plan": {
+   "player": "advice",
+   "hours": "always",
+   "seed": 1,
+   "length": 12600,
+   "luck": 1000003
+  },
+  "hours": 3.5
+ },
+ {
+  "id": "luck-follower-2",
+  "batch": 1,
+  "plan": {
+   "player": "advice",
+   "hours": "always",
+   "seed": 1,
+   "length": 12600,
+   "luck": 2000006
+  },
+  "hours": 3.5
+ },
+ {
+  "id": "luck-follower-3",
+  "batch": 1,
+  "plan": {
+   "player": "advice",
+   "hours": "always",
+   "seed": 1,
+   "length": 12600,
+   "luck": 3000009
+  },
+  "hours": 3.5
+ }
+]
