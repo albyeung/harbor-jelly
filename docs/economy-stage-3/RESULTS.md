@@ -39,3 +39,5 @@ Played at 890ad29 (marks committed before), Node v24.24.0, linux x64. 2 games, 9
 ## Not shown
 
 Whether advice that sees those steps would carry growth on to day 14, and what players who go their own way do with these prices after day 4.
+
+> **Put right on 2026-12-28.** "There was something left to buy that is worth it" says too much: a good half of that gain is the sailings, which are free. By the averages, at the port of stage 1: more sailings alone, which cost nothing, +$13.1k a minute; the loads alone +$0.9k; both +$26.8k. So the $60M of loads bring $13.7k on top of the sailings and are paid back in some 73 hours, not 34. The played gain was never split up.

@@ -51,3 +51,5 @@ Played at d292ef0 (marks, ports and forecasts committed before), Node v24.24.0, 
 
 The terminal's own luck changed nothing at the port tried (sound-D, repeat 1: the same to the last digit), nor for the advice follower (four games of 3.5 hours, all the same). Neither takes rush jobs or ships asking to call, and Jelly Sound has no typhoons.
 So this does not say how much luck matters to a player who takes them, or at Shanghai.
+
+> **Put right on 2026-12-28.** The fourth project is two things in one. By the averages, at the port of stage 1: more sailings alone, which cost nothing, +$13.1k a minute; the loads alone +$0.9k; both +$26.8k. So the $60M of loads bring $13.7k on top of the sailings and are paid back in some 73 hours, not 34. The played gain was never split up.

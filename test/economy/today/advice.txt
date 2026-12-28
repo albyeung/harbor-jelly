@@ -6,9 +6,9 @@ middling, $0, 100%                 gardens; save for gardens 200 $6.04897973 a m
 middling, $50000, 100%             tug, crane, yardBlock; take tug 3440 $115.956052 a minute more, on time 0.153000151 lines none locked none
 middling, $1000000000, 100%        tug, crane, yardBlock; take tug 3440 $115.956052 a minute more, on time 0.153000151 lines none locked none
 middling, $50000, 45%              drop skerry, drop feeder; take drop skerry 0 $1010.85842 a minute more, on time 0.992606878 lines none locked none
-finished, $0, 100%                 town gardens; save for town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
-finished, $50000, 100%             town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
-finished, $1000000000, 100%        town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
+finished, $0, 100%                 sail titan more; take sail titan more 0 $9693.85006 a minute more, on time 0.99999889 lines none locked none
+finished, $50000, 100%             sail titan more; take sail titan more 0 $9693.85006 a minute more, on time 0.99999889 lines none locked none
+finished, $1000000000, 100%        sail titan more; take sail titan more 0 $9693.85006 a minute more, on time 0.99999889 lines none locked none
 finished, $50000, 45%              town gardens; take town gardens 800 $2081.57687 a minute more, on time 0.999999284 lines none locked none
 crowded, $0, 100%                  gate; save for gate 890 $3831.09511 a minute more, on time 0.00960561728 lines none locked none
 crowded, $50000, 100%              gate; take gate 890 $3831.09511 a minute more, on time 0.00960561728 lines none locked none

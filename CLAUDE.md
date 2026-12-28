@@ -55,7 +55,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - What is on screen is the real simulation state: every box, ship, crane, tractor and truck. Never fake activity.
 - The port is a chain: berth, quay cranes, yard, gate. Throughput is set by the slowest link, and the player's job is to find and fix it.
 - The advice (`src/sim/advice.ts`) tries every step within reach on a likeness of the port and asks the averages what each would bring: the quay, the goods
-  yard, the town, each line, one line in the place of another, and bundles of steps that do little alone or that make room for a line. It names what is paid for and paid back soonest, the
+  yard, the town, each line, one line in the place of another, and bundles of steps that do little alone or that make room for a line or for more sailings. It names what is paid for and paid back soonest, the
   time to save up counted in, so saving can be the answer. What has been seen at the port only says why. A player who only follows it has to be able to
   grow the port; a test plays half an hour that way, and `npm run economy` whole days. It is meant to be safe and plain, not the best there is, and says nothing of what is a matter of
   nerve or taste: other yards, risky goods, ships of one's own, berths kept for a line, rush jobs. A new kind of thing to buy that pays is to be put in `weigh`.
@@ -216,7 +216,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   carries the count of what is still to come. A new kind of row has to be found by the `row` getter to get this.
 - The advice has no line of its own on screen. `UI.advice` finds the folder that sells what is meant, which shows the words and is where its tab opens. It
   gets a red dot if that would mend a delay that has been seen, a yellow one if not, and none while the advice is to save. Málaga's town says it in its
-  own panel (`City.advise`). The panel has the answer worked out over some twenty-five refreshes (`LOOKS`), ten milliseconds each at the most. Keep every text of
+  own panel (`City.advise`). The panel has the answer worked out over some thirty refreshes, fifty at most (`LOOKS`), ten milliseconds each at the most. Keep every text of
   `Terminal.diagnosis` under some 90 letters, or the panel cuts it off.
 - What has been seen at a port (`Port.seen`: delays, how busy the berths were) is kept while the player is elsewhere, fades with the time away, and is
   dropped once the port has been changed. Nothing is made of delays before they have been watched for two minutes, and the bustle of a port's opening is left out.

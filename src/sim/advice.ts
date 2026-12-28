@@ -50,6 +50,9 @@ export const PATIENCE = 100 * 3600
 // stamps run out, and the averages may be off by a good deal, so this is well above.
 const LINE_PAYS = 0.1
 export const SAFE = 0.8
+// More sailings of a line that is there cost nothing and can be taken back, so they need not bring as much as a new line. But they are asked for only where
+// this share of the ships would still leave in time, well above where the port would be told to have fewer.
+export const EASY = 0.9
 // Bundles of steps are looked for among those that cost no more than some limit, which goes up by this much at a time. Of the bundles found so, this
 // many are pared down to what they need.
 const WIDER = 4
@@ -58,7 +61,8 @@ const PARED = 4
 const KEPT = 300
 
 interface State { keeps: number; onTime: number; permits: number }
-interface Bundle { ids: UpgradeId[]; line: string | null; price: Price; then: State }
+// `sails` are lines asked for more sailings, once each.
+interface Bundle { ids: UpgradeId[]; line: string | null; sails: string[]; price: Price; then: State }
 // What a port keeps in the long run. Behind too slow a gate all looks well until the yard is full, so it is taken to be full.
 function state(game: Game, port: Port): State {
   let view = outlook(game, port)
@@ -90,6 +94,7 @@ function take(port: Port, step: Step): void {
     case 'sail': port.sailings[step.line] = (port.sailings[step.line] ?? 1) + step.by
   }
 }
+const sailsMore = ({ steps }: Pick<Plan, 'steps'>): boolean => steps.some((step) => step.do === 'sail' && step.by > 0)
 // Pays for itself soon enough to be advised.
 const soon = ({ price, gain }: Pick<Plan, 'price' | 'gain'>): boolean => gain > 0 && price.cash / gain <= PATIENCE
 const FREE: Price = { cash: 0, permits: 0 }
@@ -165,6 +170,7 @@ export class Advisor {
       yield
     }
     lines.sort((a, b) => b.gain - a.gain)
+    const oftener: { line: string; gain: number }[] = []
     for (const line of port.contracts) {
       const sails = port.sailings[line] ?? 1
       const free: Step[] = []
@@ -172,7 +178,8 @@ export class Advisor {
       // Sending ships away is only looked at where they really leave late.
       if (this.late && sails > 0) free.push({ do: 'sail', line, by: -1 })
       for (const step of free) {
-        add([step], FREE, state(game, first(step).port))
+        const { gain } = add([step], FREE, state(game, first(step).port))
+        if (step.do === 'sail' && step.by > 0) oftener.push({ line, gain })
         yield
       }
     }
@@ -221,7 +228,9 @@ export class Advisor {
       yield
     }
 
-    // Several steps of the quay for one end: to make room for a line, or because they do little or nothing without each other. Looking for them one
+    oftener.sort((a, b) => b.gain - a.gain)
+
+    // Several steps of the quay for one end: to make room for a line or for more sailings, or because they do little or nothing without each other. Looking for them one
     // at a time leads nowhere where several things are short at once. So everything up to some price is taken to be there, and then whatever is not
     // needed is left out again.
     const found: Bundle[] = []
@@ -235,6 +244,10 @@ export class Advisor {
           if (bundle) {
             yield
             if (line === null || bundle.then.onTime >= SAFE) found.push(bundle)
+            if (line === null) {
+              const more = yield* this.sail(bundle, oftener.map((one) => one.line))
+              if (more.sails.length) found.push(more)
+            }
             if (line !== null && bundle.then.onTime >= SAFE) break
           }
         }
@@ -242,12 +255,15 @@ export class Advisor {
       }
     }
     found.sort((a, b) => this.due(a) - this.due(b))
-    const pick = [...found.filter(({ line }) => line === null).slice(0, 2), ...found.filter(({ line }) => line !== null).slice(0, PARED)]
+    const alone = found.filter(({ line }) => line === null)
+    const pick = [...alone.filter(({ sails }) => !sails.length).slice(0, 2), ...alone.filter(({ sails }) => sails.length).slice(0, 2), ...found.filter(({ line }) => line !== null).slice(0, PARED)]
     for (const one of pick) {
-      const { ids, line, price, then } = yield* this.pare(one)
+      const { ids, line, sails, price, then } = yield* this.pare(one)
       const steps = ids.map((id): Step => ({ do: 'buy', id }))
       if (line !== null) steps.push({ do: 'sign', line })
-      if (steps.length > 1) add(steps, price, then)
+      for (const often of sails) steps.push({ do: 'sail', line: often, by: 1 })
+      // More sailings that need nothing built have been looked at above, each by itself.
+      if (ids.length && steps.length > 1) add(steps, price, then)
     }
   }
 
@@ -286,7 +302,7 @@ export class Advisor {
   }
   // What some steps come to, whatever order they are named in, with a line that they are for and one that makes way for it. Null if they cannot be taken
   // without others.
-  private bundle(wanted: UpgradeId[], line: string | null, gone: string | null = null): Bundle | null {
+  private bundle(wanted: UpgradeId[], line: string | null, gone: string | null = null, sails: string[] = []): Bundle | null {
     const { game, port } = this
     const then = likeness(port)
     const price = { ...FREE }
@@ -307,7 +323,21 @@ export class Advisor {
       if (!deepEnough(then, line)) return null
       take(then, { do: 'sign', line })
     }
-    return { ids, line, price, then: state(game, then) }
+    for (const often of sails) take(then, { do: 'sail', line: often, by: 1 })
+    return { ids, line, sails, price, then: state(game, then) }
+  }
+  // Has a bundle's port ask one line after another for more sailings, where each brings something and leaves the ships in time.
+  private *sail(bundle: Bundle, lines: string[]): Generator<void, Bundle> {
+    let best = bundle
+    for (const line of lines) {
+      const more = this.bundle(best.ids, best.line, null, [...best.sails, line])!
+      yield
+      if (this.easy(more.then, best.then)) best = more
+    }
+    return best
+  }
+  private easy(then: State, now: State): boolean {
+    return then.onTime >= EASY && then.keeps - now.keeps > Math.max(1e-6, Math.abs(now.keeps)) * FELT
   }
   // Leaves out every step that a bundle is better without: the dearest kinds first, from the top of each.
   private *pare(bundle: Bundle): Generator<void, Bundle> {
@@ -319,14 +349,20 @@ export class Advisor {
         for (;;) {
           const n = best.ids.lastIndexOf(id)
           if (n < 0) break
-          const less = this.bundle(best.ids.filter((_, k) => k !== n), best.line)
+          const less = this.bundle(best.ids.filter((_, k) => k !== n), best.line, null, best.sails)
           if (!less) break
           yield
-          if ((best.line !== null && less.then.onTime < SAFE) || this.due(less) > this.due(best)) break
+          if ((best.line !== null && less.then.onTime < SAFE) || (best.sails.length && less.then.onTime < EASY) || this.due(less) > this.due(best)) break
           best = less
           better = true
         }
       }
+    }
+    // What was left out may have made one of the sailings too many.
+    for (const line of best.sails) {
+      const less = this.bundle(best.ids, best.line, null, best.sails.filter((one) => one !== line))!
+      yield
+      if (!this.easy(best.then, less.then)) best = less
     }
     return best
   }
@@ -395,23 +431,24 @@ export class Advisor {
     const fit = this.plans.filter((plan) => {
       const { steps, price, gain, onTime } = plan
       const swap = swapOf(plan)
-      const more = steps.some((step) => step.do === 'sign' || (step.do === 'sail' && step.by > 0))
+      const more = steps.some((step) => step.do === 'sign') || sailsMore(plan)
       const reach = steps.every((step) => step.do !== 'sign' || port.reliability >= port.contract(step.line).minReliability)
-      if (more && (onTime < SAFE || (allowed && (!reach || (!well && (steps.length === 1 || swap)))))) return false
+      if (more && (onTime < SAFE || (allowed && (!reach || (!well && (steps.length === 1 || swap || sailsMore(plan))))))) return false
       // Whoever is let go has to be willing to come back. And stamps are given by the ship, not by the box: a big ship in place of small ones brings fewer, and
       // the whole port then waits for its permits. That costs far more than any swap brings in, so there is none before the permits for all that can still be
       // built are in hand (`docs/economy.md`).
       if (swap && (port.reliability < port.contract(swap.gone).minReliability || port.permits < this.owed)) return false
       // Nothing that is paid for may make ships late either.
       if (!more && onTime < Math.min(SAFE, now.onTime) - 0.02) return false
-      return gain > Math.max(1e-6, Math.abs(now.keeps)) * (price.cash && !swap ? FELT : LINE_PAYS) && (whenever || soon(plan))
+      return gain > Math.max(1e-6, Math.abs(now.keeps)) * ((price.cash && !swap) || (steps[0].do === 'sail' && onTime >= EASY) ? FELT : LINE_PAYS) && (whenever || soon(plan))
     })
-    // More ships of a line take the room that another line would need, so they come after every line worth having.
-    const room = fit.some((plan) => plan.steps.at(-1)!.do === 'sign' && !swapOf(plan))
+    // More ships of a line take the room that another line would need, so they come after every line worth having, also one in
+    // the place of another: that brings several times as much, and once the berths are full of more ships it no longer looks worth it.
+    const room = fit.some((plan) => plan.steps.at(-1)!.do === 'sign')
     // Where a line does well on top of the others, letting one go has to bring as much again as a line has to. Without that, whoever has let one go for her is
     // told to let another go before she has come.
     const top = Math.max(-Infinity, ...fit.map(({ steps: [step], onTime, gain }) => (step.do === 'sign' && this.named({ onTime }, step.line) ? gain : -Infinity)))
-    return fit.filter((plan) => !(room && plan.steps[0].do === 'sail' && plan.steps[0].by > 0) && !(swapOf(plan) && plan.gain < top + LINE_PAYS * Math.abs(now.keeps)))
+    return fit.filter((plan) => !(room && sailsMore(plan)) && !(swapOf(plan) && plan.gain < top + LINE_PAYS * Math.abs(now.keeps)))
   }
 
   choose(): Choice | null {

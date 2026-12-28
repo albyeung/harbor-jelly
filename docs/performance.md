@@ -49,9 +49,10 @@ In the window, in turns, share of a core (`main`, new, new, `main`): young port 
 60.1; out of sight 12.2, 13.6, 12.0, 13.0. That is noise. Made to start afresh every second and a half without end, which play never does, it takes 4 to 5 more. 99 in 100 pictures
 come within 34.4 to 35.7 ms either way, memory is the same, and 24 trips round four ports leave as many geometries, textures and elements behind as before.
 
+- Since 2026-12-28 it also tries machines with more sailings (`economy.md`). Over 160 steps at each of three ports: 28 refreshes on average in place of 19 or 20, 47 to 50 at most in place of 36, so about seven seconds until it is there and twelve at most. A refresh takes no longer. Not measured in the window.
 - The first version looked an answer over again, every five minutes, in one go: 65 to 97 ms, two or three pictures lost. Now it goes ten looks at a time like the rest.
 - On a processor half as fast a refresh at work would take some 20 ms, still less than a picture. Not tried on one.
-- After something is built, or a port is opened, the advice takes up to six seconds to be there. It says that it is being worked out.
+- After something is built, or a port is opened, the advice takes some seven seconds to be there, twelve at most. It says that it is being worked out.
 
 ## Implement now (done on `foundations`)
 

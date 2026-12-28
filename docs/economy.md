@@ -68,6 +68,10 @@ At 4 more the same swap is within it, at 82 to 85 hours. The other way to the ti
 they got by only by that same rule from then on. One stoppage in 72 left a busy port jammed for an hour or more. Now time while work is stopped is not counted as time stuck (`Vehicle.halted`). What had been counted before the stoppage still stands, so a real knot is undone after the same 15 seconds of
 work as ever. In the same six runs with twelve stoppages each there were 43 to 1,086 such knots, and now none. `test/jam.test.ts` holds both halves.
 
+**Machines with more sailings.** The advice weighs a set of machines also together with more sailings of the lines there are, as it does with a new line, and leaves out of both whatever is not needed. More sailings by themselves cost nothing and can be taken back, so they need bring no more
+than any step has to (`FELT`), but only where nine ships in ten still leave in time (`EASY`); below that they have to bring a tenth, as before. They come after every line worth having, one in the place of another among them: more ships would take her room. By the averages at today's prices a follower's
+port ends at $135k a minute in place of $114k at Jelly Sound and at $202k in place of $158k at Amber, and the opening is what it was. What it does not see: once the sailings are taken, a line or a swap is weighed with them in place and never with fewer. Played: `docs/economy-advice-1`.
+
 ## What the advice does not say
 
 **Nothing pays soon is not fully developed.** `Advisor.standing` tells them apart: `growth` is empty at a week-old port while `unbuilt` is 61. The screen says only that nothing pays for itself soon.

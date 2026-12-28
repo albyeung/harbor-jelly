@@ -715,7 +715,7 @@ export class Terminal {
     // What the step leads to, where it does not do much by itself.
     const last = steps.at(-1)!
     const other = steps.find((one) => one !== step && name(one) !== name(step))
-    const goal = steps.length === 1 ? '' : swap ? ` to swap ${called(swap.gone)} for ${called(swap.line)}` : last.do === 'sign' ? ` to make room for ${name(last)}` : other ? ` and then ${name(other)}` : ' twice'
+    const goal = steps.length === 1 ? '' : swap ? ` to swap ${called(swap.gone)} for ${called(swap.line)}` : last.do === 'sign' ? ` to make room for ${name(last)}` : last.do === 'sail' ? ' to make room for more sailings' : other ? ` and then ${name(other)}` : ' twice'
     const own = game.price(port, step.do === 'buy' ? step.id : 'tug')
     const needs = step.do === 'level' ? sumOf(price.cash) : own.cash > port.money ? sumOf(own.cash) : `${own.permits} permit${own.permits === 1 ? '' : 's'}`
     const texts = save ? [`Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}. ${brings}.`, `Save ${needs} for ${name(step)}${goal}: about ${spell(wait)}.`,

@@ -1,6 +1,6 @@
 // What the port advises. The aim is not the best there is, only something safe, plain and worth doing; each test holds one part of that.
 import { expect, test } from 'vitest'
-import { Advisor, PATIENCE, SAFE, swapOf, type Choice, type Step } from '../src/sim/advice'
+import { Advisor, EASY, PATIENCE, SAFE, swapOf, type Choice, type Step } from '../src/sim/advice'
 import { LEVEL_KINDS } from '../src/sim/city'
 import { COMPANY_SHARE, GOODS, PAYDAY, PORTS, TOWN, UPGRADES, type Game, type Port, type UpgradeId } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
@@ -420,7 +420,8 @@ test('what is advised says what it is for, and that nothing pays soon is not tak
   const old = made('sound', weekOld)
   const { ails, growth, development, unbuilt } = new Advisor(old.game, old.port).standing
   expect(ails).toBe(null)
-  expect(growth).toEqual([])
+  // More sailings cost nothing; of what costs something there is nothing.
+  expect(growth.filter(({ price }) => price.cash > 0)).toEqual([])
   expect(unbuilt).toBeGreaterThan(30)
   expect(development.length).toBeGreaterThan(8)
   for (const { price, gain } of development) expect(gain <= 0 || price.cash / gain > PATIENCE).toBe(true)
@@ -483,7 +484,60 @@ test('a swap that the limit of 100 hours keeps back is told apart from what is n
   const [{ price, gain }] = later
   expect(price.cash / gain / 3600).toBeGreaterThan(100)
   expect(price.cash / gain / 3600).toBeLessThan(106)
+  // So nothing is said of it, and more sailings are asked for instead.
+  expect(new Advisor(game, port).choose()!.plan).toMatchObject({ steps: [{ do: 'sail', by: 1 }], price: { cash: 0 } })
+})
+
+// A full quay at which every line sails as usual: with loads for one box, and with lines enough that nobody is missing.
+function full(port: Port): void {
+  weekOld(port)
+  Object.assign(port.levels, { dredge: 5, craneSpeed: 13 })
+  port.contracts = port.def.contracts.map(({ id }) => id).filter((id) => id !== 'skerry' && id !== 'feeder')
+}
+test('machines that only pay with more sailings are found, and once they stand the sailings are asked for', () => {
+  const { game, port } = made('sound', full)
+  let several = 0
+  for (let n = 0; n < 60; n++) {
+    const { growth } = new Advisor(game, port).standing
+    const both = growth.filter((plan) => plan.steps.length > 1 && plan.steps.at(-1)!.do === 'sail')
+    if (both.length) {
+      // Not while ships have been leaving late.
+      port.reliability = SAFE * 100 - 1
+      expect(new Advisor(game, port).standing.growth.filter(({ steps }) => steps.some((step) => step.do === 'sail'))).toEqual([])
+      port.reliability = 100
+    }
+    for (const { steps, gain, onTime } of both) {
+      several++
+      expect(onTime).toBeGreaterThanOrEqual(EASY)
+      // Without the machines the sailings alone would do less, and without the sailings the machines.
+      for (const part of [steps.filter((step) => step.do === 'buy'), steps.filter((step) => step.do === 'sail')]) {
+        const twin = made('sound', (one) => { Object.assign(one, JSON.parse(JSON.stringify({ levels: port.levels, contracts: port.contracts, sailings: port.sailings, cranes: port.cranes, blocks: port.blocks, permits: 999 })), { money: 1e12 }) })
+        const before = comes(twin.game, twin.port)
+        for (const step of part) act(twin.game, twin.port, step)
+        expect(comes(twin.game, twin.port).keeps - before.keeps).toBeLessThan(gain)
+      }
+    }
+    const choice = new Advisor(game, port).choose()
+    if (!choice) break
+    Object.assign(port, { money: 1e10, permits: 999 })
+    const before = comes(game, port)
+    act(game, port, choice.step)
+    if (choice.step.do === 'sail') expect(comes(game, port).keeps).toBeGreaterThan(before.keeps)
+  }
+  expect(several).toBeGreaterThan(0)
   expect(new Advisor(game, port).choose()).toBe(null)
+  expect(Object.values(port.sailings).filter((n) => n > 1).length).toBeGreaterThan(2)
+}, 60000)
+test('no more sailings are asked for while a line is worth having, nor where ships have been leaving late', () => {
+  const asks = (port: Port, game: Game) => new Advisor(game, port).standing.growth.filter(({ steps }) => steps.some((step) => step.do === 'sail' && step.by > 0))
+  const { game, port } = made('sound', keenly)
+  // The biggest line in place of a small one brings several times as much, and more ships would take her room.
+  expect(asks(port, game)).toEqual([])
+  expect(swaps(game, port)[0]).toHaveLength(1)
+  const other = made('sound', weekOld)
+  expect(asks(other.port, other.game).length).toBeGreaterThan(0)
+  other.port.reliability = SAFE * 100 - 1
+  expect(asks(other.port, other.game)).toEqual([])
 })
 test('no swap is advised that would shake a port, undo what the player arranged or cost it permits it still needs', () => {
   const found = (change: (port: Port) => void) => {
