@@ -26,10 +26,29 @@ Getting ready takes a machine some 25 seconds (10 in the queue, 15 to fetch the 
     npm run remote -- get <number>                                                        # waits, fetches, prints the summary
     npm run remote -- list | cancel <number> | cancel --obsolete | retry <number>
 
-`--dry` shows what would be sent. `try` in place of `submit` does the same here on the files as they are, one share after another, with `--with=<folder>` for a second version: for a few short runs, before sending many.
+`--dry` shows what would be sent. `try` in place of `submit` does the same here on the files as they are, one share after another: for a few short runs, before sending many. `--code=<folder>` tries another version in their place and
+`--with=<folder>` a second one beside it, both folders of a Git repository with their packages installed.
 
 **For agents:** `submit` comes back at once with a number. Go on with other work and leave `get` running in the background; do not sit and wait, and do not play the same runs here meanwhile.
 Say in the report which commits and seeds were used and whether the summary said *complete*.
+
+## A study that must not move
+
+A study of the economy lasts for days, and `main` does not wait for it. So it names its versions by their commits and never by a branch:
+
+    git switch -c study-prices <commit> && git push -u origin study-prices                # only what is on some branch on GitHub can be played there
+    npm run remote -- submit plays --ref=<commit> --players=… --seeds=… --length=…
+
+- The game, its players, its prices and its experiments all come from that commit. Only `remote/`, which deals out and gathers, comes from `main`, and `summary.json` says from which commit (`tools`). A run named by a commit is never stopped because
+  a branch has moved on.
+- The study's own trials go into `test/playtest/experiments.ts` on the study's branch: every name there can be sent as `submit trials --experiment=<name>`. Nothing in `remote/` needs changing for it.
+- **The repository is public, and so is whatever is pushed to it.** What is not to be seen yet is not pushed. It can be played in a container with the same tools and the same kind of `summary.json`:
+  `git worktree add ../frozen <commit>`, `npm ci --ignore-scripts` in there, then `npm run remote -- try plays --code=../frozen …`.
+- `summary.json` keeps the whole commit, everything that was asked for and the seeds, and with trials every plan is in its own line of `runs-….jsonl`. On GitHub that is gone after 14 days: keep it with the study.
+- Two versions of the game that play alike (`--against`, all pairs *exactly alike*) may stand in for one another. Otherwise never put runs of two commits into one sample.
+
+**Room is shared by everybody.** Two experiments at once for the whole repository, eight machines each. `list` shows who is there; the command refuses a third. Nobody cancels what is not theirs. Whoever has much to do sends it one after
+another in pieces of under an hour, so that the others get in between.
 
 ## What comes back
 

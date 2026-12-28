@@ -2,7 +2,7 @@
 export interface Unit { key: string; plan: Record<string, unknown> }
 export interface Row { ref: string; key: string; print?: string; again?: boolean; failed?: boolean }
 export interface Request {
-  kind: string; refs: { label: string; sha: string }[]; shares: number; players?: string[]; hours?: string[]; owned?: string[]; seeds?: string; length?: number; luck?: number; deep?: number; experiment?: string
+  kind: string; refs: { label: string; sha: string; changed?: true }[]; shares: number; players?: string[]; hours?: string[]; owned?: string[]; seeds?: string; length?: number; luck?: number; deep?: number; experiment?: string
 }
 export interface Spread { mean: number | null; half: number | null; n: number }
 export const KINDS: string[]
