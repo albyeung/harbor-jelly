@@ -44,5 +44,5 @@ Played at d2c97c1 (marks committed before), Node v24.24.0, linux x64. 2 games, 9
 
 - **New ports fill the gap.** Something was bought on every one of the fourteen days, and the longest time in play without buying was 1.8 and 1.4 hours. With one port it was 16 and 15.5.
 - **The averages foretold it well:** ports 2 to 4 on the same days, 5 on day 9 for day 10, 6 on days 13 and 14 for day 14; $882k and $878k a minute at the end for $861k.
-- **Every port is built in 9 to 11 days,** the older ones as the first. So new ones have to keep coming, and by the proposed law each takes longer to save for: 0.5 to 5 days here. Whether that keeps step with ten ports was not played.
+- **Every port is built in 9 to 11 days,** the older ones as the first. So new ones have to keep coming, and by the proposed law each takes longer to save for: from two days up to four or five here. Whether that keeps step with ten ports was not played.
 - **The money of finished ports is of no use.** $1305M and $1127M lie at the ports at the end, most of it at the three oldest, for a port's cash never leaves it. It is a rule of the game and no fault, but it is what a player will see.
