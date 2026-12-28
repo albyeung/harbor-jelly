@@ -1,0 +1,27 @@
+--- a/src/main.ts	2026-12-26 01:05:21
++++ b/src/main.ts	2026-12-26 01:32:04
+@@ -759,6 +759,14 @@
+ const fastForward = Number(params.get('ff') ?? 0)
+ if (fastForward) {
+   rush(fastForward)
++  for (const leg of (params.get("legs") ?? "").split(",").filter(Boolean)) {
++    const [id, seconds, buy] = leg.split(":")
++    const to = game.ports.find((one) => one.def.id === id)!
++    if (buy) { game.company = game.portPrice(to); game.expand(to); hush(to) }
++    game.active = game.ports.indexOf(to)
++    show()
++    rush(Number(seconds))
++  }
+   const { port, terminal } = worldOf(game.port)
+   console.log('STATS ' + JSON.stringify({
+     port: port.def.name, minutes: Math.round(game.time / 60), money: Math.round(game.money),
+--- a/src/sim/random.ts	2026-12-26 01:05:21
++++ b/src/sim/random.ts	2026-12-26 01:32:04
+@@ -1,6 +1,6 @@
+ // The simulation's own source of chance, so a run can be repeated exactly from a seed.
+ // (Three.js draws on Math.random whenever it creates an object, which would otherwise shift every roll.)
+-let state = (Math.random() * 4294967296) >>> 0
++let state = Number(new URLSearchParams(location.search).get("seed")) >>> 0
+ 
+ export function reseed(seed: number): void {
+   state = seed >>> 0

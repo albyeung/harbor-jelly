@@ -1,0 +1,73 @@
+diff --git a/src/sim/crane.ts b/src/sim/crane.ts
+--- a/src/sim/crane.ts	2026-12-26 01:05:21
++++ b/src/sim/crane.ts	2026-12-26 01:29:23
+@@ -290,16 +290,10 @@
+   private pose(): void {
+     this.group.position.x = this.x
+     this.boom.rotation.x = -this.lift
+-    stretch(this.stay, this.apex, this.hang.clone().applyAxisAngle(ACROSS, -this.lift).add(this.boom.position))
+     // Over a ship the spreader rides the waves with her, the more so the nearer it is to her boxes.
+     const low = this.top - this.sy
+     const y = this.task && this.tz > 0 ? this.sy + this.task.ship.bob * Math.min(1, low / 0.12) : this.sy
+     this.trolley.position.set(0, 0.745 + this.rise, this.tz)
+     this.spreader.position.set(0, y, this.tz)
+-    this.falls.forEach((fall, i) => {
+-      const fx = (i % 2 ? 1 : -1) * 0.05
+-      const fz = this.tz + (i < 2 ? 1 : -1) * 0.025
+-      stretch(fall, new THREE.Vector3(fx, 0.73 + this.rise, fz), new THREE.Vector3(fx, y, fz))
+-    })
+   }
+ }
+diff --git a/src/sim/gantry.ts b/src/sim/gantry.ts
+--- a/src/sim/gantry.ts	2026-12-26 01:05:21
++++ b/src/sim/gantry.ts	2026-12-26 01:29:10
+@@ -145,9 +145,5 @@
+     this.group.position.x = this.x
+     this.trolley.position.z = this.tz
+     this.spreader.position.set(0, this.sy, this.tz)
+-    this.falls.forEach((fall, i) => {
+-      const fx = i ? 0.06 : -0.06
+-      stretch(fall, new THREE.Vector3(fx, GIRDER_Y + this.rise, this.tz), new THREE.Vector3(fx, this.sy, this.tz))
+-    })
+   }
+ }
+diff --git a/src/sim/ship.ts b/src/sim/ship.ts
+--- a/src/sim/ship.ts	2026-12-26 01:05:21
++++ b/src/sim/ship.ts	2026-12-26 01:29:10
+@@ -574,7 +574,7 @@
+       }
+     }
+     this.last.set(x, 0, z)
+-    this.group.updateMatrixWorld(true)
++    if (!this.water.calm) this.group.updateMatrixWorld(true)
+ 
+     // The mooring lines are only there to be looked at, and nobody can while the game runs fast.
+     if (this.water.calm) return
+diff --git a/src/sim/terminal.ts b/src/sim/terminal.ts
+--- a/src/sim/terminal.ts	2026-12-26 01:05:21
++++ b/src/sim/terminal.ts	2026-12-26 01:29:10
+@@ -903,11 +903,21 @@
+ 
+   // Whether a place is promised to, or stood on by, any vehicle but this one.
+   private taken(spot: Spot, by: Vehicle | null): boolean {
++    const { x, place } = spot
++    const most = BAY_PITCH - 1e-6
+     for (const [vehicle, spots] of this.claims) {
+-      if (vehicle !== by && spots.some((s) => s.place === spot.place && Math.abs(s.x - spot.x) < BAY_PITCH - 1e-6)) return true
++      if (vehicle === by) continue
++      for (let i = 0; i < spots.length; i++) if (spots[i].place === place && Math.abs(spots[i].x - x) < most) return true
+     }
+-    const z = spot.place === 'bay' ? BAY_Z : APRON_Z
+-    return this.onRoad.some((v) => v !== by && v.group.visible && Math.abs(v.z - z) < 0.05 && Math.abs(v.x - spot.x) < BAY_PITCH - 1e-6)
++    const z = place === 'bay' ? BAY_Z : APRON_Z
++    const road = this.onRoad
++    for (let i = 0; i < road.length; i++) {
++      const v = road[i]
++      if (v === by) continue
++      const at = v.group.position
++      if (Math.abs(at.x - x) < most && Math.abs(at.z - z) < 0.05 && v.group.visible) return true
++    }
++    return false
+   }
+ 
+   // The nearest quay bay to x that nothing is using and no crane is working over.

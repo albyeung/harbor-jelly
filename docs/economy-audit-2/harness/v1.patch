@@ -1,0 +1,493 @@
+diff --git a/test/playtest/desk.ts b/test/playtest/desk.ts
+index 0d99c8a..2f439d3 100644
+--- a/test/playtest/desk.ts
++++ b/test/playtest/desk.ts
+@@ -1,16 +1,14 @@
+ // What someone at the screen can see of a port, and what they can press. Nothing here looks past the interface: advice is
+-// read from its words, and a line is judged by what its card says signing it would bring (`UI.lineSays`).
+-import { CARGO, GOODS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
++// read from its words, and a line is judged by the "berths busy" figure on its card (`UI.lineSays`).
++import { CARGO, GOODS, HOLDS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
++import { pace, type Trade } from '../../src/sim/crew'
+ import { LEVEL_KINDS } from '../../src/sim/city'
+-import { PUNCTUAL, type Terminal } from '../../src/sim/terminal'
++import type { Terminal } from '../../src/sim/terminal'
+ import type { Play } from '../harness'
+ 
+ export type Advice =
+   | { kind: 'buy'; ids: UpgradeId[]; drop: boolean; text: string }
+-  | { kind: 'sign'; line: string | null; text: string }
+-  | { kind: 'wait' | 'more' | 'fewer' | 'free' | 'none'; text: string }
+-// What a line's card says of signing it: that it brings more, that it does but ships may leave late, or that the port would be poorer.
+-export type Fit = 'fine' | 'tight' | 'over'
++  | { kind: 'hire' | 'wait' | 'sign' | 'more' | 'fewer' | 'free' | 'none'; text: string }
+ 
+ // The words of `Terminal.diagnosis`, and what each asks the player to buy.
+ const WORDS: [RegExp, UpgradeId[]][] = [
+@@ -43,25 +41,23 @@ export class Desk {
+ 
+   advice(): Advice {
+     const { act, text, full } = this.terminal.diagnosis()
++    if (act === 'crew') return { kind: 'hire', text }
+     if (act === 'wait') return { kind: 'wait', text }
+     if (/take any berth/.test(text)) return { kind: 'free', text }
+     const ids = WORDS.find(([words]) => words.test(text))?.[1]
+     if (ids) return { kind: 'buy', ids, drop: /drop a line/.test(text), text }
+     if (/fewer sailings|at its limit|close to its limit/.test(text) || full) return { kind: 'fewer', text }
+     if (/more sailings/.test(text)) return { kind: 'more', text }
+-    if (!/room for another line/.test(text)) return { kind: 'none', text }
+-    // It names the line it means, where there is one that would do the port good and can be had.
+-    const named = this.port.def.contracts.find((c) => text.includes(`${c.line} would fit best`))
+-    return { kind: 'sign', line: named?.id ?? null, text }
++    return /room for another line/.test(text) ? { kind: 'sign', text } : { kind: 'none', text }
+   }
+ 
+   // What a card says still stands in the way of buying something: nothing, or what is short.
+-  short(id: UpgradeId): 'max' | 'needs' | 'cash' | 'permits' | 'cash+permits' | null {
++  short(id: UpgradeId): 'max' | 'needs' | 'cash' | 'permits' | 'crews' | 'cash+permits' | null {
+     const { game, port } = this
+     if (port.levels[id] >= port.maxLevel(id)) return 'max'
+     if (port.needs({ id }) !== null) return 'needs'
+-    const { cash, permits } = game.lacks(game.price(port, id), port)
+-    return permits ? (cash ? 'cash+permits' : 'permits') : cash ? 'cash' : null
++    const { cash, permits, crews } = game.lacks(game.price(port, id), port)
++    return permits ? (cash ? 'cash+permits' : 'permits') : cash ? 'cash' : crews ? 'crews' : null
+   }
+   open(id: UpgradeId): boolean {
+     const why = this.short(id)
+@@ -79,12 +75,8 @@ export class Desk {
+     return true
+   }
+ 
+-  // What a line's card says signing it would add a minute, to the two figures it is shown with, and in which of its three ways it says so.
+-  more(c: Contract): number { return Number(this.terminal.prospect(c).more.toPrecision(2)) }
+-  fit(c: Contract): Fit {
+-    const { more, onTime } = this.terminal.prospect(c)
+-    return more <= 0 ? 'over' : onTime < PUNCTUAL ? 'tight' : 'fine'
+-  }
++  // What a line's card says the berths would come to with it: 1 is always full. A line already signed counts as it is.
++  then(c: Contract): number { return this.terminal.load + this.terminal.forecast(c) }
+   // What a line brings a minute by the terms on its card, if she leaves on time.
+   value(c: Contract): number {
+     const { port } = this
+@@ -92,9 +84,9 @@ export class Desk {
+   }
+   get signable(): Contract[] { return this.port.def.contracts.filter((c) => this.port.canSign(c.id)) }
+   sign(c: Contract): boolean {
+-    const fit = this.fit(c)
++    const then = this.then(c)
+     this.game.sign(this.port, c.id)
+-    this.note('sign', `${c.id} ${fit}`)
++    this.note('sign', `${c.id} ${Math.round(then * 100)}%`)
+     return true
+   }
+   drop(id: string): void {
+@@ -109,6 +101,39 @@ export class Desk {
+     return true
+   }
+ 
++  // Takes on whoever suits the machines that stand idle.
++  hire(): boolean {
++    const { port } = this
++    let any = false
++    for (const post of port.vacancies()) {
++      const best = [...port.applicants].sort((a, b) => b.skill[post.trade] - a.skill[post.trade])[0]
++      if (!best) break
++      port.hire(best.id)
++      this.note('hire', post.trade)
++      any = true
++    }
++    return any
++  }
++  promote(): void {
++    for (const worker of [...this.port.workers]) {
++      const { grade } = worker
++      this.port.promote(worker.id)
++      if (worker.grade > grade) this.note('promote', String(worker.grade))
++    }
++  }
++  // Puts each hand on the kind of machine they are best at, one swap at a time.
++  shuffle(): void {
++    const { port } = this
++    for (const a of port.workers) for (const b of port.workers) {
++      if (!a.post || !b.post || a.post.trade === b.post.trade) continue
++      const [s, t]: Trade[] = [a.post.trade, b.post.trade]
++      if (pace(a, t) + pace(b, s) > pace(a, s) + pace(b, t) + 0.1) {
++        port.swap(a.id, b.id)
++        return this.note('swap', `${s}/${t}`)
++      }
++    }
++  }
++
+   // Lets in the ships asking to call that the card does not mark as likely to be late.
+   letIn(limit: number, blindly = false): void {
+     for (const { id, call } of [...this.terminal.requests]) {
+@@ -161,6 +186,12 @@ export class Desk {
+     this.note('order', size, this.game.shipPrice(design))
+     return true
+   }
++  // How much busier the berths would get with one more ship of the player's own, by the pace on the lines' cards.
++  ownLoad(size: 'feeder' | 'panamax'): number {
++    const like = this.port.def.contracts[0]
++    const perBox = (this.terminal.forecast(like) * this.port.every(like)) / (like.unload + like.load)
++    return (HOLDS[size]!.boxes * 2 * perBox) / 750
++  }
+ }
+ 
+ export const CHAIN = UPGRADES.map(({ id }) => id)
+diff --git a/test/playtest/experiments.ts b/test/playtest/experiments.ts
+index 2ece80c..86e7ca1 100644
+--- a/test/playtest/experiments.ts
++++ b/test/playtest/experiments.ts
+@@ -78,12 +78,12 @@ export const EXPERIMENTS: Record<string, (runs: Run[]) => Trial[]> = {
+     return spread({ name: `${player} ${seed} at ${m} min`, prior: { player, seed, until: m * 60 }, warm: 1, length: 5400, every: 1800 }, arms, 3)
+   }))),
+ 
+-  // A present of ten minutes' takings or of permits, to a player who plays on: which purse was short?
++  // A present of ten minutes' takings, of permits or of hands, to a player who plays on: which purse was short?
+   purse: (runs) => runs.filter(({ plan }) => ['advice', 'enthusiast'].includes(plan.player) && plan.seed <= 6).flatMap(({ plan: { player, seed }, samples }) => [30, 90, 240].flatMap((m) => {
+     const cash = samples.find(({ played }) => played === m * 60)!.allRate * 10
+-    const give = (what: { cash?: number; permits?: number }) => ({ changes: [{ give: what }] })
++    const give = (what: { cash?: number; permits?: number; hands?: number }) => ({ changes: [{ give: what }] })
+     return spread({ name: `${player} ${seed} at ${m} min`, prior: { player, seed, until: m * 60 }, warm: 1, length: 7200, every: 1800, player },
+-      { nothing: {}, 'cash, 10 min of takings': give({ cash }), '3 permits': give({ permits: 3 }), both: give({ cash, permits: 3 }) }, 2)
++      { nothing: {}, 'cash, 10 min of takings': give({ cash }), '3 permits': give({ permits: 3 }), '3 hands': give({ hands: 3 }), 'all three': give({ cash, permits: 3, hands: 3 }) }, 2)
+   })),
+ 
+   // Is it the same port that opens again? Closed for no time at all, against left open, with nobody at it afterwards.
+diff --git a/test/playtest/players.ts b/test/playtest/players.ts
+index 49d0b7c..76ae357 100644
+--- a/test/playtest/players.ts
++++ b/test/playtest/players.ts
+@@ -1,7 +1,8 @@
+ // Ways to play. Each is a rule that can be read and argued with, not a claim about how many people play like that.
+ import type { PortEvent } from '../../src/sim/events'
+ import { UPGRADES, type UpgradeId } from '../../src/sim/game'
+-import { CHAIN, Desk, type Fit } from './desk'
++import { ROOM_TO_GROW } from '../../src/sim/terminal'
++import { CHAIN, Desk } from './desk'
+ 
+ export interface Mind { roll: () => number; signedAt: Record<string, number>; now: number; memo: Record<string, number> }
+ export interface Player {
+@@ -22,18 +23,19 @@ const id = ({ port }: Desk) => port.def.id
+ const since = (desk: Desk, mind: Mind) => mind.now - (mind.signedAt[id(desk)] ?? -Infinity)
+ const ignored = (event: PortEvent) => event.fallback
+ 
+-// Does what the port's advice says, and nothing it does not. Returns false when there was nothing to be done. `heed` is what the card of the
+-// line it names has to say as well.
+-function follow(desk: Desk, mind: Mind, heed: Fit[] = ['fine', 'tight']): boolean {
++// Does what the port's advice says, and nothing it does not. Returns false when there was nothing to be done. `cap` is how
++// busy a line's own card may say the berths would get: the advice says there is room without looking at which line is next.
++function follow(desk: Desk, mind: Mind, cap = 1): boolean {
+   const { port } = desk
+   const advice = desk.advice()
+   const sign = () => {
+-    const next = advice.kind === 'sign' && desk.signable.find((c) => c.id === advice.line)
+-    if (!next || !heed.includes(desk.fit(next)) || since(desk, mind) < 600) return false
++    const next = desk.signable.find((c) => desk.then(c) <= cap)
++    if (!next || since(desk, mind) < 600) return false
+     mind.signedAt[id(desk)] = mind.now
+     return desk.sign(next)
+   }
+   switch (advice.kind) {
++    case 'hire': return desk.hire()
+     case 'sign': {
+       if (sign()) return true
+       // Every line left is locked. Where the lock says it needs dredging, dredge.
+@@ -110,9 +112,9 @@ function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean
+   ].filter(({ gain, price }) => gain > 0 && price.cash / gain < horizon).sort((a, b) => b.gain / b.price.cash - a.gain / a.price.cash)
+   for (const offer of offers) {
+     if (offer.buy()) return true
+-    const { cash, permits } = game.lacks(offer.price, port)
++    const { cash, permits, crews } = game.lacks(offer.price, port)
+     // Worth saving for if it is minutes away: nothing dearer to the plan is bought meanwhile.
+-    if (!permits && cash < gross * 10) return false
++    if (!permits && !crews && cash < gross * 10) return false
+   }
+   return false
+ }
+@@ -132,10 +134,9 @@ function arrange(desk: Desk): void {
+   game.setFirst(port, best)
+ }
+ 
+-// Takes the line whose card promises most, whatever the advice says, among those whose cards say what they should.
+-const lines = (desk: Desk, mind: Mind, heed: Fit[], wait: number): boolean => {
++const lines = (desk: Desk, mind: Mind, cap: number, wait: number): boolean => {
+   if (since(desk, mind) < wait) return false
+-  const best = desk.signable.filter((c) => heed.includes(desk.fit(c))).sort((a, b) => desk.more(b) - desk.more(a))[0]
++  const best = desk.signable.filter((c) => desk.then(c) <= cap).sort((a, b) => desk.value(b) - desk.value(a))[0]
+   if (!best) return false
+   mind.signedAt[id(desk)] = mind.now
+   return desk.sign(best)
+@@ -149,10 +150,11 @@ const shed = (desk: Desk, mind: Mind, floor: number) => {
+ }
+ 
+ const shipowner = (stubborn: boolean): Player => ({
+-  about: 'Opens the second stretch of quay as a shipyard and builds ships of its own as fast as the slip allows, for as long as the berths are said to be under 60% busy. Otherwise follows the advice.',
++  about: 'Opens the second stretch of quay as a shipyard and builds ships of its own as fast as the slip allows, for as long as the berths have room for them. Otherwise follows the advice.',
+   every: every(60), alert: 0.6, answer: weigh, founds: true,
+   look: (desk, mind) => {
+     const { port, game } = desk
++    desk.hire()
+     const yard = port.works.find((berth) => port.yards[berth] === 'shipyard')
+     if (yard === undefined) {
+       if (port.levels.berth === 0) {
+@@ -172,24 +174,29 @@ const shipowner = (stubborn: boolean): Player => ({
+     } else {
+       const size = port.levels.dredge ? 'panamax' : 'feeder'
+       if (port.gangs[yard] < 3) desk.buy('gang', yard)
+-      if (!port.keels[yard] && desk.terminal.load < 0.6) desk.order(yard, size)
++      if (!port.keels[yard] && desk.terminal.load + desk.ownLoad(size) < 0.85) desk.order(yard, size)
+     }
+     times(2, () => follow(desk, mind))
+   },
+ })
+ 
+ // `without` leaves one habit out, to see how much of what this player earns hangs on it.
+-type Habit = 'goods' | 'town' | 'rush' | 'spot' | 'berth' | 'forecast' | 'events'
++type Habit = 'goods' | 'town' | 'rush' | 'spot' | 'crew' | 'berth' | 'forecast' | 'events'
+ const enthusiast = (...without: Habit[]): Player => {
+   const does = (habit: Habit) => !without.includes(habit)
+   return {
+-    about: 'Looks every 45 seconds. Follows the advice, signs whichever line its card says brings most, lets ships in, takes rush jobs with time to spare, gives the best line a berth of its own, and builds goods yard and town.',
++    about: 'Looks every 45 seconds. Follows the advice, signs by the forecast, lets ships in, takes rush jobs with time to spare, promotes and swaps hands, gives the best line a berth of its own, and builds goods yard and town.',
+     every: every(45), alert: does('events') ? 0.95 : 0, answer: weigh, founds: true,
+     look: (desk, mind) => {
++      desk.hire()
++      if (does('crew')) {
++        desk.promote()
++        desk.shuffle()
++      }
+       if (does('spot')) desk.letIn(0.6)
+       if (does('rush')) desk.dash()
+       shed(desk, mind, 50)
+-      if (does('forecast')) lines(desk, mind, ['fine'], 480)
++      if (does('forecast')) lines(desk, mind, 0.85, 480)
+       times(3, () => follow(desk, mind))
+       if (does('berth')) arrange(desk)
+       const advice = desk.advice()
+@@ -205,7 +212,7 @@ export const PLAYERS: Record<string, Player> = {
+   idle: { about: 'Never touches anything. A control, not a way to play.', every: every(3600), alert: 0, answer: ignored, founds: false, look: () => {} },
+   spectator: {
+     about: 'Looks in once an hour and does the one thing the advice says. Never answers an event.',
+-    every: every(3600), alert: 0, answer: ignored, founds: true, look: (desk, mind) => void follow(desk, mind),
++    every: every(3600), alert: 0, answer: ignored, founds: true, look: (desk, mind) => void follow(desk, mind, Infinity),
+   },
+   casual: {
+     about: 'Looks in every 10 to 30 minutes, does up to four things the advice says, and spends what is left over on the goods yard or the town.',
+@@ -222,11 +229,10 @@ export const PLAYERS: Record<string, Player> = {
+     every: every(10), alert: 0, answer: ignored, founds: true,
+     look: (desk, mind) => {
+       const { port, game, terminal } = desk
+-      const { stage, cause, text } = terminal.diagnosis()
++      const { stage, cause } = terminal.diagnosis()
+       const [cheap] = UPGRADES.filter((u) => game.canBuy(port, u.id) && (!stage || u.stage === stage)).sort((a, b) => game.cost(port, a.id) - game.cost(port, b.id))
+-      const room = /^There is room for another line/.test(text)
+-      const next = (room && terminal.nextLine) || port.def.contracts.find((c) => !port.contracts.includes(c.id))
+-      if (next && room && port.canSign(next.id) && since(desk, mind) > 600) {
++      const next = port.def.contracts.find((c) => !port.contracts.includes(c.id))
++      if (next && cause === null && terminal.load < ROOM_TO_GROW && port.canSign(next.id) && since(desk, mind) > 600) {
+         mind.signedAt[id(desk)] = mind.now
+         return void desk.sign(next)
+       }
+@@ -239,20 +245,24 @@ export const PLAYERS: Record<string, Player> = {
+     },
+   },
+   advice: {
+-    about: 'Looks every minute, does what the advice says and nothing else: when it names a line there is room for, signs it. Leaves events to their fallback.',
+-    every: every(60), alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(3, () => follow(desk, mind)),
++    about: 'Looks every minute, does what the advice says and nothing else: when it says there is room for a line, signs the next. Leaves events to their fallback.',
++    every: every(60), alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(3, () => follow(desk, mind, Infinity)),
+   },
+   careful: {
+-    about: 'As the advice follower, but leaves a line alone whose own card says that ships may leave late.',
+-    every: every(60), alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(3, () => follow(desk, mind, ['fine'])),
++    about: 'As the advice follower, but signs no line whose own card says the berths would be more than full.',
++    every: every(60), alert: 0, answer: ignored, founds: true, look: (desk, mind) => times(3, () => follow(desk, mind)),
+   },
+   novice: {
+-    about: 'Looks every 2 to 5 minutes. Buys something it can afford, seldom what is advised; signs lines without reading their cards; answers events at random.',
++    about: 'Looks every 2 to 5 minutes. Buys something it can afford, seldom what is advised; signs lines without reading the forecast; takes on anyone who asks now and then; answers events at random.',
+     every: every(120, 300), alert: 0.7, answer: (event, _, { roll }) => Math.floor(roll() * event.choices.length), founds: true,
+     look: (desk, mind) => {
+       const { port, game } = desk
++      if (desk.advice().kind === 'hire' && mind.roll() < 0.7) desk.hire()
+       if (desk.signable.length && mind.roll() < 0.12) desk.sign(desk.signable[Math.floor(mind.roll() * desk.signable.length)])
+       else if (port.reliability < 45 && port.contracts.length > 1 && mind.roll() < 0.1) desk.drop(port.contracts.at(-1)!)
++      if (mind.roll() < 0.04 && port.applicants.length) {
++        port.hire(port.applicants[0].id)
++      }
+       if (mind.roll() < 0.3) desk.letIn(1, true)
+       if (mind.roll() < 0.15) desk.dash(true)
+       if (mind.roll() < 0.3) return void follow(desk, mind)
+@@ -265,10 +275,12 @@ export const PLAYERS: Record<string, Player> = {
+     about: 'Looks every minute and buys whatever its cards suggest will pay back soonest, saving up when that is minutes away. Knows no more than the screen shows.',
+     every: every(60), alert: 0.95, answer: weigh, founds: true,
+     look: (desk, mind) => {
++      desk.hire()
++      desk.promote()
+       desk.letIn(0.65)
+       desk.dash()
+       shed(desk, mind, 50)
+-      lines(desk, mind, ['fine'], 420)
++      lines(desk, mind, 0.9, 420)
+       times(3, () => invest(desk, { horizon: 600, town: true }))
+     },
+   },
+@@ -276,10 +288,12 @@ export const PLAYERS: Record<string, Player> = {
+     about: 'As the optimizer, but for the company\'s cut alone: nothing for the town, nothing that takes over three hours to pay back, and every port the moment it can be had.',
+     every: every(60), alert: 0.95, answer: weigh, founds: true,
+     look: (desk, mind) => {
++      desk.hire()
++      desk.promote()
+       desk.letIn(0.75)
+       desk.dash()
+       shed(desk, mind, 50)
+-      lines(desk, mind, ['fine', 'tight'], 420)
++      lines(desk, mind, 0.95, 420)
+       times(3, () => invest(desk, { horizon: 180, town: false }))
+     },
+   },
+@@ -287,7 +301,7 @@ export const PLAYERS: Record<string, Player> = {
+   // As the fleet player, but it holds on to its lines however late their ships are, saving for its yard all the while.
+   stubborn: shipowner(true),
+ }
+-for (const habit of ['goods', 'town', 'rush', 'spot', 'berth', 'forecast', 'events'] as const) PLAYERS[`no ${habit}`] = enthusiast(habit)
++for (const habit of ['goods', 'town', 'rush', 'spot', 'crew', 'berth', 'forecast', 'events'] as const) PLAYERS[`no ${habit}`] = enthusiast(habit)
+ 
+ // When the game is open. `always` leaves the strip up; the others close it, in seconds open and seconds shut by turns.
+ export const HOURS: Record<string, { about: string; turns: [open: number, shut: number][] }> = {
+diff --git a/test/playtest/record.ts b/test/playtest/record.ts
+index cceceb0..08a5f82 100644
+--- a/test/playtest/record.ts
++++ b/test/playtest/record.ts
+@@ -13,7 +13,7 @@ const SOURCES: Source[] = ['boxes', 'bonus', 'spot', 'rush', 'yards', 'fleet', '
+ export interface Moment { played: number; elapsed: number; looks: number; acts: number; visits: number }
+ // What keeps the first port from the next thing its advice asks for, minute by minute. While the player is at another port
+ // nothing is asked for there: `elsewhere`.
+-export type Hold = 'elsewhere' | 'cash' | 'permits' | 'cash+permits' | 'unattended' | 'trust' | 'draught' | 'line' | 'wait' | 'full'
++export type Hold = 'elsewhere' | 'cash' | 'permits' | 'cash+permits' | 'crews' | 'unattended' | 'trust' | 'draught' | 'line' | 'wait' | 'full' | 'hire'
+ 
+ // How the first port stands as the player opens the game and as they close it: what is in its purses, how many upgrades could be bought there and
+ // then, what stands between it and the next thing its advice asks for, and what it is good for in the long run (`outlook`, in dollars a minute).
+@@ -21,7 +21,7 @@ interface Stand { played: number; elapsed: number; cash: number; permits: number
+ 
+ interface Sample extends Moment {
+   ports: number; cash: number; permits: number; company: number; rate: number; payroll: number; wage: number; trust: number
+-  streak: number; lines: number; load: number; staff: number; waiting: number; earned: number
++  streak: number; lines: number; load: number; staff: number; idle: number; waiting: number; hall: number; earned: number
+   onTime: number; late: number; diverted: number; hold: Record<string, number>; lost: Record<string, number>; by: Record<Source, number>
+   levels: number; boxes: number; allRate: number
+ }
+@@ -149,11 +149,11 @@ export class Record_ {
+     if (port !== play.game.owned[0]) return 'elsewhere'
+     const desk = new Desk(play, port, () => {})
+     const advice = desk.advice()
++    if (advice.kind === 'hire') return port.applicants.length ? 'unattended' : 'hire'
+     if (advice.kind === 'wait') return 'wait'
+     if (advice.kind === 'fewer') return 'full'
+     if (advice.kind === 'sign') {
+-      if (advice.line) return 'unattended'
+-      if (desk.signable.length) return 'line'
++      if (desk.signable.length) return desk.signable.some((c) => desk.then(c) <= 1) ? 'unattended' : 'line'
+       const left = port.def.contracts.filter((c) => !port.contracts.includes(c.id)).map((c) => port.blocker(c.id))
+       return left.includes('Needs dredging') ? (desk.short('dredge') as Hold | null) ?? 'draught' : left.length ? 'trust' : 'full'
+     }
+@@ -194,8 +194,8 @@ export class Record_ {
+     this.samples.push({
+       ...this.now, ports: game.owned.length, cash: Math.round(port.money), permits: port.permits, company: Math.round(game.company),
+       rate: r(port.rate * 60), allRate: r(game.owned.reduce((sum, p) => sum + p.rate * 60, 0)), payroll: r(game.payroll(port)), wage: r(game.wageLevel), trust: r(port.reliability), streak: port.streak,
+-      lines: port.contracts.length, load: r(first ? first.load : rest!.outlook.berths / port.quays.length), staff: port.machines,
+-      waiting: first ? first.waiting : rest!.waiting, earned: Math.round(game.ports.reduce((sum, p) => sum + p.stats.earned, 0)),
++      lines: port.contracts.length, load: r(first ? first.load : rest!.outlook.berths / port.quays.length), staff: port.staff, idle: port.vacancies().length,
++      waiting: first ? first.waiting : rest!.waiting, hall: port.applicants.length, earned: Math.round(game.ports.reduce((sum, p) => sum + p.stats.earned, 0)),
+       onTime: port.stats.onTime, late: port.stats.late, diverted: port.stats.diverted, hold: this.holds,
+       lost: { ...this.lost }, by: Object.fromEntries(Object.entries(this.by).map(([k, v]) => [k, Math.round(v)])) as Record<Source, number>,
+       levels: Object.entries(port.levels).reduce((sum, [, n]) => sum + n, 0), boxes: port.stats.boxes,
+diff --git a/test/playtest/session.ts b/test/playtest/session.ts
+index 8cd45a2..f1f62fc 100644
+--- a/test/playtest/session.ts
++++ b/test/playtest/session.ts
+@@ -74,7 +74,7 @@ export function begin(plan: Plan) {
+       if (sale && play.game.canExpand(sale)) {
+         const cash = play.game.portPrice(sale)
+         play.expand(sale)
+-        record.did(sale, 'found', sale.def.id, { cash, permits: 0 })
++        record.did(sale, 'found', sale.def.id, { cash, permits: 0, crews: 0 })
+       }
+     }
+     player.look(record.desk(play, play.terminal.port), mind)
+@@ -110,7 +110,7 @@ export function run(plan: Plan) {
+     looks: record.looks, acts: record.acts, checks: record.checks, played: play.played, elapsed: play.elapsed, earned: play.earned, offline: play.offline,
+     ports: game.owned.map((port) => ({
+       id: port.def.id, money: port.money, permits: port.permits, stamps: port.stamps, rate: port.rate * 60, trust: port.reliability, stats: port.stats,
+-      levels: port.levels, contracts: port.contracts, yards: port.yards, staff: port.machines, payroll: game.payroll(port),
++      levels: port.levels, contracts: port.contracts, yards: port.yards, staff: port.staff, payroll: game.payroll(port),
+     })), company: game.company, wage: game.wageLevel, fleet: game.fleet.map(({ size, voyages, earned }) => ({ size, voyages, earned })),
+   }
+ }
+diff --git a/test/playtest/trial.ts b/test/playtest/trial.ts
+index 923cb43..8881716 100644
+--- a/test/playtest/trial.ts
++++ b/test/playtest/trial.ts
+@@ -3,6 +3,7 @@
+ import './browser'
+ import { reseed } from '../../src/sim/random'
+ import { UPGRADES, type Port, type UpgradeId } from '../../src/sim/game'
++import { hand } from '../../src/sim/crew'
+ import { Play } from '../harness'
+ import { wipe } from './browser'
+ import { PLAYERS, type Mind } from './players'
+@@ -12,12 +13,12 @@ import { begin } from './session'
+ export type Change =
+   | { buy: UpgradeId; at?: number }
+   | { found: 'shipyard' | 'repair' | 'navy' | 'ferry' }
+-  | { sign: string } | { drop: string } | { trust: number } | { cash: number } | { wage: number } | { own: string }
++  | { sign: string } | { drop: string } | { trust: number } | { cash: number } | { wage: number } | { pay: number } | { hands: number } | { own: string }
+   | { ship: 'feeder' | 'panamax' }
+   // Closed and opened again at once.
+   | { reopen: true }
+   // A present, to see which purse was the one that held the port back.
+-  | { give: { cash?: number; permits?: number } }
++  | { give: { cash?: number; permits?: number; hands?: number } }
+ export interface Trial {
+   name: string; arm: string; seed: number
+   // Where it starts: a save of an earlier run, or a port set up by hand.
+@@ -50,6 +51,7 @@ function change(play: Play, port: Port, one: Change): number {
+     const price = 'buy' in one ? game.price(port, one.buy) : game.foundPrice(port, one.found)
+     port.money += price.cash
+     port.permits += price.permits
++    if (price.crews && !port.crews) port.applicants.push(hand(900000 + port.staff))
+     const before = port.money
+     if ('buy' in one) game.buy(port, one.buy, one.at)
+     else game.found(port, one.found)
+@@ -61,10 +63,13 @@ function change(play: Play, port: Port, one: Change): number {
+   if ('trust' in one) port.reliability = one.trust
+   if ('cash' in one) port.money = one.cash
+   if ('wage' in one) game.wageLevel *= one.wage
++  if ('pay' in one) for (const worker of port.workers) worker.pay = one.pay
++  if ('hands' in one) for (let k = 0; k < one.hands; k++) port.workers.push(hand(910000 + k))
+   if ('reopen' in one) play.close(0)
+   if ('give' in one) {
+     port.money += one.give.cash ?? 0
+     port.permits += one.give.permits ?? 0
++    for (let k = 0; k < (one.give.hands ?? 0); k++) port.applicants.push(hand(920000 + k))
+   }
+   if ('ship' in one) game.commission(port, { name: '', hull: '#000000', size: one.ship, engine: 1, fit: 'goods' }).due = game.time + 5
+   return 0
+@@ -103,12 +108,12 @@ export function trial(plan: Trial) {
+   const { save: _, ...rest } = plan
+   last = play.game.owned[0].contracts.at(-1) ?? ''
+   const desk = record.desk(play, play.game.owned[0])
+-  const [offer] = desk.signable.sort((a, b) => desk.more(b) - desk.more(a))
++  const [offer] = desk.signable.sort((a, b) => desk.value(b) - desk.value(a))
+   best = offer?.id ?? ''
+-  const then = offer && desk.fit(offer)
++  const then = offer && desk.then(offer)
+   // What the screen said just before: the advice, and each line's card.
+   const advice = desk.advice()
+-  const said = { text: advice.text, names: advice.kind === 'buy' ? advice.ids : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, { fit: desk.fit(c), more: desk.more(c) }])) }
++  const said = { text: advice.text, names: advice.kind === 'buy' ? advice.ids : [], cards: Object.fromEntries(desk.signable.map((c) => [c.id, desk.then(c)])) }
+   try {
+     for (const one of plan.changes) cost += change(play, play.game.owned[0], one)
+   } catch (error) {

@@ -1,0 +1,30 @@
+seed 1, 20 min
+   as it is               berth + crane + sign fresh (+$498 a minute for $6990, to save for)
+   berth 20 times dearer   lamps (+$5 a minute for $400)
+   lines pay a fiftieth   nothing
+   put back               the same as at first
+seed 1, 90 min
+   as it is               berth + crane + sign atlantic (+$1069 a minute for $28310, to save for)
+   berth 20 times dearer   yardBlock (+$42 a minute for $3200)
+   lines pay a fiftieth   nothing
+   put back               the same as at first
+seed 2, 20 min
+   as it is               berth + crane + sign fresh (+$512 a minute for $6990, to save for)
+   berth 20 times dearer   lamps (+$5 a minute for $400)
+   lines pay a fiftieth   nothing
+   put back               the same as at first
+seed 2, 90 min
+   as it is               berth + crane + sign atlantic (+$1059 a minute for $28310, to save for)
+   berth 20 times dearer   cats (+$23 a minute for $1600)
+   lines pay a fiftieth   nothing
+   put back               the same as at first
+seed 3, 20 min
+   as it is               berth + crane + sign fresh (+$498 a minute for $6990, to save for)
+   berth 20 times dearer   lamps (+$5 a minute for $400)
+   lines pay a fiftieth   nothing
+   put back               the same as at first
+seed 3, 90 min
+   as it is               berth + crane + sign atlantic (+$1069 a minute for $28310, to save for)
+   berth 20 times dearer   yardBlock (+$42 a minute for $3200)
+   lines pay a fiftieth   nothing
+   put back               the same as at first

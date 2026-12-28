@@ -16,10 +16,10 @@ Written on 2026-12-28. Everything here was played or worked out by rules and not
 
 | | Question | Outcome | Where |
 |---|---|---|---|
-| First audit | How does the game play as it is? | Overloaded ports did not recover by themselves, nights paid a grown port far too little, short visits ran out of permits | tag `economy-audit-1-archive`, `docs/economy-audit.html`, `docs/economy-audit-1/` |
-| Second audit | Did the changes help? 1,760 runs | All-day players who follow the advice are stable. Whoever looks in once an hour could still ruin a port | tag `record/economy-audit-3`, `docs/economy-audit-2.html`, `docs/economy-audit-2/` |
-| Company | Can the company's economy grow with many ports? | Prices by the square of the number of ports look right | tag `record/company-economy`, `docs/company-economy.md`, `docs/late-quay-demand.md` |
-| Third audit | How long does a port last? 74 games | Done on day 4, the largest finding of all. Port 2 is easily had by day 2 | tag `record/economy-audit-3`, `docs/economy-audit-3/` |
+| First audit | How does the game play as it is? | Overloaded ports did not recover by themselves, nights paid a grown port far too little, short visits ran out of permits | `economy-audit.html`, `economy-audit-1/` |
+| Second audit | Did the changes help? 1,760 runs | All-day players who follow the advice are stable. Whoever looks in once an hour could still ruin a port | `economy-audit-2.html`, `economy-audit-2/` |
+| Company | Can the company's economy grow with many ports? | Prices by the square of the number of ports look right | `company-economy.md`, `late-quay-demand.md` |
+| Third audit | How long does a port last? 74 games | Done on day 4, the largest finding of all. Port 2 is easily had by day 2 | `economy-audit-3/` |
 | Advice and jams | Two gaps closed before the numbers | One line in the place of another is weighed; storms no longer jam the gate | `economy.md` |
 | Forecast | Why is it too hopeful, and can it be mended? | Causes found; the mended one failed its marks | `forecast-diagnosis/`, `forecast-correction/` |
 | Proposal | Which prices let a port grow for longer? | A step should be paid back in about four fifths of the hours of income the port has behind it | `economy-proposal/` |
@@ -55,4 +55,17 @@ The marks of every stage were committed before it was played.
 
 ## Finding the rest
 
-This branch holds everything from the forecast work on. Older branches are kept as tags, each with its raw results: `economy-audit-1-archive`, `economy-baseline-2`, `economy-baseline-3`, `forecast-frozen-1`, and `record/` with the name of the branch for the others. `git checkout <tag>` shows one as it was.
+Everything is on this one branch, `economy-research`: every report with its raw results under `docs/`, and the whole history of every research branch. The code in `src/` is the game of the forecast work with the mended advice, at today's prices. The older audits were played on older games with players of their own; those are in the
+history, and `git switch --detach <commit>` shows each as it was:
+
+| Commit | What |
+|---|---|
+| `ccf0885` | First audit, `economy-audit-1-archive` |
+| `f8ffce3` | Game of the second audit, `economy-baseline-2` |
+| `72e66c7` | Game of the third audit, `economy-baseline-3` |
+| `b1de469` | Second and third audit with their tools, `economy-audit-3` |
+| `3b405cc` | The company's economy, `company-economy` |
+| `b9d8132` | The forecast as tried and turned down, `forecast-frozen-1` |
+| `cb649bc`, `0d3f5ea` | The proposal, `economy-proposal`, and where each archive comes from, `economy-provenance` |
+| `1cdbf94`, `24d07e0`, `52b05dd` | Stages 1, 2 and 3 |
+| `c5d161c`, `b085da3` | The mended advice, and more ports than one |

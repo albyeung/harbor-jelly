@@ -1,0 +1,247 @@
+[
+ [
+  "card of intra",
+  "works",
+  "over",
+  "Too much for this port now: ships late, and about $77 a minute less."
+ ],
+ [
+  "card of skerry",
+  "works",
+  "over",
+  "Too much for this port now: ships late, and about $75 a minute less."
+ ],
+ [
+  "card of fresh",
+  "works",
+  "over",
+  "Too much for this port now: ships late, and about $59 a minute less."
+ ],
+ [
+  "advice in words",
+  "works",
+  "The berths are busy 71% of the time. More or faster cranes would make room for another line."
+ ],
+ [
+  "sign intra",
+  "works",
+  "shown",
+  [
+   "feeder"
+  ],
+  [
+   "feeder",
+   "intra"
+  ]
+ ],
+ [
+  "fewer sailings",
+  "works",
+  "shown",
+  {},
+  {
+   "intra": 0
+  }
+ ],
+ [
+  "more sailings",
+  "works",
+  "shown",
+  {
+   "intra": 0
+  },
+  {
+   "intra": 1
+  }
+ ],
+ [
+  "drop intra",
+  "works",
+  "shown",
+  [
+   "feeder",
+   "intra"
+  ],
+  [
+   "feeder"
+  ]
+ ],
+ [
+  "buy crane",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy craneSpeed",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy carrier",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy carrierSpeed",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy dispatch",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy trailer",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy yardBlock",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy stackHeight",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy yardCrane",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy yardSpreader",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy spreader",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy gate",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy truckSpeed",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy truckLoad",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy berth",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy tug",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy dredge",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "found a shipyard",
+  "works",
+  "shown",
+  [
+   "boxes",
+   "boxes",
+   "boxes",
+   "boxes"
+  ],
+  [
+   "boxes",
+   "boxes",
+   "shipyard",
+   "boxes"
+  ]
+ ],
+ [
+  "buy cars",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "buy homes",
+  "works",
+  "shown",
+  0,
+  1
+ ],
+ [
+  "let a ship in",
+  "works",
+  "not shown",
+  1,
+  0
+ ],
+ [
+  "take a rush job",
+  "works",
+  "not shown",
+  false,
+  true
+ ],
+ [
+  "answer a decision",
+  "works",
+  "not shown",
+  true,
+  false
+ ],
+ [
+  "buy a harbour",
+  "works",
+  "shown",
+  1,
+  2
+ ]
+]
