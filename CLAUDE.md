@@ -249,6 +249,8 @@ to whatever here a machine can check.
 2. **Keep an answer until what it was worked out from changes, and let the cause say so.** For a port that is `Port.makeup`: keep the text beside the
    answer and compare (`Terminal.known`). For what is drawn, let what changes it leave a mark that the drawing takes away
    (`Yard.dirty`, `Ship.stale`, `City.state`). Never ask whoever writes the next feature to remember to call something.
+   **Whatever waits asks again at every step, so "nothing yet" has to be the cheapest answer of all** (`Yard.soonest`): it was once half of the simulation. Profile a port that is
+   held up as well as one that runs, and hold such a thing by counting what it looks at, never by the clock (`test/yard.test.ts`).
    Do not keep what costs little: `Terminal.configure` looks everything over at every step for 2% of the simulation, and can never be out of date.
 3. **What happens does not hang on what is drawn.** `Terminal.update` works out the port, `Terminal.show` puts it where it has got to. Nothing in `update` may read a
    pose, a wave or the camera, and nothing in `show` may change what happens. (A vehicle's place is kept in its `group.position`; that is where it is, not a pose.) `test/show.test.ts` plays ports with

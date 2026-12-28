@@ -41,9 +41,11 @@ const overlap = (a: Rect, b: Rect) => a.x0 < b.x1 - 1e-4 && a.x1 > b.x0 + 1e-4 &
 
 // The crossing to take when heading south (off the yard road) or north (off the apron): the first one
 // reached that is not past `limit`, skipping any a quay crane stands over.
+// The turns stand where they do for good, in the order they are come to. Every idle tractor's way is worked out by them at every step a crane waits.
+const SOUTHWARD = AISLES.map((aisle) => aisle - AISLE_TURN).reverse()
+const NORTHWARD = AISLES.map((aisle) => aisle + AISLE_TURN)
 function crossing(south: boolean, limit: number, shut: (x: number) => boolean): number {
-  const turns = AISLES.map((aisle) => aisle + (south ? -AISLE_TURN : AISLE_TURN))
-  if (south) turns.reverse()
+  const turns = south ? SOUTHWARD : NORTHWARD
   return turns.find((x) => (south ? x <= limit + 1e-3 : x >= limit - 1e-3) && !shut(x)) ?? turns[turns.length - 1]
 }
 

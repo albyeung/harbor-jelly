@@ -39,6 +39,12 @@ export class Yard {
   private stacks: YardBox[][] = []
   private incoming: number[] = []
   private dirty = true
+  // How many boxes of each kind there are, counted as they come and go: the gate asks at every step.
+  private readonly held: Record<Kind, number> = { import: 0, export: 0 }
+  // The earliest that a box of each kind nobody has been promised may be had from a column, and NaN if there is none. Worked out when somebody asks and
+  // forgotten when a box comes to the column, leaves it or is promised (`touch`). A truck that finds nothing looks again at every step until it does,
+  // and used to go through every box in the yard each time: a quarter to a half of the whole simulation.
+  private readonly soonest: (Record<Kind, number> | null)[] = Array.from({ length: YARD.blocks * YARD.blockCols }, () => null)
 
   constructor() {
     const total = YARD.blocks * YARD.blockCols * YARD.rows
@@ -102,10 +108,26 @@ export class Yard {
     return n
   }
 
+  private touch(col: number): void {
+    this.soonest[col] = null
+  }
+  // Whether a column has a box of this kind to give at that moment.
+  private has(col: number, kind: Kind, now: number): boolean {
+    let known = this.soonest[col]
+    if (!known) {
+      known = this.soonest[col] = { import: NaN, export: NaN }
+      for (let row = 0; row < YARD.rows; row++) for (const box of this.stacks[col * YARD.rows + row]) {
+        if (!box.reserved && !(known[box.kind] <= box.readyAt)) known[box.kind] = box.readyAt
+      }
+    }
+    return known[kind] <= now
+  }
+
   count(kind: Kind, includeReserved = true): number {
+    if (includeReserved) return this.held[kind]
     let n = 0
     for (const stack of this.stacks) {
-      for (const box of stack) if (box.kind === kind && (includeReserved || !box.reserved)) n++
+      for (const box of stack) if (box.kind === kind && !box.reserved) n++
     }
     return n
   }
@@ -187,6 +209,8 @@ export class Yard {
     const i = this.at(ref)
     this.incoming[i]--
     this.stacks[i].push({ color, kind, reserved: false, readyAt })
+    this.held[kind]++
+    this.touch(ref.col)
     this.dirty = true
   }
 
@@ -198,7 +222,7 @@ export class Yard {
     let best: Stored[] | null = null
     let bestScore = Infinity
     for (const col of this.cols) {
-      if (!open(col)) continue
+      if (!this.has(col, kind, now) || !open(col)) continue
       const near = far(col) + this.load(this.blockOf(col)) * 2.5
       if (near >= bestScore) continue
       const found: Stored[] = []
@@ -232,12 +256,11 @@ export class Yard {
         best = found
       }
     }
-    for (const { box } of best ?? []) box.reserved = true
+    for (const { ref, box } of best ?? []) {
+      box.reserved = true
+      this.touch(ref.col)
+    }
     return best
-  }
-
-  release(box: YardBox): void {
-    box.reserved = false
   }
 
   // Boxes stacked on top of this one: each must be moved aside before it can leave.
@@ -249,6 +272,8 @@ export class Yard {
   extract(ref: StackRef, box: YardBox): void {
     const stack = this.stacks[this.at(ref)]
     stack.splice(stack.indexOf(box), 1)
+    this.held[box.kind]--
+    this.touch(ref.col)
     this.dirty = true
   }
 

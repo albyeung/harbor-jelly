@@ -33,6 +33,27 @@ In sight nothing was won: the work moved from the one half to the other. The gai
 - Fifty resting ports take 0.006 ms a step between them, and one `outlook` 1.9 ms, once a minute for each.
 - Fewer pictures, finished Málaga: 30 a second 60% of a core, 20 a second 50%, 15 a second 41%. Left at 30 (see below).
 
+## Where the simulation's time went (2026-12-28)
+
+Profiled without a window (`node --cpu-prof`), at the fixed ports and in whole games played by `test/playtest`. In a borrowed container (Xeon at 2.3 GHz), so
+only the ratios count. Nothing was measured in the window: on screen the simulation is a small part of a core, and nobody should expect to see this there.
+It is felt where the game races: tests, playtests, the settings' Speed, and catching up.
+
+| | before | after | |
+|---|---|---|---|
+| A step at the finished / crowded / middling port, `npm run bench` in turns | 1 | 0.57 / 0.69 / 0.73 | two rounds of two, `npm run remote -- try speed` |
+| 36 games of three hours, six ways of playing | 88 s | 46 s | processor time; all 36 the same to the last cent, and their 36 saves to the last letter |
+
+- **A search that found nothing was made again at every step, through every box in the yard.** When a truck is due and no box may be collected, the gate asks 30 times a second.
+  With the counting of exports beside it that was 46% of a growing port's time. `Yard` now knows for each column when its earliest box may be had
+  (`soonest`), and counts its boxes as they come and go. The fingerprints are the same, on GitHub's machines too.
+- **The list of crossings was made afresh for every idle tractor at every step a crane waited.** It never changes, and is now made once: 17% of a crowded port, some 6% of a finished one.
+- How it grows, from a quarter built to all of it (107 to 1,680 boxes, 7 to 24 tractors): 0.022 to 0.058 ms a step before, 0.014 to 0.035 after. Nothing left grows faster than the port.
+  Two hundred resting ports take no more than ten do, within what can be measured (0.002 ms), a save 0.03 ms.
+- What is left is spread thin. The most is `Vehicle.room`, 11% of a finished port, where every vehicle looks at every other; with some fifty at most that is as it should be.
+- **Turned down: passing over tractors that cannot be the nearest.** 8% at a crowded port and nothing in ordinary games, for a margin that somebody would have to keep right.
+- `test/yard.test.ts` holds the first of these: it counts what is looked at, not seconds, so it is as good on a busy machine.
+
 ## Implement now (done on `foundations`)
 
 - Time kept by a ledger; what a port is due kept with the port; working out apart from drawing; rules of pay written once; `Port.makeup`; the checks
@@ -113,7 +134,8 @@ while they look elsewhere, so it is a change to the game and not only to its ins
 ## Tried or looked into, and turned down
 
 - **`Terminal.configure()` only when something was bought.** It is 2% of the simulation, which is 2% of a core. Marks that someone has to remember to set would cost more than that in mistakes.
-- **Faster searches of the yard and of who is near whom.** 6%, 3% and 3% of the simulation.
+- **Faster searches of who is near whom.** 3% and 3% of the simulation. (Searching the yard stood here too, at 6%. That was measured where there was mostly something to find.
+  Where there was not it took a quarter to a half: see "Where the simulation's time went".)
 - **Freezing models that stand still:** under 0.3% of a core today (see above).
 - **Sending most values to the chip less often:** saved under 3 in 100 where it was tried. **Waking for 30 pictures a second in place of 60:** nothing.
 
