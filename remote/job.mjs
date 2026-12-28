@@ -177,14 +177,16 @@ function gather() {
 
   const busy = about.map(({ seconds }) => seconds)
   const summary = {
-    request, whole, units: units.length, results: once.length, audit: { ...checked, agreed, absent, nodes }, comparison,
+    request, tools: process.env.GITHUB_SHA ?? null, run: process.env.GITHUB_RUN_ID ?? null, at: new Date().toISOString(), whole, units: units.length, results: once.length, audit: { ...checked, agreed, absent, nodes }, comparison,
     machines: about.map(({ units: _, ...one }) => one), busy: { longest: Math.max(...busy), all: busy.reduce((a, b) => a + b, 0) },
   }
   writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 1))
+  const { refs: _, ...asked } = request
   const text = [
     `## ${request.name}: ${whole ? 'complete' : 'NOT COMPLETE'}`,
-    `${kind}, ${refs.map(({ label, sha }) => `${label} = \`${sha.slice(0, 10)}\``).join(', ')}. ${once.length} of ${units.length * refs.length} results from ${about.length} of ${shares} machines; ${checked.checkedTwice} played twice on different machines, ${checked.differs.length} of them otherwise.`,
+    `${kind}, ${refs.map(({ label, sha, changed }) => `${label} = \`${sha}\`${changed ? ' **with changes that are in no commit**' : ''}`).join(', ')}. ${once.length} of ${units.length * refs.length} results from ${about.length} of ${shares} machines; ${checked.checkedTwice} played twice on different machines, ${checked.differs.length} of them otherwise.`,
     `Longest share ${n(summary.busy.longest)} s, all together ${n(summary.busy.all)} s. Processors: ${[...new Set(about.map(({ processor }) => processor))].join('; ')}. Node ${nodes.join(', ')}.`,
+    `Asked for: \`${JSON.stringify(asked)}\``,
     ...(whole ? [] : [`Wrong: ${JSON.stringify(Object.fromEntries(Object.entries(summary.audit).filter(([, v]) => v === false || (Array.isArray(v) && v.length))))}`]),
     ...said,
   ].join('\n\n')

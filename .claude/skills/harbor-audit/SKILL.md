@@ -36,9 +36,14 @@ Answer from the code, with the line. "Probably" is not an answer: write a test t
 ## 4. Look harder where it matters
 
 For money, time, saves or averages: `npm run remote -- submit deep --seeds=1-4` (on GitHub's machines; the branch has to be pushed). A change that ought to change nothing in play:
-`npm run remote -- submit speed --against=main`, and the two have to play alike.
+`npm run remote -- submit speed --against=main` and `submit plays --players=advice,casual,optimizer --seeds=1-20 --length=4h --every=1m --against=main`. Every pair has to be alike, on the way and at the end. If one is not, it is no
+change for speed: set that part aside and ask the user.
+
+Nothing that takes longer than some two minutes is done on the user's computer unless it is about that computer (`docs/remote-experiments.md`). Look at `npm run remote -- list` first: others may be using the two places.
 
 ## 5. Report
+
+For every figure from a run: the whole commit, what was asked for and the seeds (`summary.json` has them).
 
 Worst first: what goes wrong for the player, the steps that show it, the line, and whether you saw it happen or only read it. Then what was checked and held, and what was not
 checked. Do not mend the balance to please a test, and do not settle what is under "Not decided": bring it to the user.

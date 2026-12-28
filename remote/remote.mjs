@@ -6,7 +6,8 @@
 //   cancel <number>           stops one. `cancel --obsolete`: every one of yours whose branch has moved on or is gone
 //   retry <number>            does the failed shares again, and those alone
 //   pilot                     the same small experiment on one machine and on six: what is gained, and does it come out the same?
-//   try <kind> [options]      the very same here, a share at a time, on the files as they are: for a handful of short runs
+//   try <kind> [options]      the very same here, a share at a time, on the files as they are: for a handful of short runs. --code=<folder> tries another
+//                             folder's in their place (a commit checked out by `git worktree`), --with=<folder> a second version beside them
 //
 // Kinds: plays (--players --seeds --length [--hours --owned --start --every --luck --keep]), trials (--experiment [--seeds --runs=<number>]),
 // deep (--seeds [--deep=5]), accuracy, speed (--against [--rounds=2 --minutes=5]).
@@ -69,7 +70,7 @@ const list = (value) => value === undefined ? undefined : String(value).split(',
 function requestOf(kind, refs) {
   if (kind === 'plays' && !args.length) throw new Mistake('How long is each game to be? Give --length, such as --length=8h')
   const request = {
-    name: String(args.name ?? args.experiment ?? kind).replace(/[^\w.-]+/g, '-'), kind, refs: refs.map(({ label, sha }) => ({ label: label.replace(/[^\w.-]+/g, '-'), sha })),
+    name: String(args.name ?? args.experiment ?? kind).replace(/[^\w.-]+/g, '-'), kind, refs: refs.map(({ label, ...ref }) => ({ label: label.replace(/[^\w.-]+/g, '-'), sha: ref.sha, ...(ref.changed && { changed: true }) })),
     ...(kind === 'plays' && { players: list(args.players), seeds: args.seeds ?? '1-8', length: secondsOf(args.length), hours: list(args.hours), owned: list(args.owned), start: args.start,
       every: args.every && secondsOf(args.every), luck: args.luck && Number(args.luck), keep: list(args.keep)?.map(secondsOf) }),
     ...(kind === 'trials' && { experiment: args.experiment, seeds: args.seeds }),
@@ -177,15 +178,22 @@ async function pilot() {
   if (!same || found.some(({ whole }) => !whole)) process.exitCode = 1
 }
 
-// The same two programs GitHub's machines run, one share after another. Compares nothing but the files here with another folder: --with=<folder>.
+// What is in a folder, so that a run made here can be told apart from every other: its commit, and whether anything was changed since.
+function version(folder) {
+  const sha = ask('git', ['-C', folder, 'rev-parse', 'HEAD'])
+  const changed = Boolean(ask('git', ['-C', folder, 'status', '--porcelain', '--untracked-files=no']))
+  return { sha, ...(changed && { changed }) }
+}
+// The same two programs GitHub's machines run, one share after another.
 function tryHere(kind) {
-  const codes = [resolve(here, '..'), ...(args.with ? [resolve(args.with)] : [])]
-  const request = requestOf(kind, (codes.length > 1 ? ['before', 'after'] : ['here']).map((label, i) => ({ label, sha: String(i).repeat(40) })))
+  // In the order they are compared, as in `submit`: what there was, then what is new.
+  const codes = [...(args.with ? [resolve(args.with)] : []), resolve(args.code ?? join(here, '..'))]
+  const request = requestOf(kind, (codes.length > 1 ? ['before', 'after'] : ['here']).map((label, i) => ({ label, ...version(codes[i]) })))
   const folder = mkdtempSync(join(tmpdir(), 'harbor-try-'))
   const env = { ...process.env, REQUEST: JSON.stringify(request), REMOTE_JOBS: String(Math.max(1, Math.floor((availableParallelism() * 2) / 3))) }
   const step = (...given) => spawnSync(process.execPath, [join(here, 'job.mjs'), ...given], { env, stdio: 'inherit' }).status
   const out = join(RESULTS, 'try')
-  for (let k = 1; k <= request.shares; k++) step('share', String(k), `--code=${codes.toReversed().join(',')}`, `--out=${join(folder, `share-${k}`)}`, ...(args.runs ? [`--runs=${resolve(args.runs)}`] : []))
+  for (let k = 1; k <= request.shares; k++) step('share', String(k), `--code=${codes.join(',')}`, `--out=${join(folder, `share-${k}`)}`, ...(args.runs ? [`--runs=${resolve(args.runs)}`] : []))
   rmSync(out, { recursive: true, force: true })
   process.exitCode = step('gather', `--in=${folder}`, `--out=${out}`)
   rmSync(folder, { recursive: true })

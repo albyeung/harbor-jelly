@@ -14,6 +14,10 @@
 and `npm run bench` on both sides of a change by `submit speed --against=main`, `bench:accuracy` by `submit accuracy`. The table says what they take when done here. `npm run check` stays here, and so do `bench:app`
 and `bench:memory`, which are about the computer they run on.
 
+**A change for speed changes nothing else.** It is shown by playing the old and the new from the same seeds, crowded ports among them: `submit speed` compares the fingerprints of `npm run bench`, and `submit plays --against=main` every
+figure that is written down on the way (cash, permits, trust, wages, queues, ships late and turned away, every five minutes or `--every=1m`), all that was bought and what it ended with. All have to be alike. What the harness
+does not write down it does not compare, so for anything that lies deep in `Terminal` compare the whole state at every step as well (how that was done once: `docs/performance.md`), and break the new version on purpose to see the comparison notice.
+
 What has to hold is in `docs/invariants.md`. None of this needs Claude. `.claude/skills/harbor-audit` tells Claude how to use it.
 
 ## The tests that make things up

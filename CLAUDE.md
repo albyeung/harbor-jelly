@@ -16,6 +16,9 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   comparing the speed of two versions) goes to GitHub's machines: `npm run remote -- submit …`, then other work, then `get` in the background. `check:full` runs there by itself for every branch that is pushed. Here:
   `npm run check`, single tests, looking for faults, and whatever is about this computer (`bench:app`, `bench:memory`, `shot`). `docs/remote-experiments.md`. Never a paid machine
   or anything else that costs money without the user's word. If it cannot be reached, say so and ask before doing the long thing here.
+  Runs that do not wait for one another are dealt out to several machines when there is more than some five minutes' work for each; less is sooner done on one.
+- **Whatever is found out about the economy or the running of a port says from what:** the whole commit, everything that was asked for, and the seeds. `npm run remote` writes all three into `summary.json`, also for what
+  is tried here; keep that file with the findings. A study stays on the commits it began with, whatever `main` does meanwhile (`docs/remote-experiments.md`, "A study that must not move").
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
 - `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
   changing, adding or reordering a design there.
@@ -270,6 +273,8 @@ to whatever here a machine can check.
 10. **It has company.** Judge by what it takes all day (`core`, memory, the graphics chip), not by the fastest frame. Doing without is better than doing it
     faster, and nothing that is out of sight should be drawn at all.
 11. **Measure before and after anything big,** and write down what came of it, also when it came to nothing.
+    **Faster is never different.** A change made for speed leaves every game as it was, step by step and not only in what it ends with: `npm run remote -- submit speed --against=main` and `submit plays --against=main` have to say
+    *alike*, all of them. If one does not, that part is taken out and brought to the user by itself: whether the game may change is theirs to say. Gains that others could use become a rule here, with a test that counts.
 12. **No more machinery than the thing needs.** No system for one user, no cleverness for a gain nobody measured. A foundation is worth it when the next
     feature gets it for free.
 
