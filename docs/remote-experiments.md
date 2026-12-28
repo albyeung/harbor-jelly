@@ -36,7 +36,7 @@ Say in the report which commits and seeds were used and whether the summary said
 
 A study of the economy lasts for days, and `main` does not wait for it. So it names its versions by their commits and never by a branch:
 
-    git switch -c study-prices <commit> && git push -u origin study-prices                # only what is on some branch on GitHub can be played there
+    git checkout -b study-prices <commit> && git push -u origin study-prices                # only what is on some branch on GitHub can be played there
     npm run remote -- submit plays --ref=<commit> --players=… --seeds=… --length=…
 
 - The game, its players, its prices and its experiments all come from that commit. Only `remote/`, which deals out and gathers, comes from `main`, and `summary.json` says from which commit (`tools`). A run named by a commit is never stopped because
