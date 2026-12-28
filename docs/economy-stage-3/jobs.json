@@ -1,0 +1,26 @@
+[
+ {
+  "id": "advice-1",
+  "hours": 49,
+  "plan": {
+   "player": "advice",
+   "hours": "day 3.5h",
+   "seed": 1,
+   "length": 1153800,
+   "founds": false,
+   "luck": 1000003
+  }
+ },
+ {
+  "id": "advice-2",
+  "hours": 49,
+  "plan": {
+   "player": "advice",
+   "hours": "day 3.5h",
+   "seed": 2,
+   "length": 1153800,
+   "founds": false,
+   "luck": 2000006
+  }
+ }
+]
