@@ -1,0 +1,11 @@
+--- a/src/sim/advice.ts
++++ b/src/sim/advice.ts
+@@ -55,7 +55,7 @@
+ const WIDER = 4
+ const PARED = 4
+ // Answers are worked out again after so many seconds, for wages, prices and the yard move by themselves.
+-const KEPT = 300
++const KEPT = 1e12
+ 
+ interface State { keeps: number; onTime: number; permits: number }
+ interface Bundle { ids: UpgradeId[]; line: string | null; price: Price; then: State }
