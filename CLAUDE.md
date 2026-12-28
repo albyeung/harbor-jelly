@@ -35,7 +35,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   `perf=<seconds>` (once that long has gone by, log one `PERF` line: frame rate, time per frame in the game and on the graphics
   chip, calls, triangles and memory, over `perfs=<seconds>`; also puts `window.harbor` there to poke at), `gpu=low|high` (which
   of a laptop's two graphics chips), `sharp=<share>` (holds the sharpness; without it a slow chip lowers it and spoils the comparison),
-  `pictures=<n>` (that many a second while the view stands still, in place of 30),
+  `pictures=<n>` (that many a second while the view stands still, in place of what `pace.ts` says), `power=battery`, `away` or `battery,away` (as if the computer were so),
   `fps=<seconds>` (log the work per frame, once that long has gone by: a full town takes some 15 s to go up), `permits=<n>`, `pick=<kind>:<n>` (as if that thing were clicked: `berth:0`,
   `site:1`, `block:9`, `plot:3`, `tractors`, `gate`, `channel`). `hover` also takes a place: `hover=crane@0`.
   `god` starts in god mode. `zoom=<n>` brings the close view n times nearer, for looking at models (use it with
@@ -456,7 +456,7 @@ Answer these in a line each, in the plan or the commit. Where one has no good an
 
 ## Speed
 
-How to add things is above; this is how what is there works. It aims at 30 pictures a second, and 60 while the view is dragged. On a 2018
+How to add things is above; this is how what is there works. It aims at 30 pictures a second, and 60 while the view is dragged; fewer on a battery or with nobody at the computer, never within ten seconds of a touch (`src/pace.ts`). On a 2018
 laptop's built-in graphics (Intel UHD 630), Málaga with everything built keeps 30 at the sharpness the game picks for it.
 
 **What is drawn**

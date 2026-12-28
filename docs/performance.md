@@ -130,11 +130,13 @@ while they look elsewhere, so it is a change to the game and not only to its ins
 - **Memory: the first thing to go for.** About 700 MB for page and graphics process together with one port, and about 1 GB once four have been visited.
   It levels off there and does not leak, but it is a lot for something that stays open all day. Not yet looked into: how it divides between
   geometry, textures, paints and what the browser takes for itself. Begin with that, then with how much scenery is kept (`DRESSED`, `REMEMBERED`).
-- **As many pictures as are worth it** (adaptive rendering). It stays at 30 a second; the user decided so on 2026-12-26. Since the `Ledger`, the game
-  comes out the same at any number, so it could be fewer when nobody is at the computer, when it runs on its battery or is busy, or when hardly
-  anything moves, and 30 again at the first touch. Worth 10 in 100 of a core at 20 and 20 at 15. `PICTURE` in `main.ts` is the one place to change and
-  `pictures=<n>` tries it. How it looks has to be judged by eye first.
-
+- **As many pictures as are worth it** (done 2026-12-28, at the user's wish; before that it stayed at 30 on purpose). `src/pace.ts` says how many: 60 while the view moves, 30 for ten seconds after any touch of the strip and
+  whenever the computer is plugged in with somebody at it. On a battery 20, or 15 from further off than usual, where things are drawn so small that they leap no further than at 30 from near by; nearer than usual still 30, for there it
+  would show. With nobody at the computer for five minutes, or the screen locked, 15, and 10 on a battery. `electron/main.cjs` asks the system every two seconds. Seen in the real window with the painting left out (Linux, software graphics):
+  30, 20, 15 and 10 as they should be, and a picture 13 to 19 ms after a touch. **What it saves was measured only before it was built:** finished Málaga took 60% of a core at 30, 50% at 20, 41% at 15. `npm run bench:app finished power=battery`
+  measures it now; not yet done on a real graphics chip.
+- **Parts of the picture at paces of their own:** not worth it. What is out of view is not drawn at all, and placing everything that moves takes 0.19 ms. Shadows and contact shading already take turns. Nor is there anything to get ready beyond the edge
+  before the view gets there, as a map has to: each picture is made whole from what stands in the port, however fast it goes by.
 - Recording draw calls (`BundleGroup`): perhaps 6 in 100 of a core at the very best, and at odds with leaving out what is not in view, with `steady` and with paints that come late.
 - Packed arrays in place of objects for vehicles and boxes, and moving the simulation to a worker: it takes 2% of a core.
 

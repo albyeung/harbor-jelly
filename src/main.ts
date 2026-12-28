@@ -40,14 +40,12 @@ import { YARD_SIZE, blockCenter } from './sim/yard'
 import { CATS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing } from './sim/city'
 import './matte'
 import { ahead, owed as brewing, paints } from './ready'
+import { pictures, type Power } from './pace'
 
 const FRAME = 1 / 30
 // The game itself always goes on in steps of this length, in sight or out of it, at any speed and however many pictures a machine manages. So
 // from one save, with the same things bought at the same steps, it plays out the same.
 const STEP = FRAME
-// Seconds between two pictures while the view stands still. The game keeps its own time (`Ledger`), so this may be anything. `?pictures=<n>` tries
-// another number of them a second.
-const PICTURE = 1 / (Number(new URLSearchParams(location.search).get('pictures')) || 30)
 // Running fast: the milliseconds of each frame it may take, and between saves.
 const BUDGET = 36
 const SAVE_GAP = 2000
@@ -71,6 +69,12 @@ const REHEARSAL = 20
 // While nobody can see the strip the game goes on without pictures, this often (in milliseconds) and for this long at most each time.
 const UNSEEN = { every: 250, budget: 150 }
 const params = new URLSearchParams(location.search)
+// How many pictures a second there are is for `pace.ts` to say. `?pictures=<n>` holds them at that number while the view stands still, and `?power=battery`,
+// `away` or `battery,away` plays that the computer is so.
+const fixed = Number(params.get('pictures'))
+const desk = (window as { desk?: { power: () => Power } }).desk
+const given = params.get('power')?.split(',')
+const power = (): Power => given ? { battery: given.includes('battery'), away: given.includes('away') } : desk?.power() ?? { battery: false, away: false }
 // ?zoom=<n> brings the close view n times nearer, for looking at models.
 const zoom = Number(params.get('zoom') ?? 1)
 VIEW.width /= zoom
@@ -886,6 +890,9 @@ const perf = params.has('perf') ? new Perf(renderer, Number(params.get('perf')),
 // For poking at the scene from the console while it is measured.
 if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline, travel, travelling: () => travelling } })
 let last = performance.now()
+// When the player last touched the strip. The next picture then comes at once, however few there were.
+let touched = last
+for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(kind, () => { touched = performance.now() }, { capture: true, passive: true })
 // What the clock says has gone by and the game has not played yet, seen or unseen. From two minutes on it is an absence (`Game.absence`).
 const ledger = new Ledger(STEP, 120)
 // The time of day at the last frame. The frame clock may stand still while the computer sleeps, but this does not.
@@ -1017,8 +1024,10 @@ if (params.has('fps')) {
 
 void renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
-  // Thirty pictures a second is plenty for ships and cranes, but not for the whole view going by.
-  if (elapsed < (moving ? FRAME / 2 : PICTURE) - 0.002 || document.hidden) return
+  // Asked again each time the screen is ready for one, so that a touch is answered at once.
+  // Racing, the game is played on in the time between pictures, so there it keeps the usual number.
+  const rate = moving ? 60 : fixed || (game.speed > 1 ? 30 : pictures({ moving, touched: (now - touched) / 1000, scale: window.innerHeight / cam.tall }, power()))
+  if (elapsed < 1 / rate - 0.002 || document.hidden) return
   last = now
   const began = performance.now()
   perf?.begin()
@@ -1061,5 +1070,6 @@ void renderer.setAnimationLoop((now) => {
   uncover()
   perf?.mark('draw')
   perf?.end()
-  if (!moving && game.speed === 1) sharpness.frame(elapsed, (performance.now() - began) / 1000)
+  // Only where as many as ever were asked for: fewer on purpose are no sign of a slow machine.
+  if (rate === 30 && game.speed === 1) sharpness.frame(elapsed, (performance.now() - began) / 1000)
 })

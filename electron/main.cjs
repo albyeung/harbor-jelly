@@ -1,8 +1,11 @@
-const { app, BrowserWindow, screen } = require('electron')
+const { app, BrowserWindow, powerMonitor, screen } = require('electron')
 const fs = require('fs')
 const path = require('path')
 
 const STRIP_HEIGHT = Number(process.env.HARBOR_HEIGHT) || 280
+// So many seconds without a key or a move of the pointer anywhere on the computer, and nobody is taken to be at it. How often that is asked, in milliseconds.
+const AWAY = 300
+const ASK = 2000
 const shotPath = process.env.HARBOR_SHOT
 const query = Object.fromEntries(new URLSearchParams(process.env.HARBOR_QUERY ?? ''))
 
@@ -22,13 +25,28 @@ app.whenReady().then(() => {
     alwaysOnTop: true,
     backgroundColor: '#efe6d6',
     // Left on, so that the page is told when nobody can see it and stops drawing. The port keeps working (`unseen` in main.ts).
-    webPreferences: { backgroundThrottling: true },
+    webPreferences: { backgroundThrottling: true, preload: path.join(__dirname, 'preload.cjs') },
   })
   win.setAlwaysOnTop(true, 'floating')
   win.setVisibleOnAllWorkspaces(true)
   win.loadFile(path.join(__dirname, '../dist/index.html'), {
     query,
   })
+
+  // The page draws fewer pictures on a battery and for nobody (`src/pace.ts`). It is told only when something has changed.
+  let told = ''
+  const tell = () => {
+    const power = { battery: powerMonitor.isOnBatteryPower(), away: powerMonitor.getSystemIdleState(AWAY) !== 'active' }
+    if (JSON.stringify(power) === told) return
+    told = JSON.stringify(power)
+    win.webContents.send('power', power)
+  }
+  win.webContents.on('did-finish-load', () => {
+    told = ''
+    tell()
+  })
+  const asking = setInterval(tell, ASK)
+  win.on('closed', () => clearInterval(asking))
 
   // The test switches below count their time from when the loading screen has gone.
   const loaded = new Promise((done) => win.webContents.once('did-finish-load', () => win.webContents.executeJavaScript(
