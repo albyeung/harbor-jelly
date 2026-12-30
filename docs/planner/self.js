@@ -1,0 +1,10 @@
+// A port left alone runs itself, simply. Once a day it puts a new point where ships were turned away or goods were lost, or else where the port is fullest. It sends one ship fewer if ships were turned away or goods lost, and one more if there is room everywhere. With every tenth point it adds a kind of ship. It never changes what it trades already and does not read the news.
+const SELF={after:48,every:24,room:.8} // hours without a touch before it starts, hours between looks, how full it lets a port get
+// q: {l, lv}. log: what happened since the last look. bought: whether there is a new point to place. more(k): what one more ship of line k would add. fresh(): a line of a kind not here yet, or nothing
+SELF.look=(q,log,port,news,bought,more,fresh)=>{const use=M.busy(log,q.lv,port,news),lost=(()=>{let w=-1,m=.05*log.calls;log.turned.forEach((v,d)=>{if(v>m){m=v;w=d}});if(w<0){let r=.02;log.rot.forEach((v,c)=>{const p=v/Math.max(1,log.wentIn[c]+log.wentOut[c]);if(p>r){let b=-1;for(const k of M.CARE)if(M.CARGO[c].need[k]&&(b<0||log.full[k]>log.full[b]))b=k;r=p;w=b}})}return w})(),top=()=>use.reduce((b,v,d)=>q.lv[d]&&v>use[b]?d:b,q.lv.findIndex((v)=>v>0)),o={},bad=log.calls?1-log.perfect/log.calls:0
+ if(bought){const d=lost>=0?lost:top();use[d]*=M.can(q.lv[d])/M.can(q.lv[d]+1);q.lv[d]++;o.part=d
+  const n=q.lv.reduce((a,b)=>a+b,0);if(n%10===0&&q.l.length<Math.min(7,n/10+1)){const y=fresh();if(y){q.l.push(y);o.kind=q.l.length-1;for(let d=0;d<M.H;d++)if(!q.lv[d]&&M.takes(M.kindOf(y),y[0],y[1],1,d)>0){let e=-1;q.lv.forEach((v,k)=>{if(v>1&&(e<0||use[k]<use[e]))e=k});if(e>=0){q.lv[e]--;q.lv[d]++;o.moved=true}}return o}}}
+ if(bad>.05){const d=lost>=0?lost:top(),need=(y)=>M.takes(M.kindOf(y),y[0],y[1],y[2],d);let b=-1;q.l.forEach((y,k)=>{if(y[2]>1&&(b<0||need(y)>need(q.l[b])))b=k});if(b>=0){q.l[b][2]--;o.less=b}}
+ else if(use.every((v,k)=>!q.lv[k]||v<SELF.room)){let b=0,m=-1e9;q.l.forEach((y,k)=>{const v=more(k);if(v>m){m=v;b=k}});if(m>0){q.l[b][2]++;o.more=b}}
+ return o}
+if(typeof module!=='undefined')module.exports=SELF

@@ -17,6 +17,7 @@
     "bench": "HARBOR_BENCH=sim vitest run --disable-console-intercept",
     "bench:accuracy": "HARBOR_BENCH=accuracy vitest run --disable-console-intercept",
     "bench:memory": "HARBOR_BENCH=memory vitest run --disable-console-intercept && vite build && electron bench/app.cjs memory",
+    "bench:planner": "HARBOR_BENCH=planner vitest run --disable-console-intercept",
     "bench:app": "vite build && electron bench/app.cjs",
     "remote": "node remote/remote.mjs",
     "dist": "npm run build && electron-builder"

@@ -45,8 +45,8 @@ test('saving is switched on nowhere but where a save is read', () => {
 })
 
 test('money moves in `sim/game.ts` alone, where it is counted', () => {
-  // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins.
-  expect(Object.keys(found(/\.(money|company)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'sim/game.ts'])
+  // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins. The new game's money is moved by `sim/company.ts`.
+  expect(Object.keys(found(/\.(money|company|purse)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'sim/company.ts', 'sim/game.ts'])
   expect(Object.keys(found(/stats\.(earned|share|wages)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['sim/game.ts'])
 })
 
