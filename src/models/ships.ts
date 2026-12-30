@@ -1,6 +1,6 @@
 import { trim } from '../trim'
 import * as THREE from 'three/webgpu'
-import { BOX, ball, bar, bulb, chip, cyl, fuse, mat, pane, prism, rand, rbox, torus, slight } from '../kit'
+import { BOX, ball, bar, bulb, chip, cyl, fuse, hash, mat, pane, prism, rand, rbox, slight, torus, waterline } from '../kit'
 import { gleam, streaks } from '../gleam'
 import { BAY_PITCH, deckOf, type ClassId, type ShipClass } from '../sim/layout'
 import { C, FINISH } from '../style'
@@ -16,12 +16,6 @@ const ACCENTS = [C.signalYellow, C.white, C.orange, C.signalRed]
 const FUNNELS = 3
 
 export interface Rig { plan: Plan; funnel: number; accent: string; key: string }
-
-function hash(text: string): number {
-  let h = 2166136261
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
-  return h >>> 0
-}
 
 // A ship's design follows from its name, so the same ship looks the same on every call.
 export function rigFor(spec: ShipClass, name = ''): Rig {
@@ -49,19 +43,6 @@ const LINE = new THREE.MeshStandardMaterial({ color: C.navy, roughness: FINISH.h
 const TRIM = new THREE.MeshStandardMaterial({ color: C.signalYellow, roughness: FINISH.matte })
 export const inLine = (mesh: THREE.Mesh) => ((mesh.material = LINE), mesh)
 export const inTrim = (mesh: THREE.Mesh) => ((mesh.material = TRIM), mesh)
-
-export function waterline(length: number, beam: number): THREE.Shape {
-  const shape = new THREE.Shape()
-  const l = length / 2
-  const b = beam / 2
-  shape.moveTo(-l, -b * 0.8)
-  shape.lineTo(l * 0.35, -b)
-  shape.quadraticCurveTo(l * 0.85, -b, l, 0)
-  shape.quadraticCurveTo(l * 0.85, b, l * 0.35, b)
-  shape.lineTo(-l, b * 0.8)
-  shape.quadraticCurveTo(-l * 1.06, 0, -l, -b * 0.8)
-  return shape
-}
 
 // `out` is how far it stands out from the shape, where that is not as much as its edges are rounded.
 export function layer(shape: THREE.Shape, depth: number, bevel: number, y: number, material: THREE.Material, out = bevel): THREE.Mesh {

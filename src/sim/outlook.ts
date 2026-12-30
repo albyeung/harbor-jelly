@@ -13,7 +13,7 @@ import {
 } from './game'
 import { CLASSES, type ClassId } from './layout'
 import { ROLL, SAIL } from './motion'
-import { atWork, cargo, hauls, lorryTime, passage, quayLift, riseOf, yardLift, gearOf, straddleOf, type Reach, type Stow } from './rates'
+import { atWork, cargo, gearOf, hauls, lorryTime, passage, quayLift, riseOf, straddleOf, sum, yardLift, type Reach, type Stow } from './rates'
 import { YARD } from './yard'
 
 export const FIT = {
@@ -71,8 +71,6 @@ export interface Outlook {
   // whether in time, and ships a second that found no room.
   yards: { berth: number; works: Works; speed: number; taken: number; pays: number; often: number; onTime: boolean; astray: number }[]
 }
-
-const sum = (list: number[]) => list.reduce((total, one) => total + one, 0)
 
 // How likely each number of ships is. `press` sets how the berths fill, and `line` how much rarer each further ship offshore is.
 function crowdOf(press: number, line: number, berths: number, even: number): number[] {

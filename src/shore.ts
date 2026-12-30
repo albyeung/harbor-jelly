@@ -152,6 +152,16 @@ export function broadleaf(h: number, x: number, z: number, leaves?: string[], pl
 }
 const berry = new THREE.SphereGeometry(0.0085, 5, 3)
 
+// Corners and the triangles between them, unpainted, for the kit to fuse.
+function surface(place: number[], index: number[]): THREE.BufferGeometry {
+  const shape = new THREE.BufferGeometry()
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(place, 3))
+  shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((place.length / 3) * 2), 2))
+  shape.setIndex(index)
+  shape.computeVertexNormals()
+  return shape
+}
+
 // One leaf of a palm, lying along +x and one unit long: a spine that rises and droops, with fingers down both sides.
 export const frond = ((): THREE.BufferGeometry => {
   const place: number[] = []
@@ -167,12 +177,7 @@ export const frond = ((): THREE.BufferGeometry => {
     const n = (under * (N + 1) + k) * 3
     for (const [a, b] of [[0, 1], [1, 2]]) index.push(...(under ? [n + a, n + a + 3, n + b, n + b, n + a + 3, n + b + 3] : [n + a, n + b, n + a + 3, n + b, n + b + 3, n + a + 3]))
   }
-  const shape = new THREE.BufferGeometry()
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(place, 3))
-  shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((place.length / 3) * 2), 2))
-  shape.setIndex(index)
-  shape.computeVertexNormals()
-  return shape
+  return surface(place, index)
 })()
 function palm(h: number, x: number, z: number, plain: boolean): THREE.Group {
   const chance = own(x, z)
@@ -219,12 +224,7 @@ const skirt = ((): THREE.BufferGeometry => {
   }
   place.push(0, 0.2, 0)
   for (let k = 0; k < N; k++) index.push(N + 1, 1 + k, 1 + ((k + 1) % N))
-  const shape = new THREE.BufferGeometry()
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(place, 3))
-  shape.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((place.length / 3) * 2), 2))
-  shape.setIndex(index)
-  shape.computeVertexNormals()
-  return shape
+  return surface(place, index)
 })()
 function pine(h: number, x: number, z: number): THREE.Group {
   const chance = own(x, z)

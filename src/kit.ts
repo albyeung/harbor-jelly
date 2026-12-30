@@ -594,10 +594,8 @@ export function fuse(source: THREE.Object3D, cut = 0): THREE.Group {
   return fused
 }
 
-export function hull(
-  length: number, beam: number, freeboard: number, draft: number,
-  topColor: string, bottomColor: string,
-): THREE.Group {
+// A ship's outline as the water sees it, bow to the east.
+export function waterline(length: number, beam: number): THREE.Shape {
   const shape = new THREE.Shape()
   const l = length / 2
   const b = beam / 2
@@ -607,7 +605,14 @@ export function hull(
   shape.quadraticCurveTo(l * 0.85, b, l * 0.35, b)
   shape.lineTo(-l, b * 0.8)
   shape.quadraticCurveTo(-l * 1.06, 0, -l, -b * 0.8)
+  return shape
+}
 
+export function hull(
+  length: number, beam: number, freeboard: number, draft: number,
+  topColor: string, bottomColor: string,
+): THREE.Group {
+  const shape = waterline(length, beam)
   const bevel = Math.min(beam, freeboard) * 0.12
   const part = (depth: number, color: string, y: number) => {
     const geo = new THREE.ExtrudeGeometry(shape, {
@@ -621,6 +626,13 @@ export function hull(
   const group = new THREE.Group()
   group.add(part(freeboard, topColor, 0), part(draft, bottomColor, -draft))
   return group
+}
+
+// A number from a name, always the same one: a seed for whatever is to look or go as it did the last time.
+export function hash(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
 }
 
 export function rand(seed: number): () => number {

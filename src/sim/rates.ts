@@ -15,7 +15,7 @@ import { CLEAR, PASSED, berthZ } from './ship'
 import { OPEN_ROAD, drives } from './vehicles'
 import { YARD, blockCenter } from './yard'
 
-const sum = (list: number[]) => list.reduce((total, one) => total + one, 0)
+export const sum = (list: number[]) => list.reduce((total, one) => total + one, 0)
 const mean = (list: number[]) => sum(list) / Math.max(1, list.length)
 // Every step of a job ends on a tick of the clock, half a tick late on average.
 const LATE = 0.025

@@ -4,6 +4,7 @@
 // Two things let the player walk back in. For one round of its ships after it is left, a port keeps a list of them (`Log`): who lies
 // where, how many seconds each has to go, and when each line's next is due. So whoever comes straight back finds the same ships further on.
 // After that the list is thrown away, and the port opens on one of a few likely pictures (`picture`), worked out from the same outlook.
+import { hash } from '../kit'
 import { MAX_QUEUE, WORKS, type Contract, type Game, type Job, type Port, type Works } from './game'
 import { outlook, type Outlook } from './outlook'
 import { seeded } from './random'
@@ -308,12 +309,6 @@ export class Quiet {
     }
     return scene
   }
-}
-
-function hash(text: string): number {
-  let sum = 2166136261
-  for (let k = 0; k < text.length; k++) sum = Math.imul(sum ^ text.charCodeAt(k), 16777619)
-  return sum >>> 0
 }
 
 // A line's ship, come in at `arrivedAt`.

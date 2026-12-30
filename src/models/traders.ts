@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu'
-import { BOX, ball, bar, bulb, chip, cyl, fuse, mat, pane, rbox, slight, torus } from '../kit'
+import { BOX, ball, bar, bulb, chip, cyl, fuse, mat, pane, rbox, slight, torus, waterline } from '../kit'
 import { GOODS } from '../sim/balance/goods'
 import { CLASSES, ROW_PITCH, deckOf, type ClassId, type ShipClass } from '../sim/layout'
 import { C, FINISH } from '../style'
 import { LIQUID } from './cargo'
-import { bayXs, houseOf, inLine, inTrim, layer, rigFor, shipBody, waterline, type Berthing, type Fit } from './ships'
+import { bayXs, houseOf, inLine, inTrim, layer, rigFor, shipBody, type Berthing, type Fit } from './ships'
 
 // The seven kinds of ship of the new game, each in three sizes. A container ship and a refrigerated one are the original's; the rest have her hull, her house and her funnel, and between them
 // what their own trade needs. Whoever draws one asks here for her measures, and for the places on her where cargo stands.
