@@ -28,11 +28,13 @@ export function measures(kind: number, size: number): ShipClass {
 
 // Where cargo stands on her: bays along her, rows across, one on another from `floor` up. `loose` says that what lies there is a heap in a hold, `wide` by `deep` and `high`.
 export interface Berths { xs: number[]; rows: number; pitch: number; tiers: number; floor: number; hold?: { wide: number; deep: number; high: number } }
-export interface TraderBody { spec: ShipClass; body: THREE.Group; berths: Berths; ramp: THREE.Object3D | null; pipes: number; paint: { line: THREE.Material; trim: THREE.Material } }
+export interface TraderBody { spec: ShipClass; body: THREE.Group; berths: Berths; ramp: THREE.Object3D | null; pipes: number; ink: string; paint: { line: THREE.Material; trim: THREE.Material } }
 
 const PAINTS: Record<number, [string, string]> = {
   [TANKER]: [C.navy, C.signalYellow], [BULK]: [C.maroon, C.cream], [COLD]: [C.white, C.teal], [COURIER]: [C.mussel, C.signalYellow], [CARS]: [C.green, C.white], 6: [C.signalRed, C.white],
 }
+// What her name is written in: white, but for a white ship.
+const inkOf = (kind: number): string => (kind === COLD ? C.tealDeep : C.white)
 // The lines of the container ships, so that one fleet is told from another.
 const LINES: [string, string][] = [[C.signalBlue, C.signalYellow], [C.berry, C.white], [C.tealDeep, C.orange], [C.violet, C.white], [C.orange, C.navy], [C.navy, C.signalRed]]
 const paints = new Map<string, { line: THREE.Material; trim: THREE.Material }>()
@@ -143,7 +145,7 @@ export function trader(kind: number, size: number, good: number, line: number, n
   if (kind === COLD || kind === BOXES) {
     const rig = rigFor(CLASSES[IDS[size]], name)
     const body = shipBody(CLASSES[IDS[size]], rig, paint)
-    return { spec, body, berths: { xs: bayXs(CLASSES[IDS[size]], rig.plan), rows: spec.rows, pitch: ROW_PITCH, tiers: spec.tiers, floor: deck }, ramp: null, pipes: 0, paint }
+    return { spec, body, berths: { xs: bayXs(CLASSES[IDS[size]], rig.plan), rows: spec.rows, pitch: ROW_PITCH, tiers: spec.tiers, floor: deck }, ramp: null, pipes: 0, ink: inkOf(kind), paint }
   }
   const back = -length / 2, house = [0.15, 0.19, 0.23][size], fore = length * [0.34, 0.35, 0.36][size]
   const stowed = (from: number, to: number): number[] => sum(from, to, spec.bays)
@@ -173,7 +175,7 @@ export function trader(kind: number, size: number, good: number, line: number, n
   }
   const body = shipBody(spec, { ...rigFor(spec), funnel: kind % 3 }, paint, fit)
   if (hang) body.add(hang)
-  return { spec, body, berths, ramp: hang, pipes: amidships(back + 0.12 + house, fore, [3, 4, 4][size]), paint }
+  return { spec, body, berths, ramp: hang, pipes: amidships(back + 0.12 + house, fore, [3, 4, 4][size]), ink: inkOf(kind), paint }
 }
 export const slotAt = ({ xs, rows, pitch, floor }: Berths, col: number, tier: number, at = new THREE.Vector3()): THREE.Vector3 =>
   at.set(xs[Math.floor(col / rows)], floor + BOX.h * (tier + 0.5), ((col % rows) - (rows - 1) / 2) * pitch)

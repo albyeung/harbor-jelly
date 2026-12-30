@@ -128,7 +128,8 @@ function hullwork(g: THREE.Group, spec: ShipClass, age: number): void {
     } else if (age < 4) {
       // Draught marks and a pilot's door.
       for (const x of [from, to]) for (let k = 0; k < 4; k++) g.add(chip(0.008, 0.004, 0.003, C.white, x, 0.02 + k * 0.016, side * at(x)))
-      g.add(chip(0.03, freeboard * 0.36, 0.004, C.iron, to - 0.3, freeboard * 0.42, side * at(to - 0.3)), chip(0.034, 0.005, 0.005, C.signalYellow, to - 0.3, freeboard * 0.62, side * at(to - 0.3)))
+      const door = Math.max(to - 0.3, named + 0.035 - l * 0.08)
+      g.add(chip(0.03, freeboard * 0.36, 0.004, C.iron, door, freeboard * 0.42, side * at(door)), chip(0.034, 0.005, 0.005, C.signalYellow, door, freeboard * 0.62, side * at(door)))
     } else {
       // A white line that rises towards the bow, and a run of lights under the deck.
       const n = 18

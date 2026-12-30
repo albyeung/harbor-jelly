@@ -90,12 +90,12 @@ export class Trader {
   private paint(name: string): void {
     const ctx = this.plate.getContext('2d')!
     ctx.clearRect(0, 0, 1024, 96)
-    ctx.fillStyle = C.white
+    ctx.fillStyle = this.made.ink
     ctx.font = '800 84px "Helvetica Neue", Arial, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.letterSpacing = '10px'
-    ctx.fillText(name, 512, 52)
+    ctx.fillText(name, 512, 52, 696) // As wide as the hull keeps clear for it (`named` in `models/ships.ts`).
     this.name.needsUpdate = true
   }
   // Sends her out again as another ship. A hull is used over and over, for what is made with it would otherwise pile up, day after day.
