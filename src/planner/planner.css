@@ -109,6 +109,8 @@ svg { display: block; }
 .way span:not(.up, .down) { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
 .way b:first-child, .way small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .way small { color: var(--soft); }
+.way .sum:not(.up) { flex: none; justify-items: end; }
+.way .sum small:empty { display: none; }
 .burn { display: flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--soft); }
 .burn .pic { width: 18px; height: 18px; }
 .net { font-size: 16px; text-align: right; }
@@ -234,15 +236,24 @@ button.slot:not([aria-disabled='true']):hover, .slot[aria-expanded='true'] { box
 #note .up { color: var(--c-mint); }
 #note .down { color: color-mix(in srgb, var(--c-signalRed) 45%, var(--c-white)); }
 
-@media (min-height: 940px) and (min-width: 1181px) {
+@media (min-height: 940px) and (min-width: 1261px) {
   .part { height: 46px; }
   .line { min-height: 74px; }
   .line.head { min-height: 30px; }
 }
-@media (max-width: 1180px) {
+/* Less wide, the gas stands under what is left after it. */
+@media (max-width: 1580px) and (min-width: 761px) {
+  .line { grid-template-columns: 124px 84px minmax(0, 1fr) minmax(0, 1fr) 92px 26px; }
+  .line.head span:nth-child(5) { display: none; }
+  .line .burn { grid-area: 1 / 5; align-self: end; padding-bottom: 9px; font-size: 12px; }
+  .line .burn .pic { width: 15px; height: 15px; }
+  .line .net { grid-area: 1 / 5; align-self: start; padding-top: 10px; }
+  .line .x { grid-column: 6; }
+}
+@media (max-width: 1400px) and (min-width: 1261px) { .plan { grid-template-columns: minmax(0, 1fr) 412px; gap: 22px; } .part { grid-template-columns: 158px minmax(50px, 1fr) 88px 82px; gap: 7px; } }
+@media (max-width: 1260px) {
   #points { max-width: 620px; }
   .plan, .past, .company { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .line { grid-template-columns: 104px 84px minmax(0, 1fr) minmax(0, 1fr) 66px 78px 26px; }
 }
 @media (max-width: 760px) {
   body.open { grid-template-rows: auto minmax(0, 1fr) var(--sea); }

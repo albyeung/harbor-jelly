@@ -59,7 +59,7 @@ function way(c: Company, k: number, which: 0 | 1, open: string): string {
   const line = c.lines[k], one = line[which], key = `way:${k}:${which}`, act = `class="way" id="w${kindOf(line)}${which}" data-do="open" data-key="${key}" aria-expanded="${open === key}"`
   if (one < 0) return `<button ${act}>${goodPicture(-1)}<span><b>Nothing</b><small>sails empty</small></span></button>`
   const z = haul(c, line, which)
-  return `<button ${act} data-tip="${key}">${goodPicture(one)}<span><b>${GOODS[one].name}</b><small>${z.many.toLocaleString('en-US')} × ${each(z.each)} ${arrow(z.news)}</small></span><b class="num">${money(z.sum)}</b></button>`
+  return `<button ${act} data-tip="${key}">${goodPicture(one)}<span><b>${GOODS[one].name}</b><small>${z.many.toLocaleString('en-US')} × ${each(z.each)}</small></span><span class="sum"><b class="num">${money(z.sum)}</b><small>${arrow(z.news)}</small></span></button>`
 }
 // The goods to choose from, one way.
 function choices(c: Company, k: number, which: 0 | 1): string {
