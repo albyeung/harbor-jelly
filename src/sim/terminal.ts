@@ -24,7 +24,7 @@ import { Smoke } from '../models/smoke'
 import { hourAt } from './clock'
 import { Ship, berthZ, type Call } from './ship'
 import { Tug, type Station } from './tug'
-import { BAY_PITCH, Carrier, Truck, tour, type Spot, type Vehicle } from './vehicles'
+import { BAY_PITCH, Carrier, Truck, overlapping, tour, type Spot, type Vehicle } from './vehicles'
 import { YARD, Yard, YARD_SIZE, type StackRef, type Stored } from './yard'
 import { ROLL, SAIL, YARD_LIFT } from './motion'
 import { random } from './random'
@@ -350,14 +350,7 @@ export class Terminal {
 
   // Pairs of vehicles standing on the same ground right now. There should never be any.
   get overlaps(): number {
-    const out = this.onRoad.filter((vehicle) => vehicle.group.visible)
-    let pairs = 0
-    for (let i = 0; i < out.length; i++) {
-      for (let j = i + 1; j < out.length; j++) {
-        if (Math.abs(out[i].x - out[j].x) < 0.27 && Math.abs(out[i].z - out[j].z) < 0.07) pairs++
-      }
-    }
-    return pairs
+    return overlapping(this.onRoad)
   }
 
   get storm(): boolean {

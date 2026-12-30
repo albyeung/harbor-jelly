@@ -1,0 +1,58 @@
+/* Colours are the tokens of src/style.ts, set as --c-<name> by loading.ts. Font, `--line` and `--shade` are the page's own. */
+/* Money and building feedback, drawn over everything. */
+#fx, #spent { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+/* Money made passes behind the panel. Money spent flies to the button that was pressed. */
+#fx { z-index: 3; }
+#spent { z-index: 20; }
+.coin.flying { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; will-change: transform; }
+.pop {
+  position: absolute; white-space: nowrap; text-align: center; font: 900 13px/1 var(--font); color: var(--c-ink);
+  -webkit-text-stroke: 3.5px var(--c-tile); paint-order: stroke fill;
+  /* Painted once and then only moved: outlined letters are dear to paint, and without this they were painted anew at every size they pass through. */
+  will-change: transform, opacity; animation: rise 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.pop small { display: block; margin-top: 2px; font-size: 10.5px; -webkit-text-stroke-width: 3px; }
+.pop.bonus { font-size: 21px; -webkit-text-stroke-width: 5px; animation-duration: 2s; }
+.pop.bonus small { color: var(--c-green); }
+/* A big payout is written in gold and takes its time. */
+.pop.big { font-size: 28px; animation-duration: 2.7s; }
+.pop.huge { font-size: 36px; animation-duration: 3.3s; }
+.pop.big .sum, .pop.huge .sum {
+  color: var(--c-signalYellow); -webkit-text-stroke: 6px color-mix(in srgb, var(--c-coinEdge) 45%, var(--c-ink));
+}
+.pop.big small, .pop.huge small { font-size: 12px; -webkit-text-stroke-width: 4px; }
+.coin.flying.fat { left: -10px; top: -10px; width: 20px; height: 20px; }
+.burst.gold { width: 130px; height: 130px; margin: -65px; border: 5px solid var(--c-signalYellow); animation-duration: 0.8s; }
+.pop.late { font-size: 16px; color: var(--c-signalRed); animation-duration: 1.8s; }
+.pop.spend { font-size: 14px; color: var(--c-signalRed); animation-name: sink; }
+.pop.wage { font-size: 12px; color: var(--c-signalRed); animation-name: sink; }
+.seal.flying { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; will-change: transform; }
+.burst {
+  position: absolute; width: 64px; height: 64px; margin: -32px; border-radius: 50%;
+  border: 3px solid var(--c-blueprint); animation: burst 0.55s ease-out both;
+}
+
+.locator {
+  position: absolute; left: -31px; top: -31px; box-sizing: border-box; width: 62px; height: 62px; border-radius: 50%;
+  border: 5px solid color-mix(in srgb, var(--c-tile) 88%, transparent);
+}
+.locator::before {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px dashed var(--c-blueprint);
+  animation: turn 7s linear infinite;
+}
+
+@keyframes turn { to { rotate: 1turn; } }
+@keyframes rise {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.6); }
+  14% { opacity: 1; transform: translate(-50%, -75%) scale(1.14); }
+  28% { transform: translate(-50%, -95%) scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -210%) scale(1); }
+}
+@keyframes sink {
+  0% { opacity: 0; transform: translate(-50%, -90%) scale(0.7); }
+  16% { opacity: 1; transform: translate(-50%, -40%) scale(1.1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 40%) scale(1); }
+}
+@keyframes burst { from { opacity: 1; transform: scale(0.2); } to { opacity: 0; transform: scale(1.5); } }

@@ -1,7 +1,5 @@
 import * as THREE from 'three/webgpu'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { ao } from 'three/addons/tsl/display/GTAONode.js'
-import { builtinAOContext, float, mix, mrt, normalView, pass, perspectiveDepthToViewZ, positionView, screenUV, smoothstep, uniform } from 'three/tsl'
 import { Fx, WINDFALL } from './fx'
 import { buildHarbor, countryOf, type Harbor } from './harbor'
 import { Loading } from './loading'
@@ -24,7 +22,8 @@ import { Sharpness } from './sharpness'
 import { SMALL } from './gleam'
 import { BANK } from './seabed'
 import { ribs } from './models/crate'
-import { sharedly, unsettle } from './steady'
+import { Shading } from './shading'
+import { unsettle } from './steady'
 import { LIGHT } from './style'
 import { PANEL, UI, type Look } from './ui'
 import { forgetShores } from './shore'
@@ -692,84 +691,17 @@ window.addEventListener('keydown', (e) => {
   if (e.key === '-') zoomBy(-1)
 })
 
-// Contact shading: a first pass measures how hemmed in every surface is, and the picture proper lets
-// less of the sky's light into the crevices. ?flat draws without it.
-const pipeline = new THREE.RenderPipeline(renderer)
-// The first pass looks through a camera of its own, which sees only solid things: the backdrop and the
-// rain are on another layer. It cannot share the main camera, because it is drawn part-way through the
-// picture proper and the two would then share one list of things to draw.
-const solid = new THREE.PerspectiveCamera()
-const depthPass = pass(scene, solid, { samples: 0 })
-// Half the sharpness of the picture is plenty for a soft shade, and a quarter of the work.
-depthPass.setResolutionScale(0.5)
-depthPass.setMRT(mrt({ output: normalView }))
-const crevices = ao(depthPass.getTextureNode('depth'), depthPass.getTextureNode(), camera)
-crevices.radius.value = LIGHT.contactRadius
-crevices.scale.value = LIGHT.contactStrength
-crevices.resolutionScale = 0.5
-// It is asked for anew by every kind of paint that is shaded by it, and each time made its long shader all over again, under names of
-// their own so that not even the driver knew it for the same. Every new thing in the port once made the picture hang for that.
-{
-  const node = crevices as unknown as { setup: (builder: unknown) => unknown }
-  const make = node.setup.bind(crevices)
-  let made: unknown = null
-  node.setup = (builder) => (made ??= make(builder))
-}
-const scenePass = pass(scene, camera)
-// The camera only ever slides and zooms, so shading that was made a frame or two ago still fits once it is slid along: `slid` holds
-// how far, across and down, and how much nearer or further off, in shares of the picture.
-// What moves has moved on since, though, and would wear the shade of whatever stood behind it: where the first pass saw something
-// at another depth, there is no shade. `apart` holds how much further off everything is by now, and what still counts as the same.
-const slid = sharedly(uniform(new THREE.Vector3(0, 0, 1)))
-const apart = sharedly(uniform(new THREE.Vector2(0, 1)))
-const spot = screenUV.sub(0.5).mul(slid.z).add(slid.xy).add(0.5)
-const behind = perspectiveDepthToViewZ(depthPass.getTextureNode('depth').sample(spot).r, float(camera.near), float(camera.far))
-const other = positionView.z.sub(behind).add(apart.x).abs().div(apart.y)
-scenePass.contextNode = builtinAOContext(mix(crevices.getTextureNode().sample(spot).r, 1, smoothstep(1, 1.6, other)))
-pipeline.outputNode = scenePass
-// Shadows and contact shading change little from one frame to the next, so they take turns, each drawn afresh this many milliseconds
-// after the last time: every other frame as a rule, and less often when the machine is short of breath. Any longer, and what moves
-// would leave its shade behind. So where the pictures themselves are further apart than that, there are no turns and both are drawn for each. When time
-// races, the shadows are drawn every time.
-const STALE = { usual: 50, strained: 90 }
-// Pictures never come quite evenly, and at 20 a second they are just as far apart as `usual`: give or take this many milliseconds, which still leaves them their turns.
-const SLACK = 8
-const due = { shade: true, shaded: 0, shadowed: 0, drawn: 0 }
-for (const node of [depthPass, crevices] as { updateBefore: (frame: THREE.NodeFrame) => unknown }[]) {
-  const run = node.updateBefore.bind(node)
-  node.updateBefore = (frame) => (due.shade ? run(frame) : undefined)
-}
-// Where the camera was when the shading was last made.
-const made = { x: 0, up: 0, tall: 0, wide: 0 }
+// The picture with the shade in its corners (`shading.ts`). ?flat draws without it.
+const shading = new Shading(renderer, scene, camera, BACK)
 function draw(all = false): void {
   // Once for the whole frame: the renderer would do it again for each of the pictures it takes.
   scene.updateMatrixWorld()
   if (!all) for (const crowd of worldOf(game.port).crowds) crowd.update(cam.x, (cam.tall * camera.aspect) / 2)
-  const now = performance.now()
-  const stale = sharpness.strained ? STALE.strained : STALE.usual
-  const sparse = now - due.drawn > stale + SLACK
-  due.drawn = now
   if (params.has('flat')) {
     sky.sun.shadow.needsUpdate = true
     return void renderer.render(scene, camera)
   }
-  const { aspect } = camera
-  due.shade = all || made.wide !== renderer.domElement.width || Math.abs(Math.log(cam.tall / made.tall)) > 0.1 ||
-    sparse || (now - due.shaded > stale - SLACK && due.shaded <= due.shadowed)
-  if (made.wide !== renderer.domElement.width) unsettle()
-  if (due.shade) {
-    Object.assign(made, cam, { wide: renderer.domElement.width })
-    due.shaded = now
-  }
-  if (sparse || (!due.shade && now - due.shadowed > stale - SLACK) || game.speed > 1 || all) {
-    sky.sun.shadow.needsUpdate = true
-    due.shadowed = now
-  }
-  slid.value.set((cam.x - made.x) / (made.tall * aspect), (made.up - cam.up) / made.tall, cam.tall / made.tall)
-  apart.value.set((cam.tall - made.tall) * BACK, 0.035 + cam.tall * 0.012)
-  solid.copy(camera, false)
-  solid.layers.set(0)
-  pipeline.render()
+  shading.draw(cam, sky.sun, { all, racing: game.speed > 1, strained: sharpness.strained })
 }
 
 const fastForward = Number(params.get('ff') ?? 0)
@@ -893,7 +825,7 @@ if (params.has('demo')) {
 if (params.has('speed')) game.speed = Number(params.get('speed'))
 const perf = params.has('perf') ? new Perf(renderer, Number(params.get('perf')), Number(params.get('perfs') ?? 8), () => ({ ...renderer.info.memory })) : null
 // For poking at the scene from the console while it is measured.
-if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline, travel, travelling: () => travelling } })
+if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline: shading.pipeline, travel, travelling: () => travelling } })
 let last = performance.now()
 // When the player last touched the strip. The next picture then comes at once, however few there were.
 let touched = last

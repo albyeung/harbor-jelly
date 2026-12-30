@@ -14,7 +14,7 @@ const rails = (color: string, g: THREE.Group) => {
   for (const z of [-1, 1]) g.add(chip(l, 0.007, 0.007, color, 0, h / 2 - 0.0035, z * (w / 2 - 0.004)))
 }
 
-const BUILD: Record<WareId, () => THREE.Group> = {
+export const WARE: Record<WareId, () => THREE.Group> = {
   // Slatted crates, open at the top, heaped with fruit.
   peaches() {
     const g = new THREE.Group()
@@ -122,7 +122,7 @@ const made = new Map<number, { geometry: THREE.BufferGeometry; material: THREE.M
 export function wareModel(livery: number): { geometry: THREE.BufferGeometry; material: THREE.Material } {
   let model = made.get(livery)
   if (!model) {
-    const parts = fuse(BUILD[WARES.find((ware) => ware.livery === livery)!.id]()).children as THREE.Mesh[]
+    const parts = fuse(WARE[WARES.find((ware) => ware.livery === livery)!.id]()).children as THREE.Mesh[]
     if (parts.length !== 1) throw new Error('A ware has to be plain paint all over')
     model = { geometry: parts[0].geometry, material: parts[0].material as THREE.Material }
     made.set(livery, model)

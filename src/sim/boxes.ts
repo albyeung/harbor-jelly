@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { BOX_GEO, Model, WARES_FROM } from '../kit'
 import { COATS, CRATE, crate, crates } from '../models/crate'
+import { CARGO_FROM, cargoModel } from '../models/cargo'
 import { wareModel } from '../models/wares'
 
 // A box of each livery, painted for good, for those that are on the move.
@@ -11,6 +12,9 @@ function boxOf(color: number): THREE.BufferGeometry {
   return one
 }
 
+// What has a shape of its own: the wares, and every good of the new game.
+const shaped = (color: number) => (color < CARGO_FROM ? wareModel(color) : cargoModel(color - CARGO_FROM))
+
 export class BoxPool {
   private free: THREE.Mesh[] = []
 
@@ -19,7 +23,7 @@ export class BoxPool {
     if (color < WARES_FROM) {
       mesh.geometry = boxOf(color)
       mesh.material = CRATE
-    } else Object.assign(mesh, wareModel(color))
+    } else Object.assign(mesh, shaped(color))
     mesh.userData.color = color
     mesh.userData.cargo = undefined
     mesh.castShadow = true
@@ -67,7 +71,7 @@ export class Stock {
       if (color >= WARES_FROM) {
         lot = this.wares.get(color)!
         if (!lot) {
-          const { geometry, material } = wareModel(color)
+          const { geometry, material } = shaped(color)
           lot = this.lot(geometry, material)
           this.wares.set(color, lot)
           this.mesh.add(lot)

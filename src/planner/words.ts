@@ -22,6 +22,10 @@ export const span = (hours: number): string => hours >= 47.5 ? count(Math.round(
 export const goodName = (good: number): string => good < 0 ? 'nothing' : GOODS[good].name.toLowerCase()
 export const shipNames = (kind: number): string => `${SHIPS[kind].name.toLowerCase()}s`
 
+// Ships are called after towns, headlands and winds of the coast round Málaga.
+const NAMES = ['Marbella', 'Nerja', 'Estepona', 'Ronda', 'Tarifa', 'Almería', 'Gibralfaro', 'La Caleta', 'Torrox', 'Frigiliana', 'Mijas', 'Coín', 'Antequera', 'Casares', 'Manilva', 'Benalmádena', 'Levante', 'Poniente', 'Terral', 'Pedregalejo', 'El Palo', 'Guadalhorce', 'Axarquía', 'Alborán', 'Cala Honda', 'Punta Mona', 'Motril', 'Salobreña', 'Almuñécar', 'Cómpeta', 'Macharaviaya', 'Álora', 'Ardales', 'Cartajima', 'Genalguacil', 'Ojén']
+export const shipName = (id: number): string => NAMES[(id * 7 + Math.floor(id / NAMES.length)) % NAMES.length]
+
 // What each part does, and what happens where it falls short. In the order of `PARTS`.
 export const FOR = [
   'Pull every ship in and out, full or empty. Big kinds of ship need more. Too few, and ships are turned away.',

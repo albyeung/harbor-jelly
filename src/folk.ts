@@ -4,7 +4,6 @@ import * as THREE from 'three/webgpu'
 import { TERMINAL_X1, TOWN_BACK, discard } from './kit'
 import { Ground, type Lie, type Point } from './ground'
 import { CLOTHES, Troupe, outfit, type Dress } from './models/people'
-import type { Terminal } from './sim/terminal'
 import type { Ship } from './sim/ship'
 import type { StackRef } from './sim/yard'
 
@@ -64,6 +63,12 @@ const some = (from: number, to: number): number => from + Math.random() * (to - 
 const toward = (turn: number, to: number, share: number): number => turn + (((((to - turn) % TAU) + TAU * 1.5) % TAU) - Math.PI) * share
 const inTown = (p: Point): boolean => p.x > TERMINAL_X1 + 0.06
 
+// What people and cats have to know of the port at work: when the road is clear, and where there is a ship or a stack to sit on. A `Terminal` is one.
+export interface Workplace {
+  roadClear: (x0: number, x1: number, seconds: number) => boolean
+  readonly worked: Ship[]
+  readonly yard: { blocks: number[]; slotPos: (ref: StackRef, tier: number) => THREE.Vector3; colX: (col: number) => number; height: (ref: StackRef) => number; wanted: (ref: StackRef) => boolean }
+}
 export class Folk {
   readonly group = new THREE.Group()
   readonly ground = new Ground()
@@ -74,7 +79,7 @@ export class Folk {
   private wanted = ''
   private settle = 0
   private surveyed = true
-  private terminal!: Terminal
+  private terminal!: Workplace
   // Only one of them may look for a way in any one picture.
   private thinking = false
 
@@ -106,7 +111,7 @@ export class Folk {
   // `state` changes with whatever stands on the ground; while it is '' the ground is being built on. `crowd` is how many people are out.
   update(dt: number, at: {
     state: string; roots: THREE.Object3D[]; lie: Lie; skip: (object: THREE.Object3D) => boolean
-    terminal: Terminal; strays: Stray[]; crowd: number; from: number; to: number
+    terminal: Workplace; strays: Stray[]; crowd: number; from: number; to: number
   }): void {
     dt = Math.min(dt, 0.1)
     this.terminal = at.terminal

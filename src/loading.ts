@@ -1,5 +1,6 @@
 // What stands on the screen while the game is got ready: a ship at the quay, taking on boxes. She is as full as the work is done, and
 // the line under her says what is being done. As much as can be is done behind her, so that nothing has to be waited for afterwards.
+import './loading.css'
 import { C } from './style'
 
 const COLUMNS = 14

@@ -57,6 +57,7 @@ test('every system is moved on by the one loop in `main.ts`, not by a timer of i
   expect(found(/setInterval\(|setAnimationLoop\(/g)).toEqual({
     'main.ts': 3, // The loop, the play that goes on unseen, and the save every so often.
     'planner/main.ts': 1, // The loop of the new game, which is a page of its own.
+    'planner/view.ts': 1, // Its pictures, one after another.
     'ui.ts': 1, // The panel, four times a second.
   })
 })
@@ -70,7 +71,7 @@ test('models share the paints there are: `PAINT` through `mat()` and `fuse()`, a
   const kinds = found(/new (?:THREE\.)?\w*(?:Material|NodeMaterial)\(/g)
   expect(Object.keys(kinds)).toEqual([
     'city.ts', 'gleam.ts', 'harbor.ts', 'kit.ts', 'life.ts', 'malaga/art/inlay.ts', 'malaga/art/shared.ts', 'malaga/soft.ts', 'models/crate.ts',
-    'models/people.ts', 'models/ships.ts', 'models/smoke.ts', 'rehearsal.ts', 'sim/ghost.ts', 'sim/ship.ts', 'sky.ts', 'water.ts',
+    'models/people.ts', 'models/ships.ts', 'models/smoke.ts', 'planner/trader.ts', 'rehearsal.ts', 'sim/ghost.ts', 'sim/ship.ts', 'sky.ts', 'water.ts',
   ])
 })
 

@@ -6,6 +6,7 @@ import { C } from '../style'
 import type { BoxPool } from './boxes'
 import { APRON_Z, VEHICLE_BOX_Y } from './layout'
 import { QUAY, glide } from './motion'
+import type { CargoId } from './game'
 import type { Ship } from './ship'
 import type { Carrier } from './vehicles'
 
@@ -18,9 +19,19 @@ export const CRANE_GAP = 0.52
 // So many boxes off or onto one stack on deck, lifted together.
 export interface Pick { col: number; count: number }
 
-export interface CraneTask {
+// All that a crane has to know of the ship under it. The new game's ships are of another kind (`planner/trader.ts`).
+export interface Hull {
+  readonly bob: number
+  readonly call: { urgent?: unknown; cargo: CargoId } | null
+  topPos(col: number): THREE.Vector3
+  freePos(col: number): THREE.Vector3
+  takeImports(col: number, count: number): number[]
+  placeExports(col: number, colors: number[]): void
+}
+
+export interface CraneTask<S extends Hull = Ship> {
   kind: 'unload' | 'load'
-  ship: Ship
+  ship: S
   // The lifts it takes to fill or empty one tractor, all of them in the same bay of the ship.
   picks: Pick[]
   x: number
@@ -31,9 +42,9 @@ export interface CraneTask {
 
 const approach = (current: number, target: number, maxSpeed: number, dt: number, brisk = 1) => glide(QUAY, current, target, maxSpeed, dt, brisk)
 
-export class Crane {
+export class Crane<S extends Hull = Ship> {
   readonly group = new THREE.Group()
-  task: CraneTask | null = null
+  task: CraneTask<S> | null = null
   // The tractor bringing up what it loads next, where the port plans ahead.
   next: Carrier | null = null
   // The bay it is waiting to have cleared, so that nothing is told to go and rest there.
@@ -42,7 +53,7 @@ export class Crane {
   speed = 1
   waitingForCarrier = false
   // Boxes have changed hands. `colors` says what is in them.
-  onMove: (task: CraneTask, colors: number[]) => void = () => {}
+  onMove: (task: CraneTask<S>, colors: number[]) => void = () => {}
   // How much taller it stands than the first cranes, for ships stacked higher and for more boxes on the hook.
   rise = 0
   private steps: (() => boolean)[] = []
@@ -123,7 +134,7 @@ export class Crane {
   }
 
   // Every crane between this one and a working crane needs a gap of its own.
-  private limits(cranes: Crane[], index: number): [number, number] {
+  private limits(cranes: Crane<S>[], index: number): [number, number] {
     let lo = -Infinity
     let hi = Infinity
     cranes.forEach((crane, j) => {
@@ -134,12 +145,12 @@ export class Crane {
     return [lo, hi]
   }
 
-  canStart(x: number, cranes: Crane[], index: number): boolean {
+  canStart(x: number, cranes: Crane<S>[], index: number): boolean {
     const [lo, hi] = this.limits(cranes, index)
     return x >= lo - 1e-6 && x <= hi + 1e-6
   }
 
-  start(task: CraneTask): void {
+  start(task: CraneTask<S>): void {
     this.wants = null
     this.rest = null
     this.task = task
@@ -147,7 +158,15 @@ export class Crane {
     this.steps = task.kind === 'unload' ? this.unloadSteps(task) : this.loadSteps(task)
   }
 
-  private travel(x: number, z: () => number, left: Crane | null, right: Crane | null): boolean {
+  // Lets go of whatever it was at, for a ship that cannot wait for it.
+  drop(): void {
+    for (const box of this.held) this.pool.release(box)
+    this.held = []
+    this.steps = []
+    this.task = null
+  }
+
+  private travel(x: number, z: () => number, left: Crane<S> | null, right: Crane<S> | null): boolean {
     const lo = left ? left.x + CRANE_GAP : -Infinity
     const hi = right ? right.x - CRANE_GAP : Infinity
     this.x = Math.min(hi, Math.max(lo, approach(this.x, x, QUAY.run * this.speed, this.dt, this.brisk)))
@@ -169,14 +188,14 @@ export class Crane {
     return () => (left -= this.dt * this.brisk) <= 0
   }
 
-  private neighbours: [Crane | null, Crane | null] = [null, null]
+  private neighbours: [Crane<S> | null, Crane<S> | null] = [null, null]
 
-  private carrierReady(task: CraneTask): boolean {
+  private carrierReady(task: CraneTask<S>): boolean {
     this.waitingForCarrier = !task.carrier?.ready
     return !this.waitingForCarrier
   }
 
-  private unloadSteps(task: CraneTask): (() => boolean)[] {
+  private unloadSteps(task: CraneTask<S>): (() => boolean)[] {
     const { ship } = task
     // Boxes already on the tractor when each lift comes down on it.
     let aboard = 0
@@ -216,7 +235,7 @@ export class Crane {
     })
   }
 
-  private loadSteps(task: CraneTask): (() => boolean)[] {
+  private loadSteps(task: CraneTask<S>): (() => boolean)[] {
     const { ship } = task
     let left = task.picks.reduce((sum, pick) => sum + pick.count, 0)
     return task.picks.flatMap(({ col, count }) => {
@@ -260,7 +279,7 @@ export class Crane {
     this.held = meshes
   }
 
-  update(dt: number, cranes: Crane[], index: number, held: boolean): void {
+  update(dt: number, cranes: Crane<S>[], index: number, held: boolean): void {
     this.dt = dt
     this.neighbours = [cranes[index - 1] ?? null, cranes[index + 1] ?? null]
     this.waitingForCarrier = false

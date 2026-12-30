@@ -424,8 +424,8 @@ const gantries = new Map<string, THREE.Group>()
 
 // The later yard cranes: a white shell over the stacks on four slim legs, lit along its beams, and last with a
 // spine of lights on top.
-function buildSwiftGantry(rise: number, crowned: boolean): THREE.Group {
-  const { leg: SX, front, back, reach } = YARD_CRANE
+function buildSwiftGantry(rise: number, crowned: boolean, back: number): THREE.Group {
+  const { leg: SX, front, reach } = YARD_CRANE
   const girder = YARD_CRANE.girder + rise
   const g = new THREE.Group()
   const length = reach - back + 0.03
@@ -470,8 +470,8 @@ function buildSwiftGantry(rise: number, crowned: boolean): THREE.Group {
 }
 
 // tier 0 runs on rubber tyres with its own engine; tier 1 is the faster rail-mounted crane fed by a cable.
-function buildGantry(tier: number, rise: number): THREE.Group {
-  const { leg: SX, front, back, reach } = YARD_CRANE
+function buildGantry(tier: number, rise: number, back: number): THREE.Group {
+  const { leg: SX, front, reach } = YARD_CRANE
   const girder = YARD_CRANE.girder + rise
   const g = new THREE.Group()
   const accent = tier ? C.teal : C.amber
@@ -536,8 +536,9 @@ function buildGantry(tier: number, rise: number): THREE.Group {
   return fuse(g)
 }
 
-export function gantryFrame(tier: number, rise = 0): THREE.Group {
-  const key = `${tier}|${rise}`
-  if (!gantries.has(key)) gantries.set(key, tier < 2 ? buildGantry(tier, rise) : buildSwiftGantry(rise, tier > 2))
+// `back` is where its hind legs stand: nearer the road over a block that is not so deep.
+export function gantryFrame(tier: number, rise = 0, back = YARD_CRANE.back): THREE.Group {
+  const key = `${tier}|${rise}|${back}`
+  if (!gantries.has(key)) gantries.set(key, tier < 2 ? buildGantry(tier, rise, back) : buildSwiftGantry(rise, tier > 2, back))
   return gantries.get(key)!.clone(true)
 }

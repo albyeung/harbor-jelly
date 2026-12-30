@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu'
 import { BOX, stretch, strand } from '../kit'
 import { YARD_CRANE, gantryFrame, spreader, trolley } from '../models/cranes'
 import { C } from '../style'
+import type { BoxPool } from './boxes'
 import { BAY_Z, GROUND_Y } from './layout'
 import { YARD_LIFT, glide as ease } from './motion'
 
@@ -41,7 +42,7 @@ export class Gantry {
   private frame: THREE.Object3D | null = null
   private tier = -1
 
-  constructor(public x: number, tier = 0, rise = 0) {
+  constructor(public x: number, tier = 0, rise = 0, private back = YARD_CRANE.back) {
     const g = this.group
     g.add(this.trolley, this.spreader)
     for (let i = 0; i < 2; i++) {
@@ -61,7 +62,7 @@ export class Gantry {
     this.rise = rise
     this.trolley.position.y = GIRDER_Y + rise + 0.02
     this.frame?.removeFromParent()
-    this.frame = gantryFrame(tier, rise)
+    this.frame = gantryFrame(tier, rise, this.back)
     this.group.add(this.frame)
     trim(this.frame)
     return true
@@ -82,6 +83,13 @@ export class Gantry {
 
   request(lift: Lift): void {
     this.queue.push(lift)
+  }
+
+  // Lets go of everything it was asked for.
+  clear(pool: BoxPool): void {
+    for (const mesh of this.spreader.children.filter(({ userData }) => userData.color !== undefined) as THREE.Mesh[]) pool.release(mesh)
+    this.queue = []
+    this.steps = []
   }
 
   private travel(p: THREE.Vector3): boolean {

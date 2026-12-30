@@ -47,10 +47,10 @@ const houseOf = (spec: ShipClass): number => ({ coaster: 0.15, feeder: 0.19, pan
 // Stand-ins for the two colours a shipping line paints its ships in. Every copy swaps in its own.
 const LINE = new THREE.MeshStandardMaterial({ color: C.navy, roughness: FINISH.hull })
 const TRIM = new THREE.MeshStandardMaterial({ color: C.signalYellow, roughness: FINISH.matte })
-const inLine = (mesh: THREE.Mesh) => ((mesh.material = LINE), mesh)
-const inTrim = (mesh: THREE.Mesh) => ((mesh.material = TRIM), mesh)
+export const inLine = (mesh: THREE.Mesh) => ((mesh.material = LINE), mesh)
+export const inTrim = (mesh: THREE.Mesh) => ((mesh.material = TRIM), mesh)
 
-function waterline(length: number, beam: number): THREE.Shape {
+export function waterline(length: number, beam: number): THREE.Shape {
   const shape = new THREE.Shape()
   const l = length / 2
   const b = beam / 2
@@ -64,7 +64,7 @@ function waterline(length: number, beam: number): THREE.Shape {
 }
 
 // `out` is how far it stands out from the shape, where that is not as much as its edges are rounded.
-function layer(shape: THREE.Shape, depth: number, bevel: number, y: number, material: THREE.Material, out = bevel): THREE.Mesh {
+export function layer(shape: THREE.Shape, depth: number, bevel: number, y: number, material: THREE.Material, out = bevel): THREE.Mesh {
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth, bevelEnabled: true, bevelSize: out, bevelThickness: bevel, bevelSegments: 3, curveSegments: 12,
   })
@@ -77,7 +77,7 @@ function layer(shape: THREE.Shape, depth: number, bevel: number, y: number, mate
 }
 
 // A length of rail along the ship at height y, with its posts.
-function railing(g: THREE.Group, x0: number, x1: number, y: number, z: number, color: string = C.white): void {
+export function railing(g: THREE.Group, x0: number, x1: number, y: number, z: number, color: string = C.white): void {
   if (x1 - x0 < 0.02) return
   for (const up of [0.014, 0.024]) g.add(slight(chip(x1 - x0, 0.0025, 0.0025, color, (x0 + x1) / 2, y + up, z)))
   const n = Math.max(1, Math.round((x1 - x0) / 0.06))
@@ -273,9 +273,15 @@ function fittings(g: THREE.Group, spec: ShipClass, rig: Rig, age: number, { fore
 // fifties; the middle ones are of today, and the biggest are white shells with glass all round, which no yard has built yet.
 const AGES: Record<ClassId, number> = { coaster: 0, feeder: 1, panamax: 2, neo: 3, mega: 4, malacca: 5, titan: 6 }
 
-function build(spec: ShipClass, rig: Rig): THREE.Group {
+// A ship that is not made for boxes (`traders.ts`) has the hull, the house and the funnel of one that is, and `deck` puts on her what she carries her cargo in, between
+// the house and the forecastle. `high` is how much of her house stands over the deck, `fore` where the forecastle begins, `bow` that the house stands there, and `roof` how far over
+// the deck her funnel starts, where she is built up all along.
+export interface Fit { key: string; age: number; high: number; fore: number; bow?: boolean; roof?: number; deck: (at: Berthing) => void }
+export interface Berthing { g: THREE.Group; from: number; to: number; deck: number; half: number; derrick: (x: number, base: number, lean: number) => void }
+
+function build(spec: ShipClass, rig: Rig, fit?: Fit): THREE.Group {
   const g = new THREE.Group()
-  const age = AGES[spec.id]
+  const age = fit?.age ?? AGES[spec.id]
   const { length, beam, draft, freeboard } = spec
   const DECK = deckOf(spec)
   // Small ships have small fittings.
@@ -283,7 +289,7 @@ function build(spec: ShipClass, rig: Rig): THREE.Group {
   const l = length / 2
   const stern = -l
   const bevel = Math.min(beam, freeboard) * 0.12
-  const cargo = spec.tiers * BOX.h
+  const cargo = fit ? fit.high - 0.07 : spec.tiers * BOX.h
 
   // Hull: antifoul below, the line's colour above, a white boot-top at the waterline and a stripe under the deck.
   g.add(
@@ -311,8 +317,8 @@ function build(spec: ShipClass, rig: Rig): THREE.Group {
   hullwork(g, spec, age)
 
   // Forecastle: a raised deck that follows the bow, with its mast, breakwater and windlasses.
-  const bays = bayXs(spec, rig.plan)
-  const fore = bays[bays.length - 1] + BOX.l / 2 + 0.05
+  const bays = fit ? [] : bayXs(spec, rig.plan)
+  const fore = fit?.fore ?? bays[bays.length - 1] + BOX.l / 2 + 0.05
   const half = beam / 2
   const curve = (t: number): [number, number] =>
     [0.35 * l * (1 - t) ** 2 + 2 * t * (1 - t) * 0.85 * l + t * t * l, half * (1 - t * t)]
@@ -451,7 +457,14 @@ function build(spec: ShipClass, rig: Rig): THREE.Group {
     for (const z of [-0.014, 0.014]) g.add(inTrim(bar([x, base + 0.2, z], [x + lean, base + 0.45, z], 0.007, C.white)))
   }
 
-  if (rig.plan === 'aft' || rig.plan === 'geared') {
+  if (fit?.bow) {
+    // The house right forward, and all the deck behind it.
+    const len = houseOf(spec), x = fore + len / 2
+    const roof = tower(x, len, beam * 0.8, fit.high)
+    mast(x + len * 0.1, roof, 0.05)
+    funnel(stern + 0.14, DECK + (fit.roof ?? 0), fit.roof ? 0.09 : fit.high * 0.8)
+    lifeboat(x, DECK + fit.high * 0.4, beam * 0.4)
+  } else if (rig.plan === 'aft' || rig.plan === 'geared') {
     const height = cargo + 0.07
     const house = houseOf(spec)
     const roof = tower(stern + 0.09 + house / 2, house, beam * 0.84, height)
@@ -502,8 +515,9 @@ function build(spec: ShipClass, rig: Rig): THREE.Group {
 
   // What the bigger ships have and the small ones do without: railings and hatches, then lashing bridges between the bays,
   // then a shield over the bow, and at last solar panels, floodlights and somewhere to land a helicopter.
-  const grade = spec.dredge
-  fittings(g, spec, rig, age, { fore, castleTop, bays, cargo })
+  const grade = fit ? Math.min(1, spec.dredge) : spec.dredge
+  if (fit) fit.deck({ g, from: fit.bow ? stern + 0.2 : stern + 0.12 + houseOf(spec), to: fore - 0.03, deck: DECK, half, derrick })
+  else fittings(g, spec, rig, age, { fore, castleTop, bays, cargo })
   for (const x of bays) g.add(chip(BOX.l + 0.004, 0.012, beam * 0.86, C.steel, x, DECK + 0.001, 0))
   if (grade >= 1) for (const side of [-1, 1]) {
     const [from, to] = [stern + 0.05, l * 0.42]
@@ -556,10 +570,11 @@ const protos = new Map<string, THREE.Group>()
 // The hull, house and gear of a ship, without cargo. `paint` are a ship's own two colours;
 // without them the copy keeps the stand-ins, which is all a blueprint needs.
 export function shipBody(
-  spec: ShipClass, rig: Rig = rigFor(spec), paint?: { line: THREE.Material; trim: THREE.Material },
+  spec: ShipClass, rig: Rig = rigFor(spec), paint?: { line: THREE.Material; trim: THREE.Material }, fit?: Fit,
 ): THREE.Group {
-  if (!protos.has(rig.key)) protos.set(rig.key, build(spec, rig))
-  const body = protos.get(rig.key)!.clone(true)
+  const key = fit?.key ?? rig.key
+  if (!protos.has(key)) protos.set(key, build(spec, rig, fit))
+  const body = protos.get(key)!.clone(true)
   if (paint) {
     body.traverse((object) => {
       const mesh = object as THREE.Mesh

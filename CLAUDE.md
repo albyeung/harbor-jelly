@@ -20,7 +20,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 - **Whatever is found out about the economy or the running of a port says from what:** the whole commit, everything that was asked for, and the seeds. `npm run remote` writes all three into `summary.json`, also for what
   is tried here; keep that file with the findings. A study stays on the commits it began with, whatever `main` does meanwhile (`docs/remote-experiments.md`, "A study that must not move").
 - `npm run dist` packages the desktop app into `release/` (unsigned; no app icon yet).
-- `npm run portraits` redraws `src/malaga/portraits.webp`, the card pictures of every design in Málaga's town. Run it after
+- `npm run portraits` redraws the card pictures: `src/malaga/portraits.webp`, of every design in Málaga's town, and `src/planner/pictures.webp`, of the planner's ships, goods and parts. Run it after
   changing, adding or reordering a design there.
 - `npm run shot` builds and saves a screenshot to `shot.png` after 7 seconds, using a throwaway save.
 - Dev switches go in the URL query, or in `HARBOR_QUERY` for Electron (for example `HARBOR_QUERY="fresh=1&ff=600" npm run shot`):
@@ -57,14 +57,20 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 ## The new game: the planner (branch `planner`)
 
 The user is replacing the economy below with a deeper and slower one: points spread over the twelve parts of a port, and the player's own choice of ships and goods. It is a page of its own
-(`planner.html`, `src/planner/`) with a save of its own, so today's game stays as it is until the user has played this one and decided. Only Málaga, and no town, no decor, no other ports and no 3D yet.
+(`planner.html`, `src/planner/`) with a save of its own, so today's game stays as it is until the user has played this one and decided. Only Málaga, and no other ports yet. The strip shows today's Málaga in full, town, sights and cats, but none of that is bought or does
+anything yet: the money for it comes later.
 
-- `npm run planner` builds and opens it. The strip shows the live port as flat pictures; opening the planner grows the window to the whole screen above it. Its save lies in a folder of its own, so both games can be open at once. In a browser: `npm run dev`, then `/planner.html`.
+- `npm run planner` builds and opens it. The strip shows the live port in 3D; opening the planner grows the window to the whole screen above it, with the port as a band along the bottom. Its save lies in a folder of its own, so both games can be open at once. In a browser: `npm run dev`, then `/planner.html`.
 - `npm run bench:planner` plays it by two made-up players and prints when each point came. `test/port.test.ts` holds the rules to the mockup they came from (`docs/planner/`, never changed) to the same cent,
   `test/company.test.ts` holds the money, time and the save, `test/planner.test.ts` every page, note and the store.
 - Where things are: `src/sim/balance/` every number (parts, ships, goods, news, prices, sizes), `src/sim/port.ts` one port step by step, `src/sim/news.ts` the news, `src/sim/plan.ts` sums about a plan,
-  `src/sim/self.ts` what a port does by itself, `src/sim/company.ts` the company, its money, the clock and the save. `src/planner/pages.ts` is all markup, `words.ts` all words, `strip.ts` the ships, `store.ts` the save, `main.ts`
+  `src/sim/self.ts` what a port does by itself, `src/sim/company.ts` the company, its money, the clock and the save. `src/planner/pages.ts` is all markup, `words.ts` all words, `pictures.ts` cuts up the sheet of card pictures, `store.ts` the save, `main.ts`
   the one loop and what is pressed.
+- The 3D port acts out the numbers and never touches them: `src/planner/stage.ts` moves the ships (`trader.ts`), cranes, tractors, lorries and trains with the machines of today's game, `stacks.ts` holds what lies on the ground, `grounds.ts` the
+  buildings that go up with each point, and `view.ts` the scene, camera and pointer round it all. `sim/port.ts` unloads a ship quicker than cranes can, so she may stay a while after the port has let her go, if nobody waits for her berth
+  (`LINGER`), and what the machines cannot do in time comes or goes a unit at a time. Every ship seen is one of the port's own. `test/stage.test.ts` holds all this. Hulls are used again (`rename` in `trader.ts`).
+- Its models are `src/models/traders.ts` (the seven kinds of ship), `cargo.ts` (the 25 goods) and `parts.ts` (what each of the twelve parts puts up). After changing one, `npm run portraits` retakes the card pictures too
+  (`src/planner/portraits.ts`; `npm run portraits -- planner` takes only those).
 - Money is in thousands of dollars. The clock goes in beats of 5.36 s and may be owed any number of them. A step of the port is one, two or four beats: a small port works quicker with smaller ships, for the same money an
   hour, so that a new player sees something happen every minute or two and a grown port can be left for days. That is the answer to "it starts too slow", so keep it when changing prices.
 - What the user decided: nothing is lost by staying away, a port left alone for two days runs itself, but worse than a player would. No orders with a deadline, no planning ahead. A port's money never leaves it; the company gets a
@@ -72,7 +78,8 @@ The user is replacing the economy below with a deeper and slower one: points spr
   fleets (`Line` in `port.ts`), each with goods and a number of its own, and a good's price falls with all the ships that carry it, whichever fleet they are of (`trade`). News holds for 48 hours at least. Falling short costs money and never punishes.
 - Never show a best plan, a score of the plan or an exact "needed, missing, spare": finding out is the game. A part's bar is how full it has been lately, and what goods need is said as a lot, some or a little.
 - Every bad outcome names its cause in plain words. No invented terms, no legend, no chances in per cent.
-- Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`.
+- Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`, and today's `hour`, `weather`, `zoom`, `x`, `up`,
+  `wide`, `flat`, `sharp` and `pictures`.
 
 ## Design rules
 

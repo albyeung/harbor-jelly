@@ -498,3 +498,13 @@ export class Truck extends Vehicle {
     }
   }
 }
+
+// Pairs of vehicles standing on the same ground.
+export function overlapping(vehicles: Vehicle[]): number {
+  const out = vehicles.filter((vehicle) => vehicle.group.visible)
+  let pairs = 0
+  out.forEach((one, i) => {
+    for (const other of out.slice(i + 1)) if (Math.abs(one.x - other.x) < 0.27 && Math.abs(one.z - other.z) < 0.07) pairs++
+  })
+  return pairs
+}

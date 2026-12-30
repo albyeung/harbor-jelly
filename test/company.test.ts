@@ -7,7 +7,7 @@ import { PARTS } from '../src/sim/balance/parts'
 import { SHIPS } from '../src/sim/balance/ships'
 import { BEAT, Company, FLEETS } from '../src/sim/company'
 import { CARRIES, deal } from '../src/sim/plan'
-import { CALM } from '../src/sim/port'
+import { CALM, type Line } from '../src/sim/port'
 import { seeded } from '../src/sim/random'
 
 const HOUR = 3600_000
@@ -140,7 +140,7 @@ test('a good pays by all the ships that carry it: two fleets with the same goods
 test('a save from before there were fleets goes on as it would have', () => {
   const company = new Company(8, 0)
   company.advance(9 * HOUR)
-  const old = JSON.parse(JSON.stringify(company)), kinds = SHIPS.map((_, kind) => old.port.plan.lines.findIndex(([a, b]: number[]) => GOODS[Math.max(a, b)].ship === kind))
+  const old = JSON.parse(JSON.stringify(company)) as { version: number, port: { next: number[], plan: { lines: Line[] } } }, kinds = SHIPS.map((_, kind) => old.port.plan.lines.findIndex(([a, b]) => GOODS[Math.max(a, b)].ship === kind))
   old.version = 1
   old.port.next = kinds.map((line) => (line < 0 ? -1 : company.port.next[line]))
   const again = Company.read(JSON.stringify(old))

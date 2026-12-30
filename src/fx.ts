@@ -1,4 +1,5 @@
 import type * as THREE from 'three/webgpu'
+import './fx.css'
 import { SEAL } from './icons'
 
 const figures = new Intl.NumberFormat()
@@ -23,9 +24,11 @@ export class Fx {
   // Figures that are being counted up: each is given the time that went by, and says whether it is done.
   private counts = new Set<(dt: number) => boolean>()
 
-  // `status` is the row the counters are in, which jump when something lands on them.
+  // `status` is the row the counters are in, which jump when something lands on them. The picture fills the window unless `canvas` says where it is.
+  // `big` is from what a payout is celebrated, and from what it is huge.
   constructor(
     private camera: THREE.Camera, private layer: HTMLElement, private front: HTMLElement, private status: HTMLElement, private purse: () => HTMLElement,
+    private canvas: HTMLElement | null = null, private big = { windfall: WINDFALL, huge: HUGE },
   ) {
     this.locator.className = 'locator'
     this.locator.hidden = true
@@ -53,7 +56,8 @@ export class Fx {
 
   private screen(at: THREE.Vector3): { x: number; y: number } {
     const p = at.clone().project(this.camera)
-    return { x: ((p.x + 1) / 2) * window.innerWidth, y: ((1 - p.y) / 2) * window.innerHeight }
+    const { left, top, width, height } = this.canvas?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
+    return { x: left + ((p.x + 1) / 2) * width, y: top + ((1 - p.y) / 2) * height }
   }
 
   private purseSpot(): { x: number; y: number } {
@@ -122,8 +126,8 @@ export class Fx {
     if (!this.enabled) return
     const from = this.screen(at)
     const bonus = caption !== ''
-    const windfall = bonus && amount >= WINDFALL
-    const kind = !bonus ? 'gain' : amount >= HUGE ? 'bonus huge' : windfall ? 'bonus big' : 'bonus'
+    const windfall = bonus && amount >= this.big.windfall
+    const kind = !bonus ? 'gain' : amount >= this.big.huge ? 'bonus huge' : windfall ? 'bonus big' : 'bonus'
     const label = this.label(
       from.x, from.y - 6, kind, `<span class="sum">+${dollars(amount)}</span>${bonus ? `<small>${caption}</small>` : ''}`,
     )
@@ -167,6 +171,13 @@ export class Fx {
     if (!this.enabled) return
     const from = this.screen(at)
     this.label(from.x, from.y - 6, 'late', `Late<small>${fine ? `${what} ${dollars(fine)}` : what === 'Fined' ? 'No bonus' : what}</small>`)
+  }
+
+  // Something went wrong for a ship: what, and what came of it.
+  missed(at: THREE.Vector3, what: string, note: string): void {
+    if (!this.enabled) return
+    const from = this.screen(at)
+    this.label(from.x, from.y - 6, 'late', `${what}<small>${note}</small>`)
   }
 
   // Something fragile fell off the hook, and has to be paid for.

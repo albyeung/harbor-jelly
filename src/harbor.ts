@@ -175,7 +175,13 @@ function cityside(g: THREE.Group, look: Look, from: number, to: number): void {
   }
 }
 
+// Everything on the land side that is there from the first day: the blocks of the yard, the office and the gate, and the workshop at the west end.
 function terminal(g: THREE.Group, def: PortDef, skin: Art['skin']): void {
+  blocks(g, def, skin)
+  threshold(g, skin)
+  workshop(g, skin)
+}
+function blocks(g: THREE.Group, def: PortDef, skin: Art['skin']): void {
   const [first, last] = def.rules?.plots ?? [0, YARD.blocks - 1]
   const open = (block: number) => block >= first && block <= last
   if (first > 0) cityside(g, def.look, 0, first - 1)
@@ -200,7 +206,8 @@ function terminal(g: THREE.Group, def: PortDef, skin: Art['skin']): void {
     )
     for (const dx of [-0.036, 0, 0.036]) g.add(bulb(0.011, C.lampWarm, x + dx, GROUND_Y + 0.426, MAST_Z + 0.019))
   }
-
+}
+function threshold(g: THREE.Group, skin: Art['skin']): void {
   // Terminal office with its control tower, and staff cars beside it.
   const office = new THREE.Group()
   office.add(
@@ -248,7 +255,12 @@ function terminal(g: THREE.Group, def: PortDef, skin: Art['skin']): void {
       g.add(chip(0.012, 0.064, 0.012, C.white, TERMINAL_X1, GROUND_Y + 0.032, z))
     }
   }
-
+  // Tyre fenders along the stretch of quay where the tugs lie.
+  for (let x = TUG_QUAY.x - 0.2; x < TUG_QUAY.x + 1.4; x += 0.4) {
+    g.add(torus(0.032, 0.013, C.rubber, x, 0.05, QUAY_Z + 0.03), bar([x, 0.08, QUAY_Z + 0.03], [x, QUAY_TOP, QUAY_Z + 0.008], 0.003, C.rope, 5))
+  }
+}
+function workshop(g: THREE.Group, skin: Art['skin']): void {
   // Service yard at the west end: the workshop, fuel tanks and spare gear.
   const west = TERMINAL_X0
   const shop = new THREE.Group()
@@ -276,10 +288,6 @@ function terminal(g: THREE.Group, def: PortDef, skin: Art['skin']): void {
     const tyre = torus(0.022, 0.011, C.rubber, west + 1.12, GROUND_Y + 0.012 + k * 0.021, -0.97)
     tyre.rotation.x = Math.PI / 2
     g.add(tyre)
-  }
-  // Tyre fenders along the stretch of quay where the tugs lie.
-  for (let x = TUG_QUAY.x - 0.2; x < TUG_QUAY.x + 1.4; x += 0.4) {
-    g.add(torus(0.032, 0.013, C.rubber, x, 0.05, QUAY_Z + 0.03), bar([x, 0.08, QUAY_Z + 0.03], [x, QUAY_TOP, QUAY_Z + 0.008], 0.003, C.rope, 5))
   }
 }
 
@@ -360,21 +368,29 @@ function seabed(group: THREE.Group, g: THREE.Group): void {
 const sandOf = (def: PortDef): string => artOf(def.id)?.skin.sand ?? C.sand
 export const countryOf = (def: PortDef): ReturnType<typeof farShore> => farShore(def.look, sandOf(def))
 
-export function buildHarbor(def: PortDef): Harbor {
+// With `land` the land side is somebody else's to lay out, and only the office and the gate stand where they always do.
+export function buildHarbor(def: PortDef, land?: (still: THREE.Group, skin: Art['skin']) => void): Harbor {
   const style = def.look
   const group = new THREE.Group()
   const still = new THREE.Group()
   const art = artOf(def.id)
   ground(still, art)
-  terminal(still, def, art?.skin ?? PLAIN)
-  still.add(goodsGround(), terrace(style, def.city ? 'malaga' : ''))
+  const skin = art?.skin ?? PLAIN
+  if (land) {
+    threshold(still, skin)
+    land(still, skin)
+  } else {
+    terminal(still, def, skin)
+    still.add(goodsGround())
+  }
+  still.add(terrace(style, def.city ? 'malaga' : ''))
   // Everything on the bottom of the channel hangs from this.
   const bottom = new THREE.Group()
   const sand = sandOf(def)
   const floor = new THREE.Group()
   floor.add(slab(BLOCK.x0 - COAST, BLOCK.x1 + COAST, SEABED - 0.05, SEABED, QUAY_Z - 0.1, BANK.shelf - 0.02, sand))
-  const { bank, land } = countryOf(def)
-  group.add(bottom, bank, land)
+  const { bank, land: far } = countryOf(def)
+  group.add(bottom, bank, far)
   still.add(coast(style, art?.skin.coping ?? C.stone, art?.skin.yard ?? C.asphalt))
   if (art) {
     const wall = new Inlay('wall', QUAY_Z + 0.003)
@@ -396,7 +412,7 @@ export function buildHarbor(def: PortDef): Harbor {
   group.add(fixed, ...BERTH_X.map((_, berth) => numeral(berth, art ? 0.004 : 0.001)))
 
   const town = def.city ? townGround() : buildTown(style, PORTS.filter((port) => port.look === style).indexOf(def))
-  town.add(goodsSteps())
+  if (!land) town.add(goodsSteps())
   group.add(town.group)
   const floaters: Floater[] = []
   const buoys: [THREE.Group, number][] = [
@@ -409,5 +425,5 @@ export function buildHarbor(def: PortDef): Harbor {
     object.scale.setScalar(0.8)
     floaters.push({ object, x, z: BLOCK.z1 - 0.025, span: 0.04 })
   }
-  return { group, floaters, town, far: land, dredge: (level) => void (bottom.position.y = -level * DIG) }
+  return { group, floaters, town, far, dredge: (level) => void (bottom.position.y = -level * DIG) }
 }

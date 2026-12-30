@@ -356,11 +356,12 @@ function solar3(x: number, y: number, z: number): THREE.Object3D[] {
   })
 }
 
+// One step of a building, about the middle of its plot.
+export const storey = (id: GoodsId, i: number): THREE.Group => new THREE.Group().add(...BUILDINGS[id][i](), ...TRIMMINGS[id][i]())
 // Every step of the four buildings, for the town model to put up as they are bought.
 export function goodsSteps(): Step[] {
-  return GOODS.flatMap(({ id }) => BUILDINGS[id].map((parts, i) => {
-    const still = new THREE.Group()
-    still.add(...parts(), ...TRIMMINGS[id][i]())
+  return GOODS.flatMap(({ id }) => BUILDINGS[id].map((_, i) => {
+    const still = storey(id, i)
     const [x, z] = PLOTS[id]
     // The town, which these are put up with, has been set back.
     still.position.set(x, GROUND + 0.004, z - TOWN_BACK)

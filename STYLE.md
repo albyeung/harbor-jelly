@@ -209,10 +209,11 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
 
 ## The planner
 
-The new game's page (`src/planner/`) is a sheet of paper, not a panel: it has the whole screen and is read like a table.
+The new game's page (`src/planner/`) has the whole screen. It is made of the same pieces as the panel: enamel plates, tiles on them, buttons with a lip, chips and tabs.
 
-- **One screen.** News on top, ships on the left, points on the right, the total at the foot, and nothing to scroll at 1440 by 800. Below it the port goes on, so that a change is seen to happen.
-- **Few plates.** Rows are parted by a thin line. Only what can be pressed or stands for itself (a news story, a good, the total) is a plate.
+- **One screen.** News on top, ships on the left, points on the right, the total at the foot. Below it the port goes on, so that a change is seen to happen.
+- **The sky behind it is the port's own,** so the page goes from morning to night with it (`Sky.air`). So no word stands on the bare page: everything is on a plate.
+- **The picture is the card** here too: every ship, good and part is a portrait of its own model in the port (`src/planner/pictures.webp`), and what a part is not needed for is greyed.
 - **Numbers are 900, names 800, the rest 500.** Up and better is `green`, down and worse is `signalRed`, both darkened towards `ink` to be read on paper, and always with a word, a sign or an arrow. Nothing else is coloured to mean something.
 - **A bar is blue** (`signalBlue`) for how full a part is, and red once it has cost something. Its boxes are the points.
 - **Gold spends**, as everywhere. There is one gold button on a page.

@@ -41,6 +41,7 @@ The new game (`npm run planner`, `src/sim/company.ts`) has laws of its own:
 | N7 | The old game's saves are never read, written or cleared. One of its own that cannot be read is put aside, and nothing is ever written over it | `planner` |
 | N8 | Every button is heard, and every page and note can be read whatever the player has done | `rules`, `planner` |
 | N9 | A good pays by all the ships an hour that carry it: two fleets with the same goods make what one of both would | `company` |
+| N10 | The port in the strip acts out the numbers and never touches them. Every ship in it is one the port sent for, and no two vehicles stand on the same ground | `stage` |
 
 ## 2. Approximations, and how far off they may be
 

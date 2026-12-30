@@ -354,6 +354,9 @@ export class Sky {
     scene.add(this.rain)
   }
 
+  // The colour of the sky at the upper edge of the picture, for a page that goes on from there.
+  get air(): string { return `#${this.top.value.getHexString()}` }
+
   // Has the land behind a port made before it is needed.
   prepare(look: Look, art: Art | null): void {
     ;(art ? this.landOf(art, art.sky.land) : this.landOf(look, HORIZONS[look])).visible = false

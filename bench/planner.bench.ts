@@ -6,6 +6,7 @@ import { test } from 'vitest'
 import { MOST_POINTS } from '../src/sim/balance/growth'
 import { BEAT, Company } from '../src/sim/company'
 import { busy, kindOf, since, takes, type Line } from '../src/sim/port'
+import { takings } from '../src/sim/plan'
 
 const open = createRequire(import.meta.url), P = open('../docs/planner/plan.js'), M = open('../docs/planner/model.js'), J = open('../docs/planner/prices.json')
 M.setPrices(J.price)
