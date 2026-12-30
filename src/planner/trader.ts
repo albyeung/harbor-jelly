@@ -1,15 +1,15 @@
 // A ship of the new game as she is seen: where she lies, how she moves, and what stands on her deck. What she carries and when she comes and goes is the port's to say (`sim/port.ts`);
 // here she only acts it out, and may be some seconds behind.
 import * as THREE from 'three/webgpu'
-import { BOX, QUAY_TOP, cyl, discard, smooth, stretch } from '../kit'
+import { BOX, discard, smooth } from '../kit'
 import { CARGO_FROM, LOOSE, heap } from '../models/cargo'
 import { slotAt, trader, type TraderBody } from '../models/traders'
 import { GOODS } from '../sim/balance/goods'
 import { Stock } from '../sim/boxes'
 import type { Pick } from '../sim/crane'
-import { BERTH_X, BOLLARDS, LANE_Z, OFF_EAST, OFF_WEST, bollardNear, deckOf } from '../sim/layout'
+import { Moorings, Nameplate, Swell } from '../sim/hull'
+import { BERTH_X, LANE_Z, OFF_EAST, OFF_WEST, deckOf } from '../sim/layout'
 import { berthZ } from '../sim/ship'
-import { C, FINISH } from '../style'
 import type { Water } from '../water'
 
 // `wait` at anchor or on the way there, `come` along the lane to her berth, `berth` sliding in, `work` alongside, `cast` sliding out, `go` off to sea.
@@ -47,19 +47,12 @@ export class Trader {
   private heaped = -1
   private stale = true
   private clock = 0
-  private shown = false
-  private tilt = { heave: 0, pitch: 0, roll: 0 }
+  private readonly swell = new Swell(0.2)
   private moved = 0
   private readonly radar: THREE.Object3D | null
   private readonly stack: THREE.Vector3
-  private readonly lines = [0, 1].map(() => {
-    const line = cyl(0.004, 0.004, 1, C.rope, 0, 0, 0, 6)
-    line.castShadow = line.visible = false
-    return line
-  })
-  private readonly plate = document.createElement('canvas')
-  private readonly name: THREE.CanvasTexture
-  private readonly board: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>
+  private readonly moorings = new Moorings()
+  private readonly plate: Nameplate
 
   // Hulls of the same `form` differ in nothing but the name on them.
   static form(kind: number, size: number, look: number, line: number): string { return [kind, size, GOODS[look]?.ship === 0 ? look : '', line].join() }
@@ -74,30 +67,14 @@ export class Trader {
     this.cols = Array<number>(berths.xs.length * berths.rows).fill(0)
     this.stock = this.cols.length ? new Stock(this.cols.length * berths.tiers) : null
     if (this.stock) this.group.add(this.stock.mesh)
-    this.group.add(body, ...this.lines)
-    this.plate.width = 1024
-    this.plate.height = 96
-    this.name = new THREE.CanvasTexture(this.plate)
-    this.name.colorSpace = THREE.SRGBColorSpace
-    this.name.anisotropy = 8
+    this.group.add(body, ...this.moorings.lines)
+    this.plate = new Nameplate(spec)
     this.paint(name)
-    const width = Math.min(1.28, spec.length * 0.5)
-    const plate = this.board = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 0.094), new THREE.MeshStandardMaterial({ map: this.name, alphaTest: 0.5, roughness: FINISH.hull }))
-    plate.position.set(-spec.length * 0.04, spec.freeboard * 0.5, spec.beam / 2 + Math.min(spec.beam, spec.freeboard) * 0.12 + 0.0015)
-    this.group.add(plate)
+    this.group.add(this.plate.board)
     this.group.visible = false
   }
-  private paint(name: string): void {
-    const ctx = this.plate.getContext('2d')!
-    ctx.clearRect(0, 0, 1024, 96)
-    ctx.fillStyle = this.made.ink
-    ctx.font = '800 84px "Helvetica Neue", Arial, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.letterSpacing = '10px'
-    ctx.fillText(name, 512, 52, 696) // As wide as the hull keeps clear for it (`named` in `models/ships.ts`).
-    this.name.needsUpdate = true
-  }
+  // As wide as the hull keeps clear for it (`named` in `models/ships.ts`).
+  private paint(name: string): void { this.plate.paint(name, this.made.ink, 696) }
   // Sends her out again as another ship. A hull is used over and over, for what is made with it would otherwise pile up, day after day.
   rename(id: number, name: string): void {
     this.id = id
@@ -111,10 +88,10 @@ export class Trader {
     if (this.made.ramp) this.made.ramp.userData.down = 0
   }
   dispose(): void {
-    for (const own of [this.board, ...this.lines, this.stock?.mesh]) own?.geometry.dispose()
+    for (const own of [this.plate.board, ...this.moorings.lines, this.stock?.mesh]) own?.geometry.dispose()
     discard(this.group, true)
-    this.board.material.dispose()
-    this.name.dispose()
+    this.plate.board.material.dispose()
+    this.plate.dispose()
   }
 
   get length(): number { return this.made.spec.length }
@@ -180,7 +157,7 @@ export class Trader {
     return this.cols.slice(first, first + rows).reduce((sum, n) => sum + n, 0) / (rows * tiers)
   }
   get ride(): number { return RIDE * this.beam * (1 - this.share) }
-  get bob(): number { return this.tilt.heave - this.water.level }
+  get bob(): number { return this.swell.heave - this.water.level }
   topPos(col: number): THREE.Vector3 { return this.spot(col, Math.max(0, this.cols[col] - 1)) }
   freePos(col: number): THREE.Vector3 { return this.spot(col, this.cols[col]) }
   takeImports(col: number, count: number): number[] {
@@ -202,7 +179,7 @@ export class Trader {
     this.x = x
     this.z = z
     this.speed = this.clock = this.settled = 0
-    this.shown = false
+    this.swell.shown = false
   }
   turn(way: Way): void {
     this.way = way
@@ -239,19 +216,10 @@ export class Trader {
     if (!this.group.visible) return
     if (this.stale) this.draw()
     if (this.radar) this.radar.rotation.y += dt * 2.5
-    const { x, z } = this, half = this.length / 2 - 0.15, side = this.beam * 0.45
-    const h = (dx: number, dz: number) => this.water.height(x + dx, z + dz)
-    const [hb, hs, hp, hq] = [h(half, 0), h(-half, 0), h(0, side), h(0, -side)], ease = this.shown ? Math.min(1, dt * 4) : 1
-    this.tilt.heave += ((hb + hs + hp + hq) / 4 - this.tilt.heave) * ease
-    this.tilt.pitch += (Math.atan2(hb - hs, half * 2) - this.tilt.pitch) * ease
-    this.tilt.roll += (Math.atan2(hp - hq, side * 2) * 0.5 - this.tilt.roll) * ease
-    this.group.position.set(x, this.tilt.heave + this.ride, z)
-    this.group.rotation.set(this.tilt.roll, 0, this.tilt.pitch, 'YXZ')
-    if (this.shown && this.moved > 0.01) {
-      this.water.disturb(x + half, z, 0.2 * this.moved * dt, 0.14)
-      this.water.disturb(x - half, z, -0.2 * this.moved * dt, 0.14)
-    }
-    this.shown = true
+    const { x, z, swell } = this, { spec } = this.made
+    swell.ride(this.water, spec, x, z, this.moved, dt)
+    this.group.position.set(x, swell.heave + this.ride, z)
+    this.group.rotation.set(swell.roll, 0, swell.pitch, 'YXZ')
     const { ramp } = this.made
     if (ramp) {
       // Up at sea, and down onto the quay behind her while she is worked.
@@ -260,13 +228,7 @@ export class Trader {
       ramp.rotation.set(0, -0.95 * smooth(next), -1.35 + 1.5 * smooth(next), 'YXZ')
     }
     this.group.updateMatrixWorld(true)
-    const end = this.length / 2, fast = this.way === 'work'
-    this.lines.forEach((line, bow) => {
-      line.visible = fast
-      if (!fast) return
-      const from = new THREE.Vector3(bow ? end - 0.22 : -end + 0.04, deckOf(this.made.spec) + (bow ? 0.03 : 0), -this.beam * (bow ? 0.12 : 0.36))
-      stretch(line, from, this.group.worldToLocal(new THREE.Vector3(bollardNear(x + (bow ? end + 0.2 : -end - 0.3)), QUAY_TOP + 0.03, BOLLARDS.z)))
-    })
+    this.moorings.show(this.group, spec, x, this.way === 'work')
   }
   private draw(): void {
     this.stale = false

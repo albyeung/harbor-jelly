@@ -71,7 +71,7 @@ test('models share the paints there are: `PAINT` through `mat()` and `fuse()`, a
   const kinds = found(/new (?:THREE\.)?\w*(?:Material|NodeMaterial)\(/g)
   expect(Object.keys(kinds)).toEqual([
     'city.ts', 'gleam.ts', 'harbor.ts', 'kit.ts', 'life.ts', 'malaga/art/inlay.ts', 'malaga/art/shared.ts', 'malaga/soft.ts', 'models/crate.ts',
-    'models/people.ts', 'models/ships.ts', 'models/smoke.ts', 'planner/trader.ts', 'rehearsal.ts', 'sim/ghost.ts', 'sim/ship.ts', 'sky.ts', 'water.ts',
+    'models/people.ts', 'models/ships.ts', 'models/smoke.ts', 'rehearsal.ts', 'sim/ghost.ts', 'sim/hull.ts', 'sim/ship.ts', 'sky.ts', 'water.ts',
   ])
 })
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { BLOCK, BOX, QUAY_TOP, TERMINAL_X1, cyl, smooth, stretch } from '../kit'
+import { BLOCK, BOX, TERMINAL_X1, smooth } from '../kit'
 import { bayXs, rigFor, shipBody } from '../models/ships'
 import { hurryFlags } from '../models/signals'
 import { LIFT, VESSELS, vesselBody, type Size } from '../models/vessels'
@@ -7,8 +7,9 @@ import { C, FINISH } from '../style'
 import type { Water } from '../water'
 import { CARGO, type CargoId, type VesselId, type Works } from './game'
 import { Stock } from './boxes'
+import { Moorings, Nameplate, Swell } from './hull'
 import {
-  BERTH_X, BOLLARDS, CLASSES, LANE_Z, OFF_EAST, OFF_WEST, ROW_PITCH, bollardNear, deckOf, type ClassId, type ShipClass,
+  BERTH_X, CLASSES, LANE_Z, OFF_EAST, OFF_WEST, ROW_PITCH, deckOf, type ClassId, type ShipClass,
 } from './layout'
 import { SAIL } from './motion'
 import { random } from './random'
@@ -79,32 +80,15 @@ class Form {
   radar: THREE.Object3D | null = null
   stack = new THREE.Vector3()
   private bodies = new Map<string, THREE.Group>()
-  private nameplate = document.createElement('canvas')
-  private nameTexture: THREE.CanvasTexture
-
-  dispose(): void {
-    this.nameTexture.dispose()
-  }
+  readonly plate: Nameplate
 
   // A size class of container ship, or with `vessel` one of the craft that come for other work.
   constructor(readonly spec: Size, private vessel: VesselId | null = null) {
     const g = this.group
-    this.nameplate.width = 1024
-    this.nameplate.height = 96
-    this.nameTexture = new THREE.CanvasTexture(this.nameplate)
-    this.nameTexture.colorSpace = THREE.SRGBColorSpace
-    this.nameTexture.anisotropy = 8
-    // Until something is begun on it, it is no picture and cannot be put on the chip.
-    this.nameplate.getContext('2d')
-    const width = Math.min(1.28, spec.length * 0.5)
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, width * 0.094),
-      new THREE.MeshStandardMaterial({ map: this.nameTexture, alphaTest: 0.5, roughness: FINISH.hull }),
-    )
+    this.plate = new Nameplate(spec)
     // A small craft carries her name lower, on a side that stands straight up.
-    if (vessel && vessel !== 'coaster') plate.position.set(0, 0.052, spec.beam / 2 + 0.013)
-    else plate.position.set(-spec.length * 0.04, spec.freeboard * 0.5, spec.beam / 2 + Math.min(spec.beam, spec.freeboard) * 0.12 + 0.0015)
-    g.add(plate)
+    if (vessel && vessel !== 'coaster') this.plate.board.position.set(0, 0.052, spec.beam / 2 + 0.013)
+    g.add(this.plate.board)
 
     this.stock = new Stock(spec.bays * spec.rows * spec.tiers)
     g.add(this.stock.mesh)
@@ -139,16 +123,7 @@ class Form {
     this.stack.fromArray(body.userData.stack as number[])
     this.paint.line.color.set(color)
     this.paint.trim.color.set(rig.accent)
-
-    const ctx = this.nameplate.getContext('2d')!
-    ctx.clearRect(0, 0, 1024, 96)
-    ctx.fillStyle = C.white
-    ctx.font = '800 84px "Helvetica Neue", Arial, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.letterSpacing = '10px'
-    ctx.fillText(name, 512, 52)
-    this.nameTexture.needsUpdate = true
+    this.plate.paint(name, C.white)
   }
 }
 
@@ -184,24 +159,17 @@ export class Ship {
   private cols: Column[] = []
   // The livery of the box in every slot, whether or not a box is there now.
   private tints: number[][] = []
-  // Head and stern lines, made fast to the quay while the ship is worked.
-  private lines = [0, 1].map(() => {
-    const line = cyl(0.004, 0.004, 1, C.rope, 0, 0, 0, 6)
-    line.castShadow = false
-    line.visible = false
-    return line
-  })
+  private moorings = new Moorings()
   // Flown on a rush job. Made the first time one comes here.
   private flags: THREE.Group | null = null
   private clock = 0
   private pose = { x: OFF_WEST, z: LANE_Z }
-  // Where she was a step ago, and whether she has been in a picture since she came.
+  // Where she was a step ago.
   private last = { x: 0, z: 0 }
-  private shown = false
   private pace = 0
   // The boxes on her deck are not as they were last drawn.
   private stale = false
-  private tilt = { heave: 0, pitch: 0, roll: 0 }
+  private swell = new Swell(0.22)
 
   // `paint` picks what is in each box she brings, from the colours of her own cargo.
   constructor(readonly berthX: number, private water: Water, private paint: (liveries: number[]) => number) {
@@ -211,7 +179,7 @@ export class Ship {
       this.unbuilt,
     ]
     this.form = this.sized('coaster')
-    this.group.add(...this.lines)
+    this.group.add(...this.moorings.lines)
   }
 
   private get spec(): Size {
@@ -239,7 +207,7 @@ export class Ship {
 
   // Lets go of the names painted on her sides. The rest goes with the scene (`discard`).
   dispose(): void {
-    for (const form of [...Object.values(this.forms), ...this.crafts.values()]) form.dispose()
+    for (const form of [...Object.values(this.forms), ...this.crafts.values()]) form.plate.dispose()
   }
 
   // Where smoke leaves the funnel while the ship is manoeuvring. At sea speed it is left behind unseen.
@@ -457,7 +425,7 @@ export class Ship {
     return at.set(this.pose.x + at.x, this.water.level + at.y, this.pose.z + at.z)
   }
   get bob(): number {
-    return this.tilt.heave - this.water.level
+    return this.swell.heave - this.water.level
   }
 
   topPos(col: number): THREE.Vector3 {
@@ -550,7 +518,7 @@ export class Ship {
   private arrive(anew = true): void {
     this.last.x = this.pose.x
     this.last.z = this.pose.z
-    if (anew) this.shown = false
+    if (anew) this.swell.shown = false
   }
 
   // Puts her on the water where she has got to, once for each picture. Nothing she does may hang on what is set here.
@@ -559,44 +527,19 @@ export class Ship {
     if (this.stale) this.draw()
     if (this.form.radar) this.form.radar.rotation.y += dt * 2.5
     const { x, z } = this.pose
-    const half = this.spec.length / 2 - 0.15
-    const side = this.spec.beam * 0.45
-    const h = (dx: number, dz: number) => this.water.height(x + dx, z + dz)
-    const hb = h(half, 0)
-    const hs = h(-half, 0)
-    const hp = h(0, side)
-    const hq = h(0, -side)
-    const ease = this.shown ? Math.min(1, dt * 4) : 1
-    this.tilt.heave += ((hb + hs + hp + hq) / 4 - this.tilt.heave) * ease
-    this.tilt.pitch += (Math.atan2(hb - hs, half * 2) - this.tilt.pitch) * ease
-    this.tilt.roll += (Math.atan2(hp - hq, side * 2) * 0.5 - this.tilt.roll) * ease
+    const { swell, spec } = this
+    const end = spec.length / 2
+    swell.ride(this.water, spec, x, z, this.pace, dt)
     // A hull under construction shows only what is built, from the stern forward.
     const building = this.call?.work?.built && this.stage === 'work'
-    this.unbuilt.constant = building ? x - this.spec.length / 2 + this.done * this.spec.length : 1e6
+    this.unbuilt.constant = building ? x - end + this.done * spec.length : 1e6
     // Cutting takes paints of her own for every ship, so only one that has something to cut does it: a hull half built, or one at
     // either end of the water.
-    this.group.enabled = !!building || x - half < BLOCK.x0 - ENDS || x + half > BLOCK.x1 + ENDS
+    this.group.enabled = !!building || x - end < BLOCK.x0 - ENDS - 0.15 || x + end > BLOCK.x1 + ENDS + 0.15
     const afloat = 1 - this.lifted / LIFT.up
-    this.group.position.set(x, this.tilt.heave * afloat + this.lifted, z)
-    this.group.rotation.set(this.tilt.roll * afloat, 0, this.tilt.pitch * afloat, 'YXZ')
-
-    // Her wake goes by her pace and not by how far she has come since the last picture, which is a leap when many steps go by in one.
-    if (this.shown && this.pace > 0.01) {
-      const way = this.pace * dt
-      this.water.disturb(x + half, z, 0.22 * way, 0.14)
-      this.water.disturb(x - half, z, -0.22 * way, 0.14)
-    }
-    this.shown = true
+    this.group.position.set(x, swell.heave * afloat + this.lifted, z)
+    this.group.rotation.set(swell.roll * afloat, 0, swell.pitch * afloat, 'YXZ')
     this.group.updateMatrixWorld(true)
-
-    const fast = this.stage === 'work' && !this.call?.work?.built
-    const end = this.spec.length / 2
-    this.lines.forEach((line, bow) => {
-      line.visible = fast
-      if (!fast) return
-      const from = new THREE.Vector3(bow ? end - 0.22 : -end + 0.04, deckOf(this.spec) + (bow ? 0.03 : 0), -this.spec.beam * (bow ? 0.12 : 0.36))
-      const post = bollardNear(x + (bow ? end + 0.2 : -end - 0.3))
-      stretch(line, from, this.group.worldToLocal(new THREE.Vector3(post, QUAY_TOP + 0.03, BOLLARDS.z)))
-    })
+    this.moorings.show(this.group, spec, x, this.stage === 'work' && !this.call?.work?.built)
   }
 }
