@@ -1,9 +1,8 @@
 import type * as THREE from 'three/webgpu'
 import './fx.css'
 import { SEAL } from './icons'
+import { dollars } from './page'
 
-const figures = new Intl.NumberFormat()
-const dollars = (n: number) => `$${figures.format(Math.round(n))}`
 // Bonuses from this size up are celebrated: written in gold, counted up, with a shower of coins.
 export const WINDFALL = 1500
 const HUGE = 5000
@@ -166,25 +165,11 @@ export class Fx {
     for (let i = 0; i < 3; i++) this.fly(from, this.screen(at), -24, i * 70, () => {})
   }
 
-  // A ship that left too late: no coins, just the verdict, and what it cost.
-  late(at: THREE.Vector3, fine = 0, what = 'Fined'): void {
-    if (!this.enabled) return
-    const from = this.screen(at)
-    this.label(from.x, from.y - 6, 'late', `Late<small>${fine ? `${what} ${dollars(fine)}` : what === 'Fined' ? 'No bonus' : what}</small>`)
-  }
-
-  // Something went wrong for a ship: what, and what came of it.
+  // Something went wrong for a ship: no coins, just what it was, and what came of it.
   missed(at: THREE.Vector3, what: string, note: string): void {
     if (!this.enabled) return
     const from = this.screen(at)
     this.label(from.x, from.y - 6, 'late', `${what}<small>${note}</small>`)
-  }
-
-  // Something fragile fell off the hook, and has to be paid for.
-  dropped(at: THREE.Vector3, amount: number): void {
-    if (!this.enabled) return
-    const from = this.screen(at)
-    this.label(from.x, from.y - 6, 'late', `Dropped<small>−${dollars(amount)}</small>`)
   }
 
   // Money spent: coins leave the counter for the button that was pressed.

@@ -17,7 +17,7 @@ import { payout, ready, windfall } from './sound'
 import { hourAt } from './sim/clock'
 import { Sky, WEATHERS, forecast, type WeatherName, hurry } from './sky'
 import { Perf } from './perf'
-import { Crowd, STAND_IN } from './crowd'
+import { STAND_IN, Crowd } from './crowd'
 import { Sharpness } from './sharpness'
 import { SMALL } from './gleam'
 import { BANK } from './seabed'
@@ -36,6 +36,7 @@ import { LEVELS, LEVEL_KINDS, furnish } from './sim/city'
 import './matte'
 import { owed as brewing, paints, prepare } from './ready'
 import { pictures, type Power } from './pace'
+import { dollars, kick } from './page'
 
 const FRAME = 1 / 30
 // The game itself always goes on in steps of this length, in sight or out of it, at any speed and however many pictures a machine manages. So
@@ -236,7 +237,7 @@ function staff(world: World): void {
   quiet.delete(port)
   const onScreen = () => fx.enabled && game.port === port
   terminal.onPay = (at, amount) => onScreen() && fx.earn(at, amount)
-  terminal.onLoss = (at, amount) => onScreen() && fx.dropped(at, amount)
+  terminal.onLoss = (at, amount) => onScreen() && fx.missed(at, 'Dropped', dollars(-amount))
   terminal.onBuilt = (at) => onScreen() && fx.ring(at)
   terminal.onPayday = (at, amount) => onScreen() && fx.payday(at, amount)
   terminal.onVoyage = (at, cost) => onScreen() && fx.payday(at, cost, 'voyage')
@@ -244,7 +245,7 @@ function staff(world: World): void {
     // A permit is news wherever it was earned; the rest is only shown for the port on screen.
     if (permit && fx.enabled) ui.granted()
     if (!onScreen()) return
-    if (!onTime) return fx.late(at, Math.max(0, -bonus), note || undefined)
+    if (!onTime) return fx.missed(at, 'Late', bonus < 0 ? `${note || 'Fined'} ${dollars(-bonus)}` : note || 'No bonus')
     // One of the player's own ships earns her freight box by box and no bonus on leaving.
     if (bonus > 0) fx.earn(at, bonus, note)
     ui.stamping()
@@ -606,9 +607,7 @@ let travelling = false
 function travel(index: number): void {
   if (index === game.active || travelling || !game.ports[index].owned) return
   travelling = true
-  wipe.classList.remove('run')
-  void wipe.offsetWidth
-  wipe.classList.add('run')
+  kick(wipe, 'run')
   setTimeout(async () => {
     // The sheet stays where it covers everything until the scenery is up and has been drawn once.
     paper = wipe.getAnimations()[0] ?? null
@@ -685,7 +684,7 @@ if (params.has('demo')) {
     const size = turn++ % 3
     fx.earn(new THREE.Vector3(-1, 0.5, 0.3), [1200, 3600, 8640][size], ['On time', 'Fast ×1.5 · 3 in a row', 'Express ×2 · 5 in a row'][size])
     fx.earn(new THREE.Vector3(-1.4, 0.6, -0.26), 20)
-    fx.late(new THREE.Vector3(-4.3, 0.5, 0.3))
+    fx.missed(new THREE.Vector3(-4.3, 0.5, 0.3), 'Late', 'No bonus')
     fx.stamp(new THREE.Vector3(-1, 0.5, 0.3), document.getElementById('permits')!, () => ui.stamped())
     fx.payday(new THREE.Vector3(3.4, 0.3, -0.84), 25)
     fx.ring(new THREE.Vector3(0.5, 0.5, -0.3))

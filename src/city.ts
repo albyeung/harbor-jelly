@@ -8,6 +8,7 @@ import { TOWN_BACK, TOWN_FRONT, discard, fuse, sprung } from './kit'
 import { EXTRAS } from './malaga/extras'
 import { CATALOG, SHEET, build, designOf, designsOf, type KindId, type Paint } from './malaga/catalog'
 import type { Stray } from './folk'
+import { brief, kick } from './page'
 import { stroller } from './malaga/cats'
 import { SITE } from './models/town'
 import { tree } from './shore'
@@ -99,7 +100,6 @@ const portrait = (kind: KindId, id: string): string => {
   const n = order.findIndex((one) => one.kind === kind && one.design.id === id)
   return `<i class="shot${kind === 'lamps' ? ' dusk' : ''}" style="background-position: ${((n % cols) / (cols - 1)) * 100}% ${(Math.floor(n / cols) / (rows - 1)) * 100}%"></i>`
 }
-const brief = (n: number) => (n >= 1e6 ? `$${Math.round(n / 1e5) / 10}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}K` : `$${Math.round(n).toLocaleString()}`)
 const sight = (id: string) => SIGHTS.find((one) => one.id === id)!
 const plotOf = ({ kind, n, style }: Thing): Spot => (kind === 'sights' ? SIGHT_SPOTS[style] : kind === 'cats' ? CAT_SPOTS[n] : PLOTS[kind][n])
 // The height of the ground at some depth back from the water.
@@ -333,7 +333,7 @@ class City {
       this.prune()
     }
     // A cat stays wherever it has got to.
-    if (this.lifted !== item && (item.kind !== 'cats' || !holder.key || holder.home !== String(item.at))) {
+    if (this.lifted !== item && (item.kind !== 'cats' || holder.home !== String(item.at))) {
       holder.root.position.set(...spotOf(item))
       holder.home = String(item.at)
     }
@@ -713,13 +713,8 @@ class City {
   // Tells the rest of the game that something was bought, or shakes the button when it could not be.
   private deal(done: boolean, button: HTMLElement, price: Price, rank: number): boolean {
     if (done) this.hooks.bought(button, price, this.port.townRank > rank)
-    else this.refuse(button)
+    else kick(button, 'nope')
     return done
-  }
-  private refuse(button: HTMLElement): void {
-    button.classList.remove('nope')
-    void button.offsetWidth
-    button.classList.add('nope')
   }
 
   private click(e: MouseEvent): void {
@@ -769,7 +764,7 @@ class City {
       const it = this.items.find(({ kind, style }) => kind === (cat ? 'cats' : 'sights') && style === arg)!
       this.place(it, true)
       this.go(it)
-    } else if (what === 'locked') this.refuse(button)
+    } else if (what === 'locked') kick(button, 'nope')
     else if (item) {
       this.attempt(null)
       if (what === 'style') Object.assign(item, { style: arg, paint: {} })
@@ -801,15 +796,15 @@ class City {
       this.panel.querySelector(`[data-city="folder=${id}"]`)?.classList.toggle('news', fresh)
     }
     if (this.shown) {
-      const { god, port } = { god: this.game.god, port: this.port }
+      const { game, port } = this
       for (const button of this.panel.querySelectorAll<HTMLElement>('[data-cost]')) {
         const cost = Number(button.dataset.cost)
-        const can = god || port.money >= cost
+        const can = !game.lacks({ cash: cost, permits: 0 }, port).cash
         button.classList.toggle('gold', can)
         button.setAttribute('aria-disabled', String(!can))
         button.style.setProperty('--have', can ? '0%' : `${Math.max(0, port.money / cost) * 100}%`)
         const tag = button.querySelector<HTMLElement>('.tag b')!
-        const text = god ? 'Free' : brief(cost)
+        const text = game.god ? 'Free' : brief(cost)
         if (tag.textContent !== text) tag.textContent = text
       }
     }

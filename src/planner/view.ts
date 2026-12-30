@@ -2,7 +2,7 @@
 // for `sim/port.ts` to say, four times a second and drawn or not (`main.ts`); here it is drawn, as often as `pace.ts` says and never while nobody can see it.
 import * as THREE from 'three/webgpu'
 import { city } from '../city'
-import { Crowd, STAND_IN } from '../crowd'
+import { STAND_IN, Crowd } from '../crowd'
 import { Folk } from '../folk'
 import { Fx } from '../fx'
 import { SMALL } from '../gleam'
@@ -35,6 +35,7 @@ import { C } from '../style'
 import { Water } from '../water'
 import { Stage } from './stage'
 import type { Trader } from './trader'
+import { dollars } from '../page'
 
 // Where along the quay the view opens, and the height of the picture from which it takes in more.
 const VIEW = { x: -3.4, strip: 420 }
@@ -45,7 +46,6 @@ const LIGHTER = { pixels: 2, shadow: 0.5, stale: 110 }
 
 // Dollars from which a ship's money is written in gold, and written large.
 const CELEBRATED = { windfall: 250_000, huge: 1_000_000 }
-const figures = new Intl.NumberFormat(), count = (n: number) => figures.format(Math.round(n))
 // What she was paid for, under the sum.
 const said = ({ brings, takes }: Trader, fate: Fate): string => {
   const goods = [brings >= 0 && `${GOODS[brings].name} in`, takes >= 0 && `${GOODS[takes].name.toLowerCase()} out`].filter(Boolean).join(', ')
@@ -301,7 +301,7 @@ export class View {
     this.fx.enabled = true
     this.stage.onPaid = (ship, paid, fate) => {
       if (paid > 0) this.fx.earn(ship.deck, paid * 1000, said(ship, fate))
-      else this.fx.missed(ship.deck, fate === 'gone' ? 'Turned away' : `Lost $${count(-paid * 1000)}`, fate === 'gone' ? 'too many ships waiting' : said(ship, fate))
+      else this.fx.missed(ship.deck, fate === 'gone' ? 'Turned away' : `Lost ${dollars(-paid * 1000)}`, fate === 'gone' ? 'too many ships waiting' : said(ship, fate))
     }
     this.listen()
     this.last = performance.now()

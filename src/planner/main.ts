@@ -10,6 +10,7 @@ import { BEAT, type Company } from '../sim/company'
 import { MINUS, PLUS, SLIDERS } from '../icons'
 import { Loading } from '../loading'
 import type { Power } from '../pace'
+import { kick } from '../page'
 import { Means } from './means'
 import { TABS, note, page, standing, type Tab, type View } from './pages'
 import { patch } from './patch'
@@ -274,9 +275,7 @@ document.addEventListener('click', (event) => {
   }
   if (!at) return
   if (at.getAttribute('aria-disabled') === 'true' || ACTS[at.dataset.do!](at) === false) {
-    at.classList.remove('nope')
-    void at.offsetWidth
-    at.classList.add('nope')
+    kick(at, 'nope')
     return
   }
   const said = at.closest('[data-tip]')
@@ -432,8 +431,7 @@ function jolt(how: string): void {
   const purse = document.getElementById('purse')
   if (!purse) return
   purse.classList.remove('bump', 'jackpot')
-  void purse.offsetWidth
-  purse.classList.add(how)
+  kick(purse, how)
 }
 
 // Whoever looks away or goes while the port opens has not been let down by it.

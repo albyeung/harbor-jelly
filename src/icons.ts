@@ -236,7 +236,6 @@ export const PLUS = svg(
   `<path d="M6 2.6v6.8M2.6 6h6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`, 12)
 export const MINUS = svg(
   `<path d="M2.6 6h6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`, 12)
-// A ship seen from the side, for counting sailings.
 // A stopwatch, for a rush job and the time it allows.
 export const WATCH = svg(
   rect(6.4, 0.8, 3.2, 2.4, 0.8, 'ink') + rect(11.6, 2.6, 2.6, 2, 0.8, 'ink', 'transform="rotate(42 12.9 3.6)"')

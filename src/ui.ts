@@ -14,17 +14,18 @@ import { DROPS, HEFTY, WARES, WARES_AT_ONCE, WARE_SHARE, market, wareOf, type Ri
 import { GOODS_X } from './models/goods'
 import type { Events } from './sim/events'
 import {
-  MAX_QUEUE,
-  CARGO, COMPANY_SHARE, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, SAILINGS, SPEEDS, STAMPS_PER_PERMIT, STREAK, TOWN_RANKS,
-  WORKS, upgradeOf as upgrade,
-  type CargoId, type ChainStage, type Contract, type Design, type GoodsId, type Industry, type Offer, type Port, type Price, type UpgradeId,
-  type Vessel, type Works,
+  MAX_QUEUE, CARGO, COMPANY_SHARE, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, SAILINGS, SPEEDS,
+  STAMPS_PER_PERMIT, STREAK, WORKS, upgradeOf as upgrade, type CargoId, type ChainStage, type Contract, type Design,
+  type GoodsId, type Industry, type Offer, type Port, type Price, type UpgradeId, type Vessel, type Works,
 } from './sim/game'
 import { BERTH_X, CLASSES, GATE_X, deepest, type ClassId } from './sim/layout'
-import { ASKING, PUNCTUAL, URGENT, type Cause, type Target, type Terminal } from './sim/terminal'
+import { gearOf } from './sim/rates'
+import type { Call } from './sim/ship'
+import { ASKING, PUNCTUAL, URGENT, type Cause, type Prospect, type Target, type Terminal } from './sim/terminal'
 import { chime, notify, purchase, signed } from './sound'
 import { C } from './style'
 import { city } from './city'
+import { brief, dollars, kick } from './page'
 
 type Tab = 'build' | 'goods' | 'town' | 'ships' | 'port'
 const TABS: { id: Tab; name: string; icon: string }[] = [
@@ -117,17 +118,14 @@ const RECORD = [
 // The plate on a contract card is as long as the ship that will call.
 const HULL_LENGTH: Record<ClassId, number> = { coaster: 48, feeder: 60, panamax: 74, neo: 90, mega: 98, malacca: 104, titan: 110 }
 const MAX_PIPS = 8
+// Whether a line on offer is too much for the port, a tight fit, or neither.
+const suits = ({ more, onTime }: Prospect): 'over' | 'tight' | 'fine' => (more <= 0 ? 'over' : onTime < PUNCTUAL ? 'tight' : 'fine')
 // The earning rate beside the cash is measured over this many seconds of play.
 const RATE_SPAN = 120
 // Seconds between two readings of the cash counter while it runs.
 const COUNTER = 0.12
 
-// Made once: looking up how the player writes numbers takes far longer than writing one.
-const figures = new Intl.NumberFormat()
-const dollars = (n: number) => `${n < -0.5 ? '−' : ''}$${figures.format(Math.abs(Math.round(n)))}`
-// A sum too long for a card's button.
-const brief = (n: number) => (n >= 1e6 ? `$${Math.round(n / 1e5) / 10}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}K` : dollars(n))
-// Shorter still, where permits have to stand beside it.
+// Shorter than `brief`, where permits have to stand beside it.
 const tight = (n: number) => (n >= 1e3 && n < 1e4 ? `$${Math.round(n / 100) / 10}K` : brief(n))
 const plural = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
 const minutes = (seconds: number) => `${Math.round(seconds / 6) / 10} min`
@@ -167,7 +165,7 @@ function naming(target: Target, port: Port): [string, string] {
     }
     case 'site': return [`Berth ${target.berth + 1}`, 'Not built yet']
     case 'channel': return ['Channel', `Deep enough for ${deepest(levels.dredge).name} ships`]
-    case 'block': return ['Yard block', `Stacks ${2 + levels.stackHeight} high`]
+    case 'block': return ['Yard block', `Stacks ${gearOf(levels).tiers} high`]
     case 'plot': return ['Yard block', 'Not opened yet']
     case 'tractors': return ['Yard tractors', plural(1 + levels.carrier, 'tractor')]
     case 'gate': return ['Gate', plural(1 + levels.gate, 'lane')]
@@ -267,8 +265,8 @@ export class UI {
     el('#corner').innerHTML = this.cornerHtml()
     el('#menu').innerHTML = this.menuHtml()
     if (!game.begun) this.offerStart()
-    fx.onLand = () => this.kick(el('#cash'), 'bump')
-    fx.onWindfall = () => this.kick(el('#cash'), 'jackpot')
+    fx.onLand = () => kick(el('#cash'), 'bump')
+    fx.onWindfall = () => kick(el('#cash'), 'jackpot')
 
     document.addEventListener('click', (e) => this.click(e))
     // The settings go away at a press anywhere else.
@@ -403,26 +401,24 @@ export class UI {
   // The pointer is over this thing in the world, or over nothing.
   point(target: Target | null, x: number, y: number): void {
     this.pointed = target
-    const tip = el('#tip')
-    tip.hidden = target === null
-    if (target) {
-      const [name, state] = naming(target, this.port)
-      this.put(tip, `<b>${name}</b>${state}`)
-      // Above the pointer, unless that would put it over the status bar.
-      const top = y - 34 < 46 ? y + 20 : y - 34
-      tip.style.transform = `translate(${Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8)}px, ${top}px)`
-    }
+    if (target) this.name(naming(target, this.port), x, y)
+    else el('#tip').hidden = true
     this.terminal.mark(target ?? this.picked)
   }
 
   // Names something in the town that the terminal knows nothing of.
-  label([name, state]: [string, string], x: number, y: number): void {
+  label(words: [string, string], x: number, y: number): void {
+    this.name(words, x, y)
+    this.terminal.mark(this.picked)
+  }
+
+  private name([name, state]: [string, string], x: number, y: number): void {
     const tip = el('#tip')
     tip.hidden = false
     this.put(tip, `<b>${name}</b>${state}`)
+    // Above the pointer, unless that would put it over the status bar.
     const top = y - 34 < 46 ? y + 20 : y - 34
     tip.style.transform = `translate(${Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8)}px, ${top}px)`
-    this.terminal.mark(this.picked)
   }
 
   // Whether the Town tab is open at a port whose town has designs of its own, which has a panel to itself (`city.ts`).
@@ -758,13 +754,6 @@ export class UI {
     node.innerHTML = html
   }
 
-  // Restarts a one-shot animation class.
-  private kick(node: HTMLElement, name: string): void {
-    node.classList.remove(name)
-    void node.offsetWidth
-    node.classList.add(name)
-  }
-
   // Status, top right. Only the cash is always there. The rest comes out where it matters: `data-with` names the
   // tabs a chip belongs to, and trouble brings it out whatever is open.
   private hudHtml(): string {
@@ -973,9 +962,8 @@ export class UI {
     el('.act', card).hidden = !offer
     const fuse = el('.fuse', card)
     if (offer) {
-      const spare = call.window - terminal.reckon(call)
       const short = game.lacks({ cash: stake, permits: 0 }, port).cash
-      card.dataset.fit = spare < 0 ? 'over' : spare < call.window * 0.15 ? 'tight' : 'fine'
+      card.dataset.fit = this.timing(call).fit
       this.put(el('.boxes', card), `${CARGO_ICONS.goods}${total}`)
       this.put(el('.limit', card), `${WATCH}${clock(call.window)}`)
       el('i', fuse).style.width = `${Math.max(0, (offer.until - game.time) / URGENT.stands) * 100}%`
@@ -1039,7 +1027,7 @@ export class UI {
         worked = true
       }
       const prospect = active || blocker ? null : this.terminal.known(c)
-      card.dataset.fit = !prospect ? 'fine' : prospect.more <= 0 ? 'over' : prospect.onTime < PUNCTUAL ? 'tight' : 'fine'
+      card.dataset.fit = prospect ? suits(prospect) : 'fine'
       this.put(el('.next', card), active && next !== null ? clock(next) : '')
       const sailings = port.sailing(c.id)
       all('.boats svg', card).forEach((boat, i) => boat.classList.toggle('on', i <= sailings))
@@ -1064,9 +1052,10 @@ export class UI {
     const prospect = active || blocker ? null : terminal.known(c)
     // To two figures: it is an estimate.
     const about = (n: number) => dollars(Number(Math.abs(n).toPrecision(2)))
-    const says = !prospect ? '' : prospect.more <= 0
+    const fit = prospect && suits(prospect)
+    const says = !prospect ? '' : fit === 'over'
       ? `<strong>Too much for this port now: ships late, and about ${about(prospect.more)} a minute less.</strong>`
-      : prospect.onTime < PUNCTUAL ? `<strong>About ${about(prospect.more)} a minute more, but it is a tight fit: ships may leave late.</strong>`
+      : fit === 'tight' ? `<strong>About ${about(prospect.more)} a minute more, but it is a tight fit: ships may leave late.</strong>`
         : `<em>About ${about(prospect.more)} a minute more</em>`
     const stands = active
       ? `<em>${SAILINGS[port.sailing(c.id)].name}${next === null ? '' : `, next in ${clock(next)}`}${home === null ? '' : `, berth ${home + 1}`}`
@@ -1108,7 +1097,7 @@ export class UI {
         const works = arg as Works
         const price = game.foundPrice(this.port, works)
         if (!game.found(this.port, works)) {
-          this.kick(target, 'nope')
+          kick(target, 'nope')
           break
         }
         this.paid(target, price, target.closest<HTMLElement>('.card')!)
@@ -1118,7 +1107,7 @@ export class UI {
       case 'licence': {
         const ware = wareOf(arg as WareId)
         const price = game.licencePrice(this.port, ware)
-        if (!game.license(this.port, ware.id)) this.kick(target, 'nope')
+        if (!game.license(this.port, ware.id)) kick(target, 'nope')
         else this.paid(target, price, target.closest<HTMLElement>('.card')!)
         break
       }
@@ -1131,7 +1120,7 @@ export class UI {
         const { berth } = this
         const price = game.convertPrice(this.port, berth, arg as Industry)
         if (!game.convert(this.port, berth, arg as Industry)) {
-          this.kick(target, 'nope')
+          kick(target, 'nope')
           break
         }
         this.paid(target, price, target.closest<HTMLElement>('.card')!)
@@ -1152,7 +1141,7 @@ export class UI {
         const design = { ...this.design, name: input.value }
         const price = game.shipPrice(design)
         if (!game.order(this.port, this.berth, design)) {
-          this.kick(target, 'nope')
+          kick(target, 'nope')
           break
         }
         this.paid(target, price, panel)
@@ -1166,7 +1155,7 @@ export class UI {
         const fits = (from ? owned : [null, ...owned]).filter((id) =>
           game.tradeBlocker(vessel, from ? id! : vessel.home, from ? vessel.away : id) === null)
         const next = fits[(fits.indexOf(from ? vessel.home : vessel.away) + 1) % Math.max(1, fits.length)]
-        if (fits.length < 2 || !game.setTrade(vessel.id, from ? next! : vessel.home, from ? vessel.away : next)) this.kick(target, 'nope')
+        if (fits.length < 2 || !game.setTrade(vessel.id, from ? next! : vessel.home, from ? vessel.away : next)) kick(target, 'nope')
         break
       }
       case 'scrap': {
@@ -1176,14 +1165,14 @@ export class UI {
           break
         }
         this.selling = { id: 0, until: 0 }
-        if (game.sell(id) === null) this.kick(target, 'nope')
+        if (game.sell(id) === null) kick(target, 'nope')
         break
       }
       case 'sail': {
         const line = target.closest<HTMLElement>('.deal')!.dataset.deal!
         const level = this.port.sailing(line) + Number(arg)
         if (SAILINGS[level]) game.setSailings(this.port, line, level)
-        else this.kick(target, 'nope')
+        else kick(target, 'nope')
         break
       }
       case 'urgent':
@@ -1193,7 +1182,7 @@ export class UI {
       case 'stake': {
         const terms = this.terminal.urgent?.call.urgent
         if (!terms || !this.terminal.hurryIn()) {
-          this.kick(target, 'nope')
+          kick(target, 'nope')
           break
         }
         this.paid(target, { cash: terms.stake, permits: 0 }, target.closest<HTMLElement>('.deal')!)
@@ -1205,7 +1194,7 @@ export class UI {
         if (target.dataset.do === 'decline') this.terminal.decline(id)
         else if (this.terminal.accept(id)) {
           if (game.sound) signed()
-        } else this.kick(target, 'nope')
+        } else kick(target, 'nope')
         break
       }
       case 'home': {
@@ -1221,7 +1210,7 @@ export class UI {
       case 'move': {
         const { berth } = this
         if (game.moveCrane(this.port, berth, Number(arg))) this.paid(target, game.movePrice, target)
-        else this.kick(target, 'nope')
+        else kick(target, 'nope')
         break
       }
       case 'deal': this.deal(arg, target); break
@@ -1268,10 +1257,10 @@ export class UI {
     // In god mode nothing was spent, so nothing is shown leaving the counters.
     if (!this.game.god) {
       this.fx.spend(button.getBoundingClientRect(), price.cash)
-      this.kick(el('#cash'), 'spent')
-      if (price.permits) this.kick(el('#permits'), 'spent')
+      kick(el('#cash'), 'spent')
+      if (price.permits) kick(el('#permits'), 'spent')
     }
-    this.kick(card, 'bought')
+    kick(card, 'bought')
     if (this.game.sound) purchase()
   }
 
@@ -1280,7 +1269,7 @@ export class UI {
     const card = button.closest<HTMLElement>('.card')!
     const offer = this.offerOf(card)
     if (!game.canBuy(port, offer.id, offer.at)) {
-      if (port.level(offer) < port.max(offer)) this.kick(button, 'nope')
+      if (port.level(offer) < port.max(offer)) kick(button, 'nope')
       return
     }
     const price = game.price(port, offer.id)
@@ -1288,7 +1277,7 @@ export class UI {
     game.buy(port, offer.id, offer.at)
     this.paid(button, price, card)
     if (port.townRank > rank) {
-      this.events.announce(`${port.def.name}'s town has grown: ${TOWN_RANKS[port.townRank].name}. The council sends a permit.`)
+      this.events.announce(`${port.def.name}'s town has grown: ${port.ranks[port.townRank].name}. The council sends a permit.`)
       this.granted()
     }
     // What was a site or a plot is now a berth or a block, with different things on offer.
@@ -1300,17 +1289,17 @@ export class UI {
   private expand(button: HTMLElement, index: number): void {
     const sale = this.game.ports[index]
     if (sale.owned) return this.hooks.travel(index)
-    if (!this.game.expand(sale)) return this.kick(button, 'nope')
+    if (!this.game.expand(sale)) return kick(button, 'nope')
     // Paid by the company, so nothing leaves the port's own counter.
-    if (!this.game.god) this.kick(el('#company'), 'spent')
-    this.kick(button.closest<HTMLElement>('.card')!, 'bought')
+    if (!this.game.god) kick(el('#company'), 'spent')
+    kick(button.closest<HTMLElement>('.card')!, 'bought')
     if (this.game.sound) purchase()
     this.hooks.opened(sale)
   }
 
   // A ship left on time and the council stamped the record.
   stamped(): void {
-    this.kick(el('#permits'), 'bump')
+    kick(el('#permits'), 'bump')
   }
 
   // A stamp is on its way: the permits come out to meet it.
@@ -1331,10 +1320,10 @@ export class UI {
       game.cancel(port, id)
     } else if (port.canSign(id)) {
       game.sign(port, id)
-      this.kick(button.closest<HTMLElement>('.deal')!, 'bought')
+      kick(button.closest<HTMLElement>('.deal')!, 'bought')
       if (game.sound) signed()
     } else {
-      this.kick(button, 'nope')
+      kick(button, 'nope')
     }
   }
 
@@ -1501,7 +1490,7 @@ export class UI {
     this.put(el('#reliability b'), `${reliability}%`)
     el('#reliability').classList.toggle('warn', reliability < 60)
 
-    if (port.streak !== this.run) this.kick(el('#run'), port.streak > this.run ? 'bump' : 'spent')
+    if (port.streak !== this.run) kick(el('#run'), port.streak > this.run ? 'bump' : 'spent')
     this.run = port.streak
     this.put(el('#run b'), String(port.streak))
     this.put(el('#run small'), port.run ? `+${Math.round(port.run * 100)}%` : '')
@@ -1520,7 +1509,7 @@ export class UI {
     const rush = el('#rush')
     const call = terminal.urgent?.call ?? terminal.dash?.call
     const running = terminal.dash
-    if (rush.hidden && call) this.kick(rush, 'bump')
+    if (rush.hidden && call) kick(rush, 'bump')
     rush.hidden = !call
     if (call) {
       this.put(el('b', rush), running ? (running.left > 0 ? clock(running.left) : 'Late') : `Rush ×${call.urgent!.times}`)
@@ -1714,20 +1703,26 @@ export class UI {
       case 'berth/own': return 'Draw up a ship of your own to trade with.'
     }
     if (section === 'town') {
-      const next = TOWN_RANKS[port.townRank + 1]
+      const next = port.ranks[port.townRank + 1]
       return `Ships pay ${townPays(port)}% more.${next ? ` ${plural(next.from - port.townSteps, 'more step')} to ${next.name}, and a permit.` : ''}`
     }
     return section === 'berth' ? `${naming(this.picked!, port)[1]}.` : ''
+  }
+
+  // What a rush job would take of the time she has, and how that would do.
+  private timing(call: Call): { needs: number; fit: 'over' | 'tight' | 'fine' } {
+    const needs = this.terminal.reckon(call)
+    const spare = call.window - needs
+    return { needs, fit: spare < 0 ? 'over' : spare < call.window * 0.15 ? 'tight' : 'fine' }
   }
 
   private rushSays(): string {
     const { port, terminal } = this
     const call = terminal.urgent?.call
     if (call) {
-      const needs = terminal.reckon(call)
-      const spare = call.window - needs
-      return spare < 0 ? `<strong>She would be late: she needs about ${clock(needs)}.</strong>`
-        : `She needs about ${clock(needs)}. ${spare < call.window * 0.15 ? '<strong>It would be close.</strong>' : '<em>There is time.</em>'}`
+      const { needs, fit } = this.timing(call)
+      return fit === 'over' ? `<strong>She would be late: she needs about ${clock(needs)}.</strong>`
+        : `She needs about ${clock(needs)}. ${fit === 'tight' ? '<strong>It would be close.</strong>' : '<em>There is time.</em>'}`
     }
     if (terminal.dash) return terminal.dash.left > 0 ? 'Get her away in time to be paid.' : '<strong>Out of time.</strong>'
     const needs = !port.levels.berth ? 'Needs a second berth.' : port.reliability < URGENT.trust ? `Needs ${URGENT.trust}% of ships on time.` : ''
@@ -1743,7 +1738,7 @@ export class UI {
     const folder = this.folders(section).find(({ id }) => id === this.at[section])!
     const title = section === 'berth' ? naming(this.picked!, this.port)[0] : folder.name
     this.put(el('#side header b'), title)
-    this.put(el('#side header small'), section === 'berth' ? folder.name : section === 'town' ? TOWN_RANKS[this.port.townRank].name : '')
+    this.put(el('#side header small'), section === 'berth' ? folder.name : section === 'town' ? this.port.ranks[this.port.townRank].name : '')
     const advice = this.advice()
     const here = advice !== null && advice.tab === section && advice.folder === folder.id
     const line = el('#side .says')
