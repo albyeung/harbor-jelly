@@ -11,10 +11,9 @@ import { DAY } from './clock'
 import {
   CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
 } from './game'
-import { BOX } from '../kit'
 import { CLASSES, type ClassId } from './layout'
 import { ROLL, SAIL } from './motion'
-import { atWork, cargo, hauls, lorryTime, passage, quayLift, riseOf, yardLift, type Reach, type Stow } from './rates'
+import { atWork, cargo, hauls, lorryTime, passage, quayLift, riseOf, yardLift, gearOf, straddleOf, type Reach, type Stow } from './rates'
 import { YARD } from './yard'
 
 export const FIT = {
@@ -115,19 +114,13 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const vigour = sum(Array.from({ length: 24 }, (_, hour) => port.vigour((hour / 24) * DAY))) / 24
   const blown = rules.typhoon ? rules.typhoon.blow / (rules.typhoon.blow + sum(rules.typhoon.every) / 2) : 0
   const go = vigour * (1 - blown)
-  const crane = (1 + STEP.crane * levels.craneSpeed) * go
-  const tractor = 1.4 * (1 + STEP.tractor * levels.carrierSpeed) * go
-  const gantry = (1 + STEP.yard * levels.yardCrane) * go
+  const gear = gearOf(levels)
+  const { trip, hook, stow, lorry, tractors, lanes, hustle, tiers } = gear
+  const [crane, tractor, gantry] = [gear.crane * go, gear.tractor * go, gear.gantry * go]
   const road = rules.rush ? 1 - (sum(rules.rush.hours.map(([from, to]) => to - from)) / 24) * (1 - rules.rush.crawl) : 1
 
-  const trip = 1 + levels.trailer
-  const hook = Math.min(trip, 1 + levels.spreader)
-  const stow = 1 + levels.yardSpreader
-  const lorry = 1 + levels.truckLoad
   const quays = port.quays.filter((berth) => port.cranes[berth] > 0)
   const berths = Math.max(1, quays.length)
-  const tractors = 1 + levels.carrier
-  const tiers = 2 + levels.stackHeight
   const cap = port.blocks.length * YARD.blockCols * YARD.rows * tiers
 
   // Low water keeps the deepest ships from coming in and from going out.
@@ -148,14 +141,12 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
 
   // What the machines need for each job, from their speeds and the distances.
   const rise = riseOf(levels)
-  const extra = BOX.h * (Math.max(0, levels.stackHeight - 2) + levels.yardSpreader)
+  const straddle = straddleOf(levels)
   const ways = quays.map((berth) => hauls(berth, port.blocks, port.cranes, FIT.near))
   const passages = quays.map(passage)
   const mean = (list: number[]) => sum(list) / Math.max(1, list.length)
   const pace$ = tractor / (1 + FIT.jam)
   // Lorries a second: as many as the booths can take, and as the road in and out has room for.
-  const lanes = 1 + levels.gate
-  const hustle = 1 + STEP.truck * levels.truckSpeed
   const about = (lifting: number) => lorryTime(port.blocks, hustle, lifting)
   const lorries = Math.max(1e-6, Math.min((lanes * hustle * go * road) / GATE_INTERVAL,
     (lanes * ROLL.perLane) / about(6)))
@@ -175,7 +166,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     }),
   })
   const asks = calls.map((call) => job(call.ship, call.unload, call.load, call.cargo))
-  const yardAt = (high: number) => [5, 1].map((row) => yardLift(gantry, tiers, extra, FIT.dig * high, row))
+  const yardAt = (high: number) => [5, 1].map((row) => yardLift(gantry, tiers, straddle, FIT.dig * high, row))
 
   // Seconds of work on a ship while so many are worked on at once, the yard cranes being busy so much of their time (`rush`) and only a
   // share `fed` of her exports being there.
@@ -271,7 +262,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     const works = port.yards[berth] as Works
     const def = WORKS[works]
     const gangs = port.gangs[berth]
-    const speed = gangs * (1 + STEP.tools * levels.tools) * go
+    const speed = gangs * gear.gang * go
     const jobs = def.every ? def.jobs : [def.jobs[port.products[berth] ?? 0] ?? def.jobs[0]]
     const need = sum(jobs.map((job) => job.work)) / jobs.length
     const time = need / speed

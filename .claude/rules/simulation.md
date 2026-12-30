@@ -29,8 +29,7 @@ This is about today's game; the planner's files (`company.ts`, `port.ts`, `news.
 ## In sight and out of it
 
 - Whatever a port can earn, lose or decide goes into `outlook.ts` as well, or it stops when the player looks away. `test/rules.test.ts` tries every purchase and decision, and lists the few that are not felt, each with its reason.
-- Speeds and distances of machines are in `motion.ts`, and the time for each job in `rates.ts`, so that the averages follow. Three stray from that: `outlook.ts` has the tractors' first speed (1.4, `ROLL.tractor`) written out, and `tug.ts` and `dredger.ts` keep their own.
-  Changing `ROLL.tractor` therefore means changing `outlook.ts` too.
+- Speeds and distances of machines are in `motion.ts`, and the time for each job in `rates.ts`, so that the averages follow. What each level makes of them is said once, in `gearOf` there, for a port in sight and out of it. Two stray from that: `tug.ts` and `dredger.ts` keep their own speeds.
 - Rush jobs, the player's own ships, hulls on the slip and ships off the timetable are settled one by one in `Quiet`, not by averages. Something still owing on a ship is carried in `Moored` through `Terminal.leave`, `Quiet` and `Terminal.take`, and settled by whoever has it as she leaves.
 - A port opens on a likely picture (`Quiet.picture`) worked out from the averages and a seed and never captured from a running port, or for one round of ships after it was left on the ships that were there (`Quiet.follow`). `rehearse` gets the machines moving behind the sheet that slides across, with nobody paid, so opening a port is never
   worth anything.

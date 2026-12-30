@@ -9,6 +9,7 @@ import {
   GROUND_Y, deckOf, deepest, type ClassId,
 } from './layout'
 import { QUAY, ROLL, SAIL, YARD_LIFT, glideTime } from './motion'
+import { STEP, type UpgradeId } from './game'
 import { seeded } from './random'
 import { CLEAR, berthZ } from './ship'
 import { OPEN_ROAD, drives } from './vehicles'
@@ -19,11 +20,34 @@ const mean = (list: number[]) => sum(list) / Math.max(1, list.length)
 // Every step of a job ends on a tick of the clock, half a tick late on average.
 const LATE = 0.025
 
+// What a port's machines can do, by what it has bought: how many times faster than the first ones each kind goes (a tractor in lengths a
+// second), how many boxes it takes at once, how many there are, and how high the stacks may be. A port in sight and the averages of one that
+// is not both go by this.
+type Levels = Record<UpgradeId, number>
+export interface Gear {
+  crane: number; tractor: number; gantry: number; hustle: number; gang: number
+  trip: number; hook: number; stow: number; lorry: number
+  tractors: number; lanes: number; tiers: number
+}
+export function gearOf(levels: Levels): Gear {
+  const trip = 1 + levels.trailer
+  return {
+    crane: 1 + STEP.crane * levels.craneSpeed, tractor: ROLL.tractor * (1 + STEP.tractor * levels.carrierSpeed),
+    gantry: 1 + STEP.yard * levels.yardCrane, hustle: 1 + STEP.truck * levels.truckSpeed, gang: 1 + STEP.tools * levels.tools,
+    // On one trip of a tractor, one lift of a quay crane, one of a yard crane, and one lorry.
+    trip, hook: Math.min(trip, 1 + levels.spreader), stow: 1 + levels.yardSpreader, lorry: 1 + levels.truckLoad,
+    tractors: 1 + levels.carrier, lanes: 1 + levels.gate, tiers: 2 + levels.stackHeight,
+  }
+}
+
 // How much taller than the first ones the quay cranes have to stand, for the ships that call and the boxes on the hook.
 export function riseOf(levels: { dredge: number; spreader: number }): number {
   const ship = deepest(levels.dredge)
   return Math.max(0, Math.round((deckOf(ship) + ship.tiers * BOX.h + BOX.h * (1 + levels.spreader) + 0.03 - QUAY.top) * 100) / 100)
 }
+
+// The same for the yard cranes, by how high the stacks may be and the boxes in their hold.
+export const straddleOf = (levels: Levels): number => BOX.h * (Math.max(0, levels.stackHeight - 2) + levels.yardSpreader)
 
 // How many handfuls of up to `size` it takes on average to clear a heap that holds `heap` boxes on average, when they fall where they will.
 export function handfuls(heap: number, size: number): number {
