@@ -47,6 +47,8 @@ const ZOOM = { step: 1.5, most: 4 }
 const REACH = { low: -2.42, high: 3.1 } // The lowest and the highest that any view goes. The whole port just fills it.
 const LOW = { tall: 1.16, up: 0.1 } // How much more the picture takes in under the planner, and how much lower it looks.
 const DEPTH = 3 // How deep the channel looks. Málaga's is deep from the start.
+// The light way: how many pixels to a point of the page at most, how much smaller the picture of the shadows is each way, and how many milliseconds one serves.
+const LIGHTER = { pixels: 2, shadow: 0.5, stale: 110 }
 const PATIENCE = 90_000 // Milliseconds the loading screen waits for paint at most.
 const clamp = (x: number, from: number, to: number) => Math.min(Math.max(from, to), Math.max(from, x))
 
@@ -66,7 +68,10 @@ export interface Hooks {
   // The dev switches of the original that are about the picture: `hour`, `weather`, `zoom`, `x`, `up`, `wide`, `flat`, `sharp`, `pictures`.
   query: URLSearchParams
   onPoint: (target: Target | null, x: number, y: number) => void
-  onPick: (target: Target | null) => void
+  onPick: (target: Target | null, x: number, y: number) => void
+  // The way a phone draws it (`means.ts`), and whether by WebGL whatever else there is.
+  light: boolean
+  webgl: boolean
   // Called for each picture, once it is known where everything stands.
   onFrame: () => void
   // The system has taken the graphics chip away, and all that was on it is gone.
@@ -74,7 +79,8 @@ export interface Hooks {
 }
 
 // Whether this browser can draw it at all.
-export const drawable = async (): Promise<boolean> => Boolean(await (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter()) || document.createElement('canvas').getContext('webgl2') !== null
+export const drawable = async (webgl: boolean): Promise<boolean> =>
+  (!webgl && Boolean(await (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter())) || document.createElement('canvas').getContext('webgl2') !== null
 
 export class View {
   readonly stage: Stage
@@ -98,7 +104,8 @@ export class View {
   private near = 0
   private wide = false
   private moving = false
-  private held: { x: number; y: number } | null = null
+  // Every finger or button that is down on the port, and where.
+  private readonly fingers = new Map<number, { x: number; y: number }>()
   private dragged = 0
   private pointer: { x: number; y: number } | null = null
   private looked: { x: number; y: number } | null = null
@@ -108,12 +115,13 @@ export class View {
   private time = 0
   private ripple = 0
   private fresh = true
+  private shadowed = 0
   private of!: Company
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // `canvas` is laid out by the page; the picture is as large as it is.
   static async open(canvas: HTMLCanvasElement, layers: { fx: HTMLElement; spent: HTMLElement; status: HTMLElement; purse: () => HTMLElement }, company: Company, hooks: Hooks, loading: Loading): Promise<View> {
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: hooks.webgl })
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.toneMapping = THREE.NeutralToneMapping
@@ -126,7 +134,7 @@ export class View {
   }
   private constructor(private readonly renderer: THREE.WebGPURenderer, private readonly canvas: HTMLCanvasElement, layers: { fx: HTMLElement; spent: HTMLElement; status: HTMLElement; purse: () => HTMLElement }, private readonly hooks: Hooks) {
     const { scene, camera } = this, { query } = hooks
-    this.sharpness = new Sharpness(renderer, () => this.resize(), query.has('sharp') ? Number(query.get('sharp')) : null)
+    this.sharpness = new Sharpness(renderer, () => this.resize(), query.has('sharp') ? Number(query.get('sharp')) : null, hooks.light ? LIGHTER.pixels : undefined)
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
     scene.environmentIntensity = LIGHT.environmentIntensity
     // The shader that makes smaller copies of a picture (a ship's name) is one the library waits for: it is had first.
@@ -138,6 +146,7 @@ export class View {
     renderer.initTexture(texture)
     ahead(renderer)
     this.sky = new Sky(scene, camera)
+    if (hooks.light) this.sky.sun.shadow.mapSize.multiplyScalar(LIGHTER.shadow)
     scene.matrixWorldAutoUpdate = false
     this.shading = new Shading(renderer, scene, camera, BACK)
     this.water = new Water(this.art?.water)
@@ -239,6 +248,8 @@ export class View {
     this.of = company
     this.stage.show(company)
   }
+  // No more pictures, for there is nothing left to draw them with.
+  stop(): void { void this.renderer.setAnimationLoop(null) }
   leave(id: number, fate: Fate, paid: number): void { this.stage.leave(id, fate, paid) }
   jump(): void { this.stage.jump() }
 
@@ -276,7 +287,7 @@ export class View {
   }
   private approach(share: number): void {
     const { eye } = this, to = this.goal()
-    this.moving = this.held !== null || Math.abs(to.x - eye.x) + Math.abs(to.up - eye.up) > eye.tall * 0.002 || Math.abs(to.tall / eye.tall - 1) > 0.002
+    this.moving = this.fingers.size > 0 || Math.abs(to.x - eye.x) + Math.abs(to.up - eye.up) > eye.tall * 0.002 || Math.abs(to.tall / eye.tall - 1) > 0.002
     for (const key of ['x', 'up', 'tall'] as const) eye[key] += (to[key] - eye[key]) * share
     this.aim()
     this.sky?.follow(eye)
@@ -325,8 +336,8 @@ export class View {
     const { canvas } = this, touch = () => { this.touched = performance.now() }
     for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(kind, touch, { capture: true, passive: true })
     canvas.addEventListener('pointerdown', (event) => {
-      this.held = { x: event.clientX, y: event.clientY }
-      this.dragged = 0
+      this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (this.fingers.size === 1) this.dragged = 0
       canvas.setPointerCapture(event.pointerId)
       // A press on the water leaves a ripple.
       this.under(event.clientX, event.clientY)
@@ -334,19 +345,25 @@ export class View {
       if (hit && this.water.contains(hit.x, hit.z)) this.water.disturb(hit.x, hit.z, -0.012, 0.12)
     })
     canvas.addEventListener('pointermove', (event) => {
-      this.pointer = { x: event.clientX, y: event.clientY }
-      if (!this.held) return
-      const right = event.clientX - this.held.x, down = event.clientY - this.held.y, { height } = this.size
-      this.held = { x: event.clientX, y: event.clientY }
+      const to = { x: event.clientX, y: event.clientY }, from = this.fingers.get(event.pointerId), { height } = this.size
+      // A finger points at nothing until it taps.
+      this.pointer = event.pointerType === 'touch' ? null : to
+      if (!from) return
+      this.fingers.set(event.pointerId, to)
+      const right = to.x - from.x, down = to.y - from.y, [other] = [...this.fingers].filter(([id]) => id !== event.pointerId).map(([, at]) => at)
       this.dragged += Math.hypot(right, down)
-      this.slide(-right / height, down / height)
+      // Two of them take the view along between them, and nearer or further off as they part or meet.
+      this.slide(-right / height / this.fingers.size, down / height / this.fingers.size)
+      if (!other) return
+      const box = canvas.getBoundingClientRect(), apart = ({ x, y }: { x: number; y: number }) => Math.max(20, Math.hypot(x - other.x, y - other.y))
+      this.zoom(Math.log(apart(to) / apart(from)) / Math.log(ZOOM.step), (to.x + other.x) / 2 - box.left, (to.y + other.y) / 2 - box.top)
     })
     canvas.addEventListener('pointerleave', () => {
       this.pointer = null
       this.hooks.onPoint(null, 0, 0)
     })
-    for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, () => { this.held = null })
-    canvas.addEventListener('click', (event) => { if (this.dragged < 6) this.hooks.onPick(this.under(event.clientX, event.clientY)) })
+    for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (event) => { this.fingers.delete(event.pointerId) })
+    canvas.addEventListener('click', (event) => { if (this.dragged < 6) this.hooks.onPick(this.under(event.clientX, event.clientY), event.clientX, event.clientY) })
     canvas.addEventListener('wheel', (event) => {
       // Two fingers move the view whichever way they go. A pinch, which comes as a wheel turned with Control held, zooms.
       event.preventDefault()
@@ -392,7 +409,7 @@ export class View {
     if (rate === 30) this.sharpness.frame(elapsed, (performance.now() - began) / 1000)
   }
   private look(): void {
-    if (!this.pointer || this.held || (this.pointer === this.looked && ++this.waited <= 4)) return
+    if (!this.pointer || this.fingers.size || (this.pointer === this.looked && ++this.waited <= 4)) return
     this.looked = this.pointer
     this.waited = 0
     const target = this.under(this.pointer.x, this.pointer.y)
@@ -403,8 +420,12 @@ export class View {
     const { scene, camera, eye, sky } = this
     scene.updateMatrixWorld()
     if (!all) for (const crowd of this.crowds) crowd.update(eye.x, (eye.tall * camera.aspect) / 2)
-    if (this.hooks.query.has('flat')) {
-      sky.sun.shadow.needsUpdate = true
+    if (this.hooks.light || this.hooks.query.has('flat')) {
+      const now = performance.now()
+      if (all || now - this.shadowed > LIGHTER.stale) {
+        sky.sun.shadow.needsUpdate = true
+        this.shadowed = now
+      }
       return void this.renderer.render(scene, camera)
     }
     this.shading.draw(eye, sky.sun, { all, racing: false, strained: this.sharpness.strained })

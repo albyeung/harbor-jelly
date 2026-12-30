@@ -37,7 +37,7 @@ test('the simulation goes by the time it is given, never by the clock on the wal
 test('nothing that goes wrong is passed over in silence', () => {
   // `game.ts` puts a save aside that cannot be read, and tells the player when there is no room for it or for a new one. `sharpness.ts` does without remembering what it cannot write down.
   // The new game's `store.ts` does with a save what `game.ts` does, and says so where a browser keeps none.
-  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'planner/store.ts': 4, 'sharpness.ts': 2, 'sim/game.ts': 4 })
+  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'planner/store.ts': 5, 'sharpness.ts': 2, 'sim/game.ts': 4 })
 })
 
 test('saving is switched on nowhere but where a save is read', () => {
@@ -54,7 +54,7 @@ test('money moves in `sim/game.ts` alone, where it is counted', () => {
 
 test('every system is moved on by the one loop in `main.ts`, not by a timer of its own', () => {
   // What runs over and over by itself goes on when nobody looks, and is paid for all day long.
-  expect(found(/setInterval\(|setAnimationLoop\(/g)).toEqual({
+  expect(found(/setInterval\(|setAnimationLoop\((?!null)/g)).toEqual({
     'main.ts': 3, // The loop, the play that goes on unseen, and the save every so often.
     'planner/main.ts': 1, // The loop of the new game, which is a page of its own.
     'planner/view.ts': 1, // Its pictures, one after another.

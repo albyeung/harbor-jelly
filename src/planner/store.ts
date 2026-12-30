@@ -1,10 +1,11 @@
 // The save of the new game. It lies beside today's (`harbor-jelly-save-v2`), which this never touches. A save that cannot be read is put aside and never written over, and the
 // last good one is kept beside it.
 import { Company } from '../sim/company'
+import type { Book } from './means'
 
 const KEY = 'harbor-jelly-save-v3', GOOD = `${KEY}-good`, SPOILT = `${KEY}-spoilt`, BEFORE = `${KEY}-before`
 
-export class Store {
+export class Store implements Book {
   // What the player has to be told, if anything went wrong.
   trouble = ''
   // `fresh`: neither read nor write, for testing.
@@ -37,6 +38,15 @@ export class Store {
     }
     if (lost) this.trouble = `Your saved game could not be read. It is put aside, and nothing in it is lost.${this.safe ? '' : ' There was no room for that, so this new game is not being saved.'}`
     return new Company(seed, now)
+  }
+  // Small things kept beside the game, such as how well this machine draws. To lose one costs nothing.
+  get able(): boolean { return this.safe }
+  recall(name: string): string { return this.safe ? localStorage.getItem(`${KEY}-${name}`) ?? '' : '' }
+  remember(name: string, text: string): void {
+    if (!this.safe) return
+    try {
+      localStorage.setItem(`${KEY}-${name}`, text)
+    } catch { /* It is found out again next time. */ }
   }
   save(company: Company): void {
     if (!this.safe) return

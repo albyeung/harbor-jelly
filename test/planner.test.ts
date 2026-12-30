@@ -6,6 +6,7 @@ import { GOODS } from '../src/sim/balance/goods'
 import { Company } from '../src/sim/company'
 import { away, note, page, type Tab } from '../src/planner/pages'
 import { Store } from '../src/planner/store'
+import { Means } from '../src/planner/means'
 import { money, tell } from '../src/planner/words'
 import { seeded } from '../src/sim/random'
 
@@ -122,4 +123,42 @@ test('a browser that keeps nothing is played in all the same, and the player is 
   store.save(c)
   store.clear()
   expect(store.trouble).toContain('won’t keep your game')
+})
+
+test('a port that takes the page down with it is drawn more lightly, and in the end not at all', () => {
+  const visit = (touch: boolean) => new Means(new Store(true), touch)
+  // A computer draws everything, a phone the light way, and stays with it for as long as all goes well.
+  for (const [touch, way] of [[false, 'whole'], [true, 'light']] as const) {
+    kept.delete(`${KEY}-port`)
+    for (let k = 0; k < 5; k++) {
+      const means = visit(touch)
+      expect(means.way).toBe(way)
+      means.begin()
+      means.settled()
+    }
+  }
+  // Whoever goes away while it opens has not been let down by it. A page that is taken away says nothing, and is let off lightly the next time.
+  kept.delete(`${KEY}-port`)
+  const ways: string[] = []
+  for (let k = 0; k < 5; k++) {
+    const means = visit(false)
+    ways.push(means.way)
+    if (means.way !== 'still') means.begin()
+    if (!k) means.settled()
+  }
+  expect(ways).toEqual(['whole', 'whole', 'light', 'still', 'still'])
+  // What works is kept to, and the player may have it all tried again.
+  visit(false).again()
+  visit(false).failed()
+  const lighter = visit(false)
+  lighter.begin()
+  lighter.settled()
+  expect(visit(false).way).toBe('light')
+  visit(false).again()
+  expect(visit(false).way).toBe('whole')
+  // Nonsense in its place does no harm.
+  for (const text of ['', 'x', '9 9', '-3 1', 'NaN 0', '1']) {
+    kept.set(`${KEY}-port`, text)
+    expect(['whole', 'light', 'still'], text).toContain(visit(true).way)
+  }
 })

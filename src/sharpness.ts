@@ -26,8 +26,8 @@ export class Sharpness {
   // The machine falls behind, whatever it is that holds it up: a slow graphics chip, or other programs that want the processor.
   strained = false
 
-  // `fixed` is a share of the screen's pixels each way that never changes, for testing.
-  constructor(private renderer: THREE.WebGPURenderer, private resize: () => void, private fixed: number | null) {
+  // `fixed` is a share of the screen's pixels each way that never changes, for testing. `most` is how many of them are ever drawn to a point of the page.
+  constructor(private renderer: THREE.WebGPURenderer, private resize: () => void, private fixed: number | null, private most = Infinity) {
     try {
       this.level = Math.min(STEPS.length - 1, Math.max(0, Number(localStorage.getItem(KEPT)) || 0))
     } catch { /* Kept for this session only. */ }
@@ -39,7 +39,8 @@ export class Sharpness {
   }
 
   apply(): void {
-    this.renderer.setPixelRatio(Math.max(Math.min(1, window.devicePixelRatio), window.devicePixelRatio * this.share))
+    const all = Math.min(window.devicePixelRatio, this.most)
+    this.renderer.setPixelRatio(Math.max(Math.min(1, all), all * this.share))
   }
 
   // One frame went by: `elapsed` since the last, of which the game itself was busy for `work` seconds.

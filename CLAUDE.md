@@ -69,6 +69,10 @@ anything yet: the money for it comes later.
 - The 3D port acts out the numbers and never touches them: `src/planner/stage.ts` moves the ships (`trader.ts`), cranes, tractors, lorries and trains with the machines of today's game, `stacks.ts` holds what lies on the ground, `grounds.ts` the
   buildings that go up with each point, and `view.ts` the scene, camera and pointer round it all. `sim/port.ts` unloads a ship quicker than cranes can, so she may stay a while after the port has let her go, if nobody waits for her berth
   (`LINGER`), and what the machines cannot do in time comes or goes a unit at a time. Every ship seen is one of the port's own. `test/stage.test.ts` holds all this. Hulls are used again (`rename` in `trader.ts`).
+- In a browser the planner is there at once and waits for nothing: the port is got ready in its own band, behind a picture of it (`src/planner/still.webp`). `means.ts` says how much of it a machine draws: everything, the light way
+  (phones and tablets: no contact shading, a smaller picture of the shadows, two pixels to a point at most) or only the picture. A phone that is asked too much takes the page away and tells nobody, so a mark is left while the
+  port opens, and one that is still there the next time means a step down. WebGPU only in Chrome and its like on a computer; every other browser gets WebGL. None of this holds for the window on the desk. Hold every change to the
+  page against 390, 768 and 844 by 390 points as well; a note comes up with a tap there.
 - Its models are `src/models/traders.ts` (the seven kinds of ship), `cargo.ts` (the 25 goods) and `parts.ts` (what each of the twelve parts puts up). After changing one, `npm run portraits` retakes the card pictures too
   (`src/planner/portraits.ts`; `npm run portraits -- planner` takes only those).
 - Money is in thousands of dollars. The clock goes in beats of 5.36 s and may be owed any number of them. A step of the port is one, two or four beats: a small port works quicker with smaller ships, for the same money an
@@ -78,7 +82,7 @@ anything yet: the money for it comes later.
   fleets (`Line` in `port.ts`), each with goods and a number of its own, and a good's price falls with all the ships that carry it, whichever fleet they are of (`trade`). News holds for 48 hours at least. Falling short costs money and never punishes.
 - Never show a best plan, a score of the plan or an exact "needed, missing, spare": finding out is the game. A part's bar is how full it has been lately, and what goods need is said as a lot, some or a little.
 - Every bad outcome names its cause in plain words. No invented terms, no legend, no chances in per cent.
-- Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`, and today's `hour`, `weather`, `zoom`, `x`, `up`,
+- Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`, `light` (the port as a phone draws it), `still` (only the picture of it), and today's `hour`, `weather`, `zoom`, `x`, `up`,
   `wide`, `flat`, `sharp` and `pictures`.
 
 ## Design rules

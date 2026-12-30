@@ -10,6 +10,7 @@ import { BEAT, type Company } from '../sim/company'
 import { MINUS, PLUS, SLIDERS } from '../icons'
 import { Loading } from '../loading'
 import type { Power } from '../pace'
+import { Means } from './means'
 import { TABS, note, page, standing, type Tab, type View } from './pages'
 import { patch } from './patch'
 import { TAB_PICTURES, part as partPicture } from './pictures'
@@ -19,6 +20,7 @@ import { count, money, span } from './words'
 
 const desk = (window as { desk?: { grow?: (open: boolean) => void; power?: () => Power } }).desk
 const by = (id: string) => document.getElementById(id)!
+const canvas = by('port') as HTMLCanvasElement
 const [bar, sheet, signs, corner, card, menu, hint, wait] = ['bar', 'page', 'signs', 'corner', 'card', 'menu', 'note', 'wait'].map(by)
 // Sets the colours of the page too.
 const loading = new Loading()
@@ -30,9 +32,14 @@ const began = Date.now(), speed = asks('speed') || 1
 const clock = () => began + (Date.now() - began) * speed
 
 const store = new Store(!query.has('fresh'))
+// `light` in the address draws the port as a phone does, and `still` leaves it out.
+// The window on the desk always draws everything, and can be stopped at any moment without that meaning a thing.
+const book = desk ? { able: false, recall: () => '', remember: () => {} } : store
+const means = new Means(book, query.has('light') || (!desk && matchMedia('(pointer: coarse)').matches))
 let port: Port | null = null // The picture of the port, once it is there.
 let air = '' // The colour of the page behind the planner.
 const hung: string[] = [] // Where each sign was hung last.
+let without = false // Whether a still picture stands in for it.
 let open = false, shown = -1, savedAt = 0, sure = false, away = false, behind = false
 let company = begin()
 const view: View = { tab: 'plan', open: '', report: null }
@@ -134,7 +141,8 @@ function save(): void {
 // ---- what is pressed
 
 function show(on: boolean): void {
-  if (on === open) return
+  // In a browser there is nothing under the planner while the port cannot be drawn.
+  if (on === open || (!on && !desk && without)) return
   open = on
   document.body.classList.toggle('open', on)
   sheet.hidden = !on
@@ -237,6 +245,11 @@ const ACTS: Record<string, (at: HTMLElement) => boolean | void> = {
     port?.jump()
     shown = -1
   },
+  again: () => {
+    save()
+    means.again()
+    location.reload()
+  },
   quit: () => {
     save()
     window.close()
@@ -245,6 +258,12 @@ const ACTS: Record<string, (at: HTMLElement) => boolean | void> = {
 document.addEventListener('click', (event) => {
   const at = (event.target as Element).closest<HTMLElement>('[data-do]')
   if (!at?.closest('#menu, #gear')) menu.hidden = true
+  if (finger && event.target !== canvas) {
+    // Nothing can be pointed at with a finger, so a tap brings the note up, and the next one takes it away.
+    const said = at ? null : (event.target as Element).closest<HTMLElement>('[data-tip]')
+    if (said && said !== tip) say(said)
+    else hush()
+  }
   if (!at) return
   if (at.getAttribute('aria-disabled') === 'true' || ACTS[at.dataset.do!](at) === false) {
     at.classList.remove('nope')
@@ -273,6 +292,11 @@ document.addEventListener('keydown', (event) => {
 // ---- the note beside whatever is pointed at
 
 let tip: HTMLElement | null = null
+let finger = false // Whether the last touch was a finger's.
+for (const kind of ['pointerover', 'pointerdown'] as const) document.addEventListener(kind, (event) => {
+  finger = event.pointerType === 'touch'
+  if (finger && event.target === canvas) hush()
+}, true)
 let done: Element | null = null // What was just pressed says nothing until the pointer has been elsewhere.
 function hush(): void {
   tip = null
@@ -296,12 +320,14 @@ function say(at: HTMLElement): void {
   hint.style.top = `${Math.min(top, Math.max(6, innerHeight - high - 6))}px`
 }
 for (const kind of ['pointerover', 'focusin'] as const) document.addEventListener(kind, (event) => {
+  if (finger) return
   const at = (event.target as Element).closest?.<HTMLElement>('[data-tip]')
   if (at !== done) done = null
   if (at && at !== done) say(at)
   else if (kind === 'pointerover') hush()
 })
-document.addEventListener('pointerleave', hush)
+// A finger leaves with every tap.
+document.addEventListener('pointerleave', () => { if (!finger) hush() })
 
 // ---- the port itself
 
@@ -315,8 +341,9 @@ function point(target: Target | null, x: number, y: number): void {
   spot.style.transform = `translate(${x}px, ${y}px)`
   say(spot)
 }
-function pick(target: Target | null): void {
-  if (target && !open) ACTS.plan(signs)
+function pick(target: Target | null, x: number, y: number): void {
+  if (finger) point(target, x, y)
+  else if (target && !open) ACTS.plan(signs)
   menu.hidden = true
   draw()
 }
@@ -332,22 +359,50 @@ function hang(): void {
     ;(sign as HTMLElement).hidden = !at
   }
 }
-// The planner can be played without a picture of the port.
-function goWithout(): void {
-  document.getElementById('load')?.remove()
+// The planner is played just as well over a still picture of the port, which says why it is there.
+function goWithout(tryable: boolean): void {
+  if (without) return
+  without = true
+  port?.stop()
+  port = null
   document.body.classList.add('plain')
+  by('load').innerHTML = `<p>The live port can’t run here. This is a picture of it.</p>${tryable ? '<button class="btn" data-do="again">Try again</button>' : ''}`
+  if (!desk) show(true)
+  draw()
 }
+// Looks after the opening of the port, which can hang as well as fail, and on a phone can take the whole page with it.
+const LONG = 45, SURE = 15 // Seconds without a step forward after which it is given up, and seconds of drawing after which all is taken to be well.
+let heard = '', idle = 0, drawn = 0, looked = 0
+let able = means.way === 'still' // Whether it is worth another try.
+function attend(): void {
+  const now = performance.now(), passed = Math.min(1, (now - looked) / 1000)
+  looked = now
+  if (document.hidden || without) return
+  if (port) {
+    if (drawn < SURE && (drawn += passed) >= SURE) means.settled()
+  } else if (heard !== loading.words) [heard, idle] = [loading.words, 0]
+  else if (heard && (idle += 0.25) > LONG) goWithout(true)
+}
+// WebGPU only where this has been tried with it: in Chrome and its like, on a computer. Every other browser has had WebGL for years.
+const webgl = !desk && (navigator as { userAgentData?: { mobile: boolean } }).userAgentData?.mobile !== false
 async function openPort(): Promise<void> {
-  if (!await drawable()) return
-  const made = await Port.open(by('port') as HTMLCanvasElement, { fx: by('fx'), spent: by('spent'), status: bar, purse: () => document.querySelector<HTMLElement>('#purse .coin') ?? bar }, company, {
-    power: () => desk?.power?.() ?? { battery: false, away: false }, query, onPoint: point, onPick: pick, onFrame: hang,
-    // Opened afresh, but not over and over if there is no getting it back.
+  if (query.has('still') || means.way === 'still') return
+  // The planner is put on the screen first.
+  await loading.next('Opening the port', 0.02)
+  if (!await drawable(webgl)) return
+  able = true
+  means.begin()
+  const made = await Port.open(canvas, { fx: by('fx'), spent: by('spent'), status: bar, purse: () => document.querySelector<HTMLElement>('#purse .coin') ?? bar }, company, {
+    power: () => desk?.power?.() ?? { battery: false, away: false }, query, light: means.way === 'light', webgl, onPoint: point, onPick: pick, onFrame: hang,
+    // Opened afresh, and more lightly if it did not last. Where nothing can be remembered that could go on for ever.
     onLost: () => {
-      if (performance.now() < 60_000) return
       save()
-      location.reload()
+      if (drawn < SURE) means.failed()
+      if (drawn >= SURE || book.able) location.reload()
+      else goWithout(true)
     },
   }, loading)
+  if (without) return made.stop()
   made.fx.onLand = () => {
     drawBar()
     jolt('bump')
@@ -368,18 +423,30 @@ function jolt(how: string): void {
   purse.classList.add(how)
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) save() })
-window.addEventListener('pagehide', save)
+// Whoever looks away or goes while the port opens has not been let down by it.
+const leave = () => {
+  save()
+  means.settled()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) leave()
+  else if (able && !without && drawn < SURE) means.begin()
+})
+window.addEventListener('pagehide', leave)
 window.addEventListener('resize', () => { shown = -1 })
-setInterval(turn, 250)
+setInterval(() => {
+  attend()
+  turn()
+}, 250)
 turn()
-// In a browser there is room for the planner from the start.
-if (query.has('open') || (!desk && innerHeight > 560)) {
+// In a browser the planner is there from the start.
+document.body.classList.toggle('web', !desk)
+if (query.has('open') || !desk) {
   show(true)
   view.tab = query.get('open') as Tab || 'plan'
   draw()
 }
 // If it goes wrong on the way, the error is told and the planner can be played all the same.
-void openPort().finally(() => { if (!port) goWithout() })
+void openPort().finally(() => { if (!port) goWithout(able) })
 // For looking at in the console, and for the tests in a browser.
 Object.assign(window, { harbor: { get company() { return company }, get port() { return port }, turn, draw } })
