@@ -21,7 +21,7 @@ own, and they share the port that is drawn. Whatever is said about the game with
 4. **What is true in sight is true out of sight.** Only the port on screen is run (`Terminal`); every other is averages (`Quiet`, by `outlook.ts`). The user decided this. A rule is written once, on `Port` or `Game`, and asked by both.
 5. **Chance in the simulation comes only from `src/sim/random.ts`** (and `Terminal.roll`, a port's own), never `Math.random`; time only from the seconds it is given and `game.time`, which does not begin at 0.
 6. **One loop** for each game, in its `main.ts`. Nothing else may run over and over by itself: be moved on by `update`, `show`, `scenery` or the panel's `refresh`, which rest when they should. The few exceptions are listed in `test/rules.test.ts`.
-7. **Faster is never different.** A change for speed leaves every game as it was, step by step (`docs/verification.md`). What does not come out alike is taken out and brought to the user: whether the game may change is theirs to say.
+7. **Neither faster nor simpler is ever different.** A change for speed or for tidiness leaves every game as it was, step by step (`docs/verification.md`). What does not come out alike is taken out and brought to the user: whether the game may change is theirs to say.
 8. **What nobody has decided is asked, not settled in passing:** `docs/invariants.md`, section 5, and `docs/economy-questions.md`, which is open for the user.
 9. **No paid machine, and nothing else that costs money, without the user's word.**
 10. **The repository is public.** What is not to be seen yet is not pushed.
@@ -42,6 +42,8 @@ own, and they share the port that is drawn. Whatever is said about the game with
 - `src/main.ts` has the loop, the scenery of each port and what the pointer does; `src/ui.ts` the panel; `src/city.ts` Málaga's own town and its panel.
 - `src/models/` and `src/malaga/` are what things look like, built with `src/kit.ts` and coloured from `src/style.ts`. They ask nothing of the game at work.
 - **What both games show or do alike has one owner, and a change there is seen in both:** the camera (`lens.ts`), the first picture (`rehearsal.ts`), what moves by itself round the port (`Harbor.update`, `Water.stir`, `Folk`), the roads (`sim/traffic.ts`), and a ship on the water (`sim/hull.ts`).
+- **One thing has one home and one name.** Look for what already does it before writing anything, by what it does and not by what you would call it. What takes the place of something takes it out in the same change. What can be worked out is not
+  remembered beside it. A word means one thing in both games. But two rules that only come to the same today stay two.
 - Nearly every file opens with a comment on what it is and why, and constants say what they are for. Read that before looking for a document.
 
 ## Where to look

@@ -14,10 +14,10 @@ Answer each in a line, in the plan or the commit. Where one has no good answer t
 
 1. **Right:** which laws does it touch, and does it need one of its own? What is not decided is asked, not guessed.
 2. **With the rest:** what does it do to rush jobs, the player's own ships, the other yards, god mode, time away, a port out of sight?
-3. **Whose it is:** which one object owns each thing it remembers, is it saved, and what does an old save give?
+3. **Whose it is:** which one object owns each thing it remembers, is it saved, and what does an old save give? Can it be worked out from what is remembered already?
 4. **What it costs:** does it grow with ports, boxes, vehicles or pictures? How often is it worked out, and why?
 5. **Seen or unseen:** does it come out the same undrawn?
-6. **Again:** what is there already that does it, and what will the next feature get from it for free?
+6. **Again:** what is there already that does it, or half of it? Look for the figures, the units and the callers, not only for the name: what was found twice here nearly always had two names. What will the next feature get from it for free?
 7. **Shown to be so:** which test would fail if it were wrong?
 8. **Going wrong:** what happens after a month of running, and if it breaks, who is told?
 
@@ -44,6 +44,7 @@ After adding, changing or reordering a design in Málaga's town: `npm run portra
 
 ## Before it is done
 
+- [ ] What it takes the place of is gone: the code, its options, its styles and its words. Nothing in it is there for a caller that does not exist.
 - [ ] Its laws are in `docs/invariants.md`, its moves in `test/ports.ts` (how: `docs/verification.md`), and each new test has been seen to fail with the thing broken.
 - [ ] Whoever looks away and comes back, over and over, gains nothing and loses nothing by it.
 - [ ] It is felt out of sight, or stands in `test/rules.test.ts` with its reason.

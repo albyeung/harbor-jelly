@@ -19,6 +19,10 @@ Whatever takes more than some two minutes and is not about this computer runs on
 `submit plays --against=main` every figure written down on the way (cash, permits, trust, wages, queues, ships late and turned away, every five minutes or `--every=1m`). All have to be alike. What the harness does not write
 down it does not compare, so for anything deep in `Terminal` compare the whole state at every step as well (done once: `docs/history/performance-2026-12.md`, 2026-12-28), and break the new version on purpose to see the comparison notice.
 
+**Nor does a change for simplicity.** Put the old version beside the new one (`git worktree add ../was main`), give both the same test that writes the state every few seconds, and compare the files. Models: every point, colour and place of what is built, as one
+figure for each. Pictures: with the clock and all chance held still (Playwright's `page.clock`, a `Math.random` that goes by the moment), and twice from the old version first, to know what differs by itself. Where chance is meant to be drawn differently, put that one
+draw back for the comparison. Done so on 2026-12-30 it showed three changes that the compiler and the quick tests had let through, one of them a wake a tenth too strong.
+
 ## The tests that make things up
 
 - `test/ports.ts` makes up companies (`setups`) and what a player can press (`decisions`, `moves`), as plain data. `quote()` says what each ought to cost.
@@ -121,10 +125,13 @@ It breaks the code in small ways and sees whether a test notices. It is not inst
 Give it single functions, and in that config only the tests that are about them: 165 breaks took two minutes with the quick tests and would have taken twenty with `play.test.ts`. Its first run showed that nothing said how much
 time away has to pay, nor that a voyage costs money.
 
-## Tools looked at (2026-12-26)
+## Tools looked at (2026-12-26 and 2026-12-30)
 
 Taken: fast-check (found two unknown faults on its first day: time lost at every visit, and docks paid too much out of sight) and oxlint with tsgolint, whose type-aware half works with TypeScript 7.
 
 Turned down: typescript-eslint (wants TypeScript below 6.1), dependency-cruiser (does not know TypeScript 7.0 and says "no violations" having read 0 files), ast-grep (56 MB for what a line in `rules.test.ts` does), knip as a
 dependency (its finds were exports used in one file; worth `npx knip` before a big clear-out), the Trail of Bits skills (CC BY-SA would come along) and the PR Review Toolkit (parts for other projects); the audit skill asks the same questions. Look at the first two again only if
 oxlint lets something through.
+
+Tried on the whole code on 2026-12-30, with `npx`, and not kept: jscpd (what it finds is lines alike: 19 places, 0.4% of `src`, none of them a rule written twice), knip again (nothing: every export is used) and ast-grep (good for a
+question asked once). None of them found what was worth finding, which was one thing under two names: that took reading. Of Cursor's pstack only its questions were of use, and `harbor-audit` asks them.

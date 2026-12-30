@@ -62,6 +62,21 @@ test('every system is moved on by the one loop of its game, not by a timer of it
   })
 })
 
+test('a port is put to work, or to rest, in `sim/operations.ts` alone, whoever runs the game', () => {
+  // The game, the tests' game and the playtests' each did it for themselves once, and had to be changed together.
+  expect(found(/new (?:Terminal|Quiet)\(/g)).toEqual({ 'sim/operations.ts': 2 })
+})
+
+test('the two games know nothing of each other\'s economy, and what they share knows neither', () => {
+  // What both need of a port (its roads, its quay, what a ship does on the water) has a file of its own that either may use.
+  const planner = /^planner\/|^sim\/(company|port|news|plan|self|stint)\.ts$|^sim\/balance\//
+  const others = SOURCES.filter((file) => !planner.test(file))
+  expect(found(/from '[./]*(?:planner\/\w+|(?:sim\/)?(?:company|port|news|plan|self|stint))'/g, others)).toEqual({})
+  expect(found(/from '[./]*(?:ui|main|(?:sim\/)?(?:terminal|quiet|outlook|events|operations|ledger))'/g, SOURCES.filter((file) => planner.test(file)))).toEqual({
+    'planner/stage.ts': 1, // `TICK`, the length of a step.
+  })
+})
+
 test('colours are named in `style.ts` and nowhere else', () => {
   expect(Object.keys(found(/(['"`])#[0-9a-f]{3,8}\1|0x[0-9a-f]{6}\b/gi))).toEqual(['style.ts'])
 })
