@@ -117,9 +117,9 @@ interface Cloud {
 interface Lights { sun: THREE.Mesh; moon: THREE.Mesh; shells: Shell[] }
 // One firework after another out of the same tube: where the present one goes off, how big it gets and when it was lit.
 interface Shell { heads: THREE.Mesh[]; rocket: THREE.Mesh; lit: number; wait: number; x: number; y: number; size: number; head: number }
-// How long a firework climbs, stays open and takes to fade, in seconds.
 // How much faster things that would flash at full speed go: at fifty times life a firework takes about a second, not a tenth of one.
 export const hurry = (speed: number): number => Math.max(1, speed) ** 0.35
+// How long a firework climbs, stays open and takes to fade, in seconds.
 const FLIGHT = { climb: 1.3, open: 1.1, fade: 2.2 }
 
 // The backdrop behind the diorama and the light that goes with it: the hour, the weather, the lamps.

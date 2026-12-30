@@ -5,7 +5,7 @@ import { fuse, mat, slab } from './kit'
 import { LANE_EAST, LANE_WEST, ROAD } from './sim/layout'
 import { C } from './style'
 
-const PAINT = 0.0016
+const MARK = 0.0016
 const MIDDLE = (LANE_EAST + LANE_WEST) / 2
 
 // An arrow on the road, pointing the way the lane goes.
@@ -16,7 +16,7 @@ function arrow(x: number, y: number, z: number, way: number): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), mat(C.white, 0.95))
   // Mirrored, it would face the ground.
   if (way < 0) (mesh.geometry.index!.array as Uint16Array).reverse()
-  mesh.position.set(x, y + PAINT, z)
+  mesh.position.set(x, y + MARK, z)
   mesh.receiveShadow = true
   return mesh
 }
@@ -26,7 +26,7 @@ function arrow(x: number, y: number, z: number, way: number): THREE.Mesh {
 // how far back the group it goes into has been set.
 export function carriageway(x0: number, x1: number, y: number, town = false, back = 0): THREE.Group {
   const g = new THREE.Group()
-  const strip = (from: number, to: number, z: number, w: number, color: string, h = PAINT) => g.add(slab(from, to, y, y + h, z - w / 2 - back, z + w / 2 - back, color))
+  const strip = (from: number, to: number, z: number, w: number, color: string, h = MARK) => g.add(slab(from, to, y, y + h, z - w / 2 - back, z + w / 2 - back, color))
   g.add(slab(x0, x1, y - 0.004, y, ROAD.z0 - back, ROAD.z1 - back, C.asphalt))
   for (const z of [ROAD.z0 + 0.014, ROAD.z1 - 0.014]) strip(x0, x1, z, 0.006, C.white)
   if (town) {

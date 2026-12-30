@@ -168,14 +168,14 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const asks = calls.map((call) => job(call.ship, call.unload, call.load, call.cargo))
   const yardAt = (high: number) => [5, 1].map((row) => yardLift(gantry, tiers, straddle, FIT.dig * high, row))
 
-  // Seconds of work on a ship while so many are worked on at once, the yard cranes being busy so much of their time (`rush`) and only a
+  // Seconds of work on a ship while so many are worked on at once, the yard cranes being busy so much of their time (`pressed`) and only a
   // share `fed` of her exports being there.
-  const work = (call: Job, working: number, rush: number, fed: number, [inward, outward]: Stow[]) => {
+  const work = (call: Job, working: number, pressed: number, fed: number, [inward, outward]: Stow[]) => {
     const load = call.load * fed
     const { trips: [off, on], lifts } = cargo(call.ship, call.unload, load, trip, hook)
     const [some, more] = [call.unload / Math.max(1, off), load / Math.max(1, on)]
     const [stores, fetches] = [Math.ceil(some / stow - 1e-6), Math.ceil(more / stow - 1e-6)]
-    const queue = (Math.min(rush, 0.9) / (1 - Math.min(rush, 0.9)) / 2) * inward.store
+    const queue = (Math.min(pressed, 0.9) / (1 - Math.min(pressed, 0.9)) / 2) * inward.store
     let driven = 0
     const alone = call.quay.map(({ team, lift }, at) => {
       const again = lift.fetch + 2 * lift.across + lift.set
@@ -212,7 +212,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const cast = SAIL.side / quick
   const away = cast + mean(passages.map((one) => one.out))
   const block = come + cast + mean(passages.map((one) => one.clear))
-  let [working, room, moor, crowd, load, rush, fed, high] = [Math.max(0.5, 0.6 * berths), 1, come + away, [1], 0, 0, 1, 1]
+  let [working, room, moor, crowd, load, pressed, fed, high] = [Math.max(0.5, 0.6 * berths), 1, come + away, [1], 0, 0, 1, 1]
   let stays: number[] = []
   if (calls.length && quays.length) for (let k = 0; k < 20; k++) {
     // One ship at a time has the channel. The wait for it is that of any queue with one server whose jobs all take the same time.
@@ -220,14 +220,14 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     moor = come + away + (taken$ * block) / 2 / (1 - taken$)
     const was = [working, room, fed, high]
     const yard = yardAt(high)
-    const jobs = asks.map((ask) => work(ask, Math.max(0.5, working), rush, fed, yard))
+    const jobs = asks.map((ask) => work(ask, Math.max(0.5, working), pressed, fed, yard))
     stays = jobs.map(({ time }, n) => time + moor + calls[n].wait)
     load = sum(calls.map((call, n) => call.often * stays[n]))
     crowd = settle(load, berths, FIT.even, orderly)
     const busy = Math.min(load, taken(crowd, berths))
     room = busy / load
     working = (working + (busy * sum(calls.map((call, n) => call.often * jobs[n].time))) / load) / 2
-    rush = (rush + (room * sum(calls.map((call, n) => call.often * jobs[n].lifted))) / port.blocks.length) / 2
+    pressed = (pressed + (room * sum(calls.map((call, n) => call.often * jobs[n].lifted))) / port.blocks.length) / 2
     // In a yard full of imports there is no room to set an export down.
     fed = (fed + Math.min(1, (lorries * lorry) / Math.max(1e-6, room * asked)) * (1 - full)) / 2
     if (fed > 0.995) fed = 1
@@ -280,7 +280,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const landed = lines.map((line, k) => often[k] * room * line.unload)
   const queue = sum(crowd.map((odd, n) => odd * Math.max(0, n - berths)))
   const allow = sum(lines.map((line) => line.load))
-  const each = (kind: CargoId) => work(job('feeder', 20, 16, kind), Math.max(0.5, working), rush, fed, yardAt(high)).time / 36
+  const each = (kind: CargoId) => work(job('feeder', 20, 16, kind), Math.max(0.5, working), pressed, fed, yardAt(high)).time / 36
   return {
     pays: lines$ + sum(yards.map((yard) => yard.pays)),
     boxes: sum(lines.map((_, k) => often[k] * room * boxes[k])),

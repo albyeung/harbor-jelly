@@ -156,13 +156,13 @@ if (params.has('cranes')) {
   game.port.cranes = game.port.cranes.map((_, berth) => cranes[berth] ?? 0)
   game.port.levels.crane = cranes.reduce((sum, n) => sum + n, 0) - 1
 }
-// ?town=<n> takes every place in the town that many steps, or as far as it goes.
 // ?wares=peaches,coffee deals in those of the market's goods, both ways.
 if (params.has('wares')) {
   const ids = params.get('wares')!.split(',').filter((id): id is WareId => WARES.some((ware) => ware.id === id))
   Object.assign(game.port.trade, { owned: [...ids], in: ids.slice(0, 2), out: ids.slice(-2) })
 }
 // ?goods=<n> does the same for the goods yard.
+// ?goods=<n> and ?town=<n> take every building of the goods yard or the town that many steps, or as far as it goes.
 if (params.has('goods')) for (const { id, max } of GOODS) game.port.levels[id] = Math.min(max, Number(params.get('goods')))
 if (params.has('town')) for (const { id, max } of TOWN) game.port.levels[id] = Math.min(max, Number(params.get('town')))
 // Where the town has designs of its own it takes levels, and from ?town=8 the sights and the cats too.
@@ -333,10 +333,10 @@ let skyOver: Port | null = null
 // then and the picture would stand still for good, so the page is opened afresh. Not over and over, if there is no getting it back.
 renderer.onDeviceLost = ({ message }: { message: string }) => {
   const now = Date.now()
-  const lately = (JSON.parse(sessionStorage.getItem('lost') ?? '[]') as number[]).filter((at) => now - at < 120000)
-  console.warn('graphics lost', lately.length, message)
-  if (lately.length > 2) return
-  sessionStorage.setItem('lost', JSON.stringify([...lately, now]))
+  const lost = (JSON.parse(sessionStorage.getItem('lost') ?? '[]') as number[]).filter((at) => now - at < 120000)
+  console.warn('graphics lost', lost.length, message)
+  if (lost.length > 2) return
+  sessionStorage.setItem('lost', JSON.stringify([...lost, now]))
   ops.save()
   setTimeout(() => location.reload(), 600)
 }

@@ -48,14 +48,15 @@ const LENGTH = BLOCK.x1 - BLOCK.x0
 // About four stones and a dozen weed blades to every unit of seabed.
 const STONES = Math.round(LENGTH * 7)
 const WEEDS = Math.round(LENGTH * 4) * 5
-const PAINT = 0.0015
+// How thick a mark on the ground is.
+const MARK = 0.0015
 // The light masts of the yard stand behind the yard cranes' back rail.
 const MAST_Z = YARD_CRANE.back - 0.06
 const random = rand(7)
 
 // A flat mark painted on the ground.
 function paint(x0: number, x1: number, z0: number, z1: number, color: string, y = GROUND_Y): THREE.Mesh {
-  return slab(x0, x1, y, y + PAINT, z0, z1, color)
+  return slab(x0, x1, y, y + MARK, z0, z1, color)
 }
 
 function ground(g: THREE.Group, art: Art | null): void {

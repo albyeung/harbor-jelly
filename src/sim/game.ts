@@ -73,6 +73,7 @@ export interface Upgrade {
   // boxes a better good takes here.
   delta: (level: number, fill?: number) => string
   effect?: (level: number) => string
+  // How many levels there are, where that is the same at every port. `Port.maxLevel` knows for all of them.
   max: number
   cost: (level: number) => number
   permits?: (level: number) => number
@@ -772,10 +773,10 @@ export function passage(a: PortDef, b: PortDef): number {
 export const PACE = [{ within: 0.5, pays: 2, name: 'Express' }, { within: 0.75, pays: 1.5, name: 'Fast' }]
 export const STREAK = { step: 0.05, most: 10 }
 
-// How long everything that runs by the clock at a port still has to go as the game is closed, in seconds. The wages count up.
 // The rare decisions (`events.ts`), as the save keeps them: when the next one is due, and the one the player has yet to answer. `purse` is what the port
 // had as it came up, which its price goes by.
 export interface Deciding { next: number | null; open: { kind: string; port: string; purse: number; until: number } | null }
+// How long everything that runs by the clock at a port still has to go as the game is closed, in seconds. The wages count up.
 interface Clocks { wages: number; ask: number | null; rush: number; typhoon: number | null; calm: number; hold: number; storm: number; gate: number; pardon: number }
 
 interface PortSave {
@@ -806,9 +807,9 @@ interface PortSave {
   trade: Dealings
 }
 
-// What a plain box is worth at a port. Its first line pays a third more than that, for a ship that brings so few.
 // About the most boxes a minute a finished port has been measured to move.
 const FULL_QUAY = 160
+// What a plain box is worth at a port. Its first line pays a third more than that, for a ship that brings so few.
 const plainFee = (def: PortDef): number => Math.round(def.contracts[0].fee * 0.75)
 
 // One terminal the player owns or can buy: what is built there, who calls, and how it has done.

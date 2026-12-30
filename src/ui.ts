@@ -90,9 +90,9 @@ const LINKS: Record<ChainStage, string> = { Berth: 'berths', Cranes: 'cranes', Y
 const COLORS: Record<ChainStage | 'Town' | 'Goods', keyof typeof C> = {
   Berth: 'signalBlue', Cranes: 'signalRed', Yard: 'amber', Gate: 'green', Town: 'berry', Goods: 'violet',
 }
-// Names too long to stand on a card.
 // What a new port already has of the things that are counted.
 const GIVEN: Partial<Record<UpgradeId, number>> = { carrier: 1, yardBlock: 2 }
+// Names too long to stand on a card.
 const SHORT: Partial<Record<UpgradeId, string>> = { berth: 'New berth', yardCrane: 'Faster lifts' }
 
 // Where the camera goes while the panel is open: the point along the port that belongs in the clear part of the
@@ -192,10 +192,10 @@ export interface UIOptions {
 
 // What the interface needs from the world outside it.
 export interface UIHooks {
-  // The running terminal of a port, or null for a port not bought yet.
+  // A port at work, or null for one that is out of sight or not bought yet.
+  terminal: (port: Port) => Terminal | null
   // Ships offshore at a port that is out of sight.
   waiting: (port: Port) => number
-  terminal: (port: Port) => Terminal | null
   // Put another owned port on screen.
   travel: (index: number) => void
   // A port was just bought and needs building.
