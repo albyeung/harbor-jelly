@@ -3,7 +3,7 @@
 import { sharedly } from './steady'
 import * as THREE from 'three/webgpu'
 import { attribute, float, normalView, positionViewDirection, uniform, uv, vertexColor } from 'three/tsl'
-import { C } from './style'
+import { C, PITCH } from './style'
 
 // Things with no body (the backdrop, rain, glows) are drawn on this layer, which contact shading and the pointer leave out.
 export const AIR = 1
@@ -21,9 +21,8 @@ export function darken(how: number): void {
 export type Lamp = [x: number, y: number, z: number, r: number, color: string]
 
 // The camera always looks the same way, so a glow can simply be a sheet that faces it.
-const TILT = THREE.MathUtils.degToRad(24)
-const UP = new THREE.Vector3(0, Math.cos(TILT), -Math.sin(TILT))
-const NEARER = new THREE.Vector3(0, Math.sin(TILT), Math.cos(TILT))
+const UP = new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH))
+const NEARER = new THREE.Vector3(0, Math.sin(PITCH), Math.cos(PITCH))
 
 const veil = (): THREE.MeshBasicNodeMaterial => {
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
@@ -76,9 +75,9 @@ function sheets(glows: Glow[]): THREE.Mesh {
 const flat = (x: number, y: number, z: number, rx: number, rz: number, color: string, power: number): Glow =>
   ({ at: new THREE.Vector3(x, y, z), right: new THREE.Vector3(rx, 0, 0), up: new THREE.Vector3(0, 0, -rz), color, power })
 
-// The glow of every lamp in a fused model, as one mesh to be added to it; null if it has none. `scale` is how much the
+// Gives a fused model the glow of every lamp in it, as one mesh more. `scale` is how much the
 // model is enlarged when it is set down. With a `floor`, tall white lamps throw a pool of light on it.
-export function gleam(model: THREE.Object3D, { scale = 1, floor, extra = [] }: { scale?: number; floor?: number; extra?: Glow[] } = {}): THREE.Mesh | null {
+export function gleam(model: THREE.Object3D, { scale = 1, floor, extra = [] }: { scale?: number; floor?: number; extra?: Glow[] } = {}): void {
   const glows: Glow[] = [...extra]
   const lit = new Set<string>()
   const lamps = model.children.flatMap(({ userData }) => (userData.lamps ?? []) as Lamp[])
@@ -111,7 +110,7 @@ export function gleam(model: THREE.Object3D, { scale = 1, floor, extra = [] }: {
     const wide = Math.min(0.75 / scale, high * 1.15)
     glows.push(flat(x, floor! + 0.008 / scale, z, wide, wide * 0.8, color, 0.8))
   }
-  return glows.length ? sheets(glows) : null
+  if (glows.length) model.add(sheets(glows))
 }
 
 // Lights along a ship's side, drawn out over the water below them.

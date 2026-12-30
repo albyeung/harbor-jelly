@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { BOX, ball, chip, cyl, fuse, rbox } from '../kit'
+import { BOX, ball, chip, cyl, mat, oneOfMany, rbox } from '../kit'
 import { C } from '../style'
 import { WARES, type WareId } from '../sim/wares'
 
@@ -23,7 +23,7 @@ export const WARE: Record<WareId, () => THREE.Group> = {
     for (const y of [-0.024, -0.004, 0.016]) for (const z of [-1, 1]) g.add(chip(l, 0.013, 0.006, C.ochre, 0, y, z * (w / 2 - 0.003)))
     for (const y of [-0.024, -0.004, 0.016]) for (const x of [-1, 1]) g.add(chip(0.006, 0.013, w, C.ochre, x * (l / 2 - 0.003), y, 0))
     for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) {
-      const fruit = new THREE.Mesh(new THREE.IcosahedronGeometry(0.0145, 1), ball(1, (i + k) % 3 ? C.wrasse : C.coral).material)
+      const fruit = new THREE.Mesh(new THREE.IcosahedronGeometry(0.0145, 1), mat((i + k) % 3 ? C.wrasse : C.coral))
       fruit.castShadow = true
       fruit.position.set(-0.066 + i * 0.0265, 0.021 + ((i * 7 + k * 3) % 3) * 0.002, -0.024 + k * 0.024)
       g.add(fruit)
@@ -66,7 +66,7 @@ export const WARE: Record<WareId, () => THREE.Group> = {
     posts(C.white, g)
     const tones = [C.pink, C.coral, C.signalYellow, C.white, C.violet]
     for (let i = 0; i < 7; i++) for (let k = 0; k < 3; k++) {
-      const bloom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.0125, 1), ball(1, tones[(i + k * 2) % 5]).material)
+      const bloom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.0125, 1), mat(tones[(i + k * 2) % 5]))
       bloom.castShadow = true
       bloom.position.set(-0.069 + i * 0.023, 0.016, -0.024 + k * 0.024)
       g.add(bloom)
@@ -117,15 +117,5 @@ export const WARE: Record<WareId, () => THREE.Group> = {
   },
 }
 
-const made = new Map<number, { geometry: THREE.BufferGeometry; material: THREE.Material }>()
 // The finished model of a ware, by the number its boxes go by.
-export function wareModel(livery: number): { geometry: THREE.BufferGeometry; material: THREE.Material } {
-  let model = made.get(livery)
-  if (!model) {
-    const parts = fuse(WARE[WARES.find((ware) => ware.livery === livery)!.id]()).children as THREE.Mesh[]
-    if (parts.length !== 1) throw new Error('A ware has to be plain paint all over')
-    model = { geometry: parts[0].geometry, material: parts[0].material as THREE.Material }
-    made.set(livery, model)
-  }
-  return model
-}
+export const wareModel = oneOfMany((livery) => WARE[WARES.find((ware) => ware.livery === livery)!.id]())

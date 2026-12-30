@@ -3,17 +3,18 @@
 import * as THREE from 'three/webgpu'
 import { BLOCK, LAND_Z0, QUAY_TOP, TERMINAL_X1, bulb, chip, cyl, rand, rbox, slab } from './kit'
 import { COUNTRIES, car, house, tree } from './shore'
+import { SITE } from './models/town'
 import type { Look } from './sim/game'
 import { C } from './style'
 
 const PAINTS = [C.white, C.teal, C.cream, C.amber, C.paleBlue, C.berry]
 const WALL = BLOCK.z0
 
-// `art` is 'malaga' for the look that has been drawn for it.
-export function terrace(look: Look, art: string): THREE.Group {
+// How high it stands. `malaga` is for the town with designs of its own.
+export const terraceTop = (malaga: boolean): number => (malaga ? SITE.terrace : 0.3)
+export function terrace(look: Look, malaga: boolean): THREE.Group {
   const country = COUNTRIES[look]
-  const malaga = art === 'malaga'
-  const top = malaga ? 0.34 : 0.3
+  const top = terraceTop(malaga)
   const chance = rand(131)
   const g = new THREE.Group()
   const [x0, x1] = [BLOCK.x0, TERMINAL_X1]

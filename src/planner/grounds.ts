@@ -47,8 +47,7 @@ export class Grounds {
     }
     discard(this.joined)
     this.joined = trim(fuse(still, LENGTHS))
-    const shine = gleam(this.joined, { floor: QUAY_TOP })
-    if (shine) this.joined.add(shine)
+    gleam(this.joined, { floor: QUAY_TOP })
     this.group.add(this.joined)
     this.update(0)
   }

@@ -44,7 +44,9 @@ function melt(lumps: Lump[], field: Field, sides = 18): THREE.BufferGeometry {
 }
 
 // A long heap as one skin, wound round a spine along x: a heap this shape has no creases to hide.
-function sheath(field: Field, reach: number, y0: number, slices = 40, sides = 20): THREE.BufferGeometry {
+// How many slices it is cut into, and sides each has.
+const [slices, sides] = [40, 20]
+function sheath(field: Field, reach: number, y0: number): THREE.BufferGeometry {
   const inside = (x: number) => field(x, y0, 0) < 0
   const end = (way: number): number => {
     let [out, within] = [way * reach, 0]

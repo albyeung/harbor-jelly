@@ -4,7 +4,7 @@ import { GOODS } from '../sim/balance/goods'
 import { CLASSES, ROW_PITCH, deckOf, type ClassId, type ShipClass } from '../sim/layout'
 import { C, FINISH } from '../style'
 import { LIQUID } from './cargo'
-import { bayXs, inLine, inTrim, layer, rigFor, shipBody, waterline, type Berthing, type Fit } from './ships'
+import { bayXs, houseOf, inLine, inTrim, layer, rigFor, shipBody, waterline, type Berthing, type Fit } from './ships'
 
 // The seven kinds of ship of the new game, each in three sizes. A container ship and a refrigerated one are the original's; the rest have her hull, her house and her funnel, and between them
 // what their own trade needs. Whoever draws one asks here for her measures, and for the places on her where cargo stands.
@@ -147,14 +147,14 @@ export function trader(kind: number, size: number, good: number, line: number, n
     const body = shipBody(CLASSES[IDS[size]], rig, paint)
     return { spec, body, berths: { xs: bayXs(CLASSES[IDS[size]], rig.plan), rows: spec.rows, pitch: ROW_PITCH, tiers: spec.tiers, floor: deck }, ramp: null, pipes: 0, ink: inkOf(kind), paint }
   }
-  const back = -length / 2, house = [0.15, 0.19, 0.23][size], fore = length * [0.34, 0.35, 0.36][size]
+  const back = -length / 2, deckhouse = back + 0.12 + houseOf(CLASSES[IDS[size]]), fore = length * [0.34, 0.35, 0.36][size]
   const stowed = (from: number, to: number): number[] => sum(from, to, spec.bays)
   const fit: Fit = { key: `${kind}|${size}|${kind === TANKER ? good : 0}`, age: size === 0 ? 1 : 2, high: [0.17, 0.22, 0.3][size], fore, deck: () => {} }
   let berths: Berths = { xs: [], rows: 0, pitch: ROW_PITCH, tiers: 0, floor: deck }, hang: THREE.Object3D | null = null
   if (kind === TANKER) {
     fit.deck = (at) => tanks(at, [3, 4, 4][size], LIQUID[GOODS[good]?.id] ?? C.steel)
   } else if (kind === BULK) {
-    const [from, to] = [back + 0.12 + house, fore - 0.03], hold = { wide: ((to - from) / spec.bays) * 0.76, deep: beam * 0.62, high: [0.03, 0.036, 0.046][size] }
+    const [from, to] = [deckhouse, fore - 0.03], hold = { wide: ((to - from) / spec.bays) * 0.76, deep: beam * 0.62, high: [0.03, 0.036, 0.046][size] }
     berths = { xs: stowed(from, to), rows: spec.rows, pitch: Math.min(ROW_PITCH, hold.deep / spec.rows), tiers: spec.tiers, floor: deck + 0.006, hold }
     fit.deck = (at) => holds(at, berths.xs, hold)
   } else if (kind === COURIER) {
@@ -167,7 +167,7 @@ export function trader(kind: number, size: number, good: number, line: number, n
     berths = { xs: stowed(back + 0.24, fit.fore - 0.02), rows: spec.rows, pitch: 0.085, tiers: 1, floor: deck + high * 0.97 + 0.018 }
     fit.deck = (at) => garage(at, spec, high, berths.xs)
     hang = ramp(size)
-    hang.position.set(back * 1.0 + 0.02, deck + 0.02, -beam * 0.22)
+    hang.position.set(back + 0.02, deck + 0.02, -beam * 0.22)
   } else {
     Object.assign(fit, { bow: true, fore: length * 0.3, high: [0.17, 0.22, 0.29][size] })
     berths = { xs: stowed(back + 0.24, fit.fore - 0.04), rows: spec.rows, pitch: 0.098, tiers: spec.tiers, floor: deck + 0.008 }
@@ -175,7 +175,7 @@ export function trader(kind: number, size: number, good: number, line: number, n
   }
   const body = shipBody(spec, { ...rigFor(spec), funnel: kind % 3 }, paint, fit)
   if (hang) body.add(hang)
-  return { spec, body, berths, ramp: hang, pipes: amidships(back + 0.12 + house, fore, [3, 4, 4][size]), ink: inkOf(kind), paint }
+  return { spec, body, berths, ramp: hang, pipes: amidships(deckhouse, fore, [3, 4, 4][size]), ink: inkOf(kind), paint }
 }
 export const slotAt = ({ xs, rows, pitch, floor }: Berths, col: number, tier: number, at = new THREE.Vector3()): THREE.Vector3 =>
   at.set(xs[Math.floor(col / rows)], floor + BOX.h * (tier + 0.5), ((col % rows) - (rows - 1) / 2) * pitch)

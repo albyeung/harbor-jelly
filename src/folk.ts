@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu'
 import { BLOCK, TERMINAL_X0, TERMINAL_X1, TOWN_BACK, discard } from './kit'
 import { Ground, type Lie, type Point } from './ground'
+import { terraceTop } from './terrace'
 import { CLOTHES, Troupe, outfit, type Dress } from './models/people'
 import { townLevel, townSteps } from './models/town'
 import { GROUND_Y, ROAD } from './sim/layout'
@@ -73,7 +74,7 @@ export interface Workplace {
 }
 // Where they can go at a port.
 const lieOf = (own: boolean, blocks: number[]): Lie => ({
-  level: (x, z) => (x > TERMINAL_X1 ? townLevel(own, x, z) : z < BLOCK.z0 ? (own ? 0.34 : 0.3) : GROUND_Y),
+  level: (x, z) => (x > TERMINAL_X1 ? townLevel(own, x, z) : z < BLOCK.z0 ? terraceTop(own) : GROUND_Y),
   road: (x, z) => (x > TERMINAL_X1 ? z > ROAD.z0 && z < ROAD.z1 : x > TERMINAL_X0 && z > -0.86 && z < -0.24),
   taken: (x, z) => z < -0.8 && z > -1.54 && blocks.some((block) => Math.abs(blockCenter(block) - x) < YARD_SIZE.x / 2 + 0.03),
   steps: townSteps(own),

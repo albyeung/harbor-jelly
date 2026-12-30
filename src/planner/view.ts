@@ -2,11 +2,12 @@
 // for `sim/port.ts` to say, four times a second and drawn or not (`main.ts`); here it is drawn, as often as `pace.ts` says and never while nobody can see it.
 import * as THREE from 'three/webgpu'
 import { city } from '../city'
-import { STAND_IN, Crowd } from '../crowd'
+import { Crowd } from '../crowd'
 import { Folk } from '../folk'
 import { Fx } from '../fx'
 import { SMALL } from '../gleam'
 import { buildHarbor, countryOf, type Harbor } from '../harbor'
+import { STAND_IN } from '../kit'
 import { ARROWS, BACK, Lens, REACH, ZOOM, pinched } from '../lens'
 import { Life } from '../life'
 import type { Loading } from '../loading'

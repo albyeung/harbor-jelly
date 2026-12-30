@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { BOX, Model, ball, bar, chip, cone, cyl, fuse, prism, rand, rbox, torus } from '../kit'
+import { BOX, Model, ball, bar, chip, cone, cyl, fuse, mat, oneOfMany, prism, rand, rbox, torus } from '../kit'
 import { GOODS } from '../sim/balance/goods'
 import { C } from '../style'
 import { WARE } from './wares'
@@ -44,7 +44,7 @@ const heaped = (color: string, rim: string, tones: string[], lump: number): THRE
   const chance = rand(7), g = group(rbox(l, h * 0.62, w, color, 0, FLOOR + h * 0.31, 0, 0.007), chip(l + 0.004, 0.008, w + 0.004, rim, 0, FLOOR + h * 0.6, 0), chip(l - 0.016, 0.01, w - 0.016, tones[0], 0, FLOOR + h * 0.62, 0))
   for (let k = 0; k < 6; k++) for (const z of [-1, 1]) g.add(chip(0.006, h * 0.5, 0.004, rim, -0.07 + k * 0.028, FLOOR + h * 0.29, z * (w / 2 + 0.0005)))
   for (let i = 0; i < 7; i++) for (let k = 0; k < 3; k++) {
-    const one = new THREE.Mesh(new THREE.IcosahedronGeometry(lump * (0.8 + chance() * 0.5), 1), ball(1, tones[(i * 2 + k) % tones.length]).material)
+    const one = new THREE.Mesh(new THREE.IcosahedronGeometry(lump * (0.8 + chance() * 0.5), 1), mat(tones[(i * 2 + k) % tones.length]))
     one.castShadow = one.receiveShadow = true
     one.position.set(-0.066 + i * 0.022 + chance() * 0.006, FLOOR + h * 0.66 + (1 - Math.abs(i - 3) / 3) * 0.014 + (k === 1 ? 0.007 : 0), (k - 1) * 0.022)
     g.add(one)
@@ -127,7 +127,7 @@ const BUILD: Record<string, Build> = {
     for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(chip(0.014, 0.062, 0.014, C.coinEdge, x * 0.06, FLOOR + 0.031, z * 0.033))
     for (const z of [-1, 1]) { const dial = cyl(0.015, 0.015, 0.006, C.signalYellow, 0, FLOOR + 0.031, z * 0.038, 16); dial.rotation.x = X; g.add(dial, chip(0.036, 0.004, 0.003, C.coinEdge, 0, FLOOR + 0.031, z * 0.0415), chip(0.004, 0.036, 0.003, C.coinEdge, 0, FLOOR + 0.031, z * 0.0415)) }
     for (const [x, tone] of [[-0.026, C.berry], [0, C.teal], [0.026, C.violet]] as const) {
-      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.0125), ball(1, tone).material)
+      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.0125), mat(tone))
       stone.castShadow = true
       stone.scale.y = 0.8
       stone.position.set(x, FLOOR + 0.067, 0)
@@ -172,17 +172,7 @@ const BUILD: Record<string, Build> = {
 
 // Boxes of the new game are numbered from here on, wherever the original says what is in one by its livery.
 export const CARGO_FROM = 1000
-const made = new Map<number, { geometry: THREE.BufferGeometry; material: THREE.Material }>()
-export function cargoModel(good: number): { geometry: THREE.BufferGeometry; material: THREE.Material } {
-  let model = made.get(good)
-  if (!model) {
-    const parts = fuse(BUILD[GOODS[good].id]()).children as THREE.Mesh[]
-    if (parts.length !== 1) throw new Error('A good has to be plain paint all over')
-    model = { geometry: parts[0].geometry, material: parts[0].material as THREE.Material }
-    made.set(good, model)
-  }
-  return model
-}
+export const cargoModel = oneOfMany((good) => BUILD[GOODS[good].id]())
 export const cargoMesh = (good: number): THREE.Mesh => {
   const { geometry, material } = cargoModel(good), mesh = new Model(geometry, material)
   mesh.castShadow = mesh.receiveShadow = true
@@ -198,7 +188,7 @@ export function heap(good: number): THREE.Mesh {
   let one = heaps.get(good)
   if (!one) {
     const [tone, light] = LOOSE[GOODS[good].id], chance = rand(3 + good), g = new THREE.Group()
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2), ball(1, tone).material)
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(tone))
     const at = mound.geometry.attributes.position
     for (let k = 0; k < at.count; k++) { const lift = 0.86 + chance() * 0.2; at.setXYZ(k, Math.max(-0.5, Math.min(0.5, at.getX(k) * 1.25)), at.getY(k) * 2 * lift, Math.max(-0.5, Math.min(0.5, at.getZ(k) * 1.25))) }
     mound.geometry.computeVertexNormals()

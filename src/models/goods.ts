@@ -79,7 +79,7 @@ const BUILDINGS: Record<GoodsId, (() => THREE.Object3D[])[]> = {
       for (const dx of [-0.055, 0.055]) for (const dz of [-0.035, 0.035]) parts.push(chip(0.01, 0.25, 0.01, C.steel, 0.42 + dx, 0.125, -0.12 + dz))
       for (let k = 0; k < 4; k++) {
         parts.push(chip(0.12, 0.007, 0.08, C.slate, 0.42, 0.012 + k * 0.062, -0.12))
-        if (k < 4) parts.push(car(PAINTS[(k * 5 + 2) % 8], 0.42, 0.015 + k * 0.062, -0.12, true))
+        parts.push(car(PAINTS[(k * 5 + 2) % 8], 0.42, 0.015 + k * 0.062, -0.12, true))
       }
       return [...parts, chip(0.13, 0.01, 0.09, C.signalBlue, 0.42, 0.262, -0.12)]
     },

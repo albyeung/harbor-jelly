@@ -23,7 +23,7 @@ export class BoxPool {
     if (color < WARES_FROM) {
       mesh.geometry = boxOf(color)
       mesh.material = CRATE
-    } else Object.assign(mesh, shaped(color))
+    } else ({ geometry: mesh.geometry, material: mesh.material } = shaped(color))
     mesh.userData.color = color
     mesh.userData.cargo = undefined
     mesh.castShadow = true

@@ -196,8 +196,8 @@ export class Yard {
     return best
   }
 
-  reserveSlot(kind: Kind, far: (col: number) => number, open?: (col: number) => boolean): StackRef | null {
-    return this.reserveSlots(kind, 1, far, open)?.[0] ?? null
+  reserveSlot(kind: Kind, far: (col: number) => number): StackRef | null {
+    return this.reserveSlots(kind, 1, far)?.[0] ?? null
   }
 
   // readyAt: when the owner's truck may collect it (import dwell time).

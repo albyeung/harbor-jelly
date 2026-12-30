@@ -3,9 +3,10 @@ import * as THREE from 'three/webgpu'
 import { BLOCK } from './kit'
 import { ribs } from './models/crate'
 import type { Eye } from './shading'
+import { PITCH } from './style'
 
 // The view a game opens on, and how the camera stands to it. `most` is the height a narrow picture may take in at most.
-const VIEW = { width: 15, height: 2.3, most: 2.7, margin: 0.4, fov: 12, pitch: 0.42, y: 0.16, z: -0.08, up: 0.45 }
+const VIEW = { width: 15, height: 2.3, most: 2.7, margin: 0.4, fov: 12, y: 0.16, z: -0.08, up: 0.45 }
 // How far back from what it looks at the camera stands, for each unit of height it takes in.
 export const BACK = 1 / (2 * Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)))
 // The whole port from its west end, with a little beside it.
@@ -91,7 +92,7 @@ export class Lens {
     const { width, height } = this.size()
     camera.aspect = width / height
     const distance = eye.tall * BACK
-    const [sin, cos] = [Math.sin(VIEW.pitch), Math.cos(VIEW.pitch)]
+    const [sin, cos] = [Math.sin(PITCH), Math.cos(PITCH)]
     const [y, z] = [VIEW.y + eye.up * cos, VIEW.z - eye.up * sin]
     camera.position.set(eye.x, y + sin * distance, z + cos * distance)
     camera.lookAt(eye.x, y, z)

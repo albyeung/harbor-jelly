@@ -7,7 +7,6 @@ import { SMALL } from './gleam'
 import { PAINT, STAND_IN } from './kit'
 import { CRATE } from './models/crate'
 
-export { STAND_IN } from './kit'
 // How far past the edge of the picture something may stand and still reach into it, or throw its shadow there.
 const REACH = 2.5
 
@@ -84,10 +83,7 @@ class Batch {
     const used = [...this.here].filter(([, { length }]) => length)
     this.here = new Map(used)
     const room = (of: (geometry: THREE.BufferGeometry) => number) => Math.ceil(used.reduce((sum, [geometry]) => sum + of(geometry), 0) * 2 + 2000)
-    if (this.mesh) {
-      this.mesh.removeFromParent()
-      this.mesh.dispose()
-    }
+    this.dispose()
     const mesh = new THREE.BatchedMesh(Math.max(32, this.total * 2), room((g) => g.attributes.position.count), room((g) => g.index!.count), this.material)
     this.mesh = mesh
     mesh.perObjectFrustumCulled = mesh.sortObjects = mesh.frustumCulled = false

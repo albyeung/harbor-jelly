@@ -10,7 +10,7 @@ import { bake, burst, cloud, moonOf, rocket, starShape, sunOf } from './models/h
 import { hourAt } from './sim/clock'
 import { seeded } from './sim/random'
 import type { Look } from './sim/game'
-import { C, LIGHT, MOODS, type Mood } from './style'
+import { C, LIGHT, MOODS, PITCH, type Mood } from './style'
 import type { Water } from './water'
 
 // How long one kind of weather holds.
@@ -103,8 +103,6 @@ const RISE = 0.237
 const DEPTH = { cloud: 0.62, burst: 0.8, sun: 0.86, halo: 0.95, stars: 1 }
 // How fast a row of the land goes by, as a share of the port's own speed, by how much air lies before it.
 const paceOf = (depth: number): number => Math.max(0.16, 0.66 - depth * 1.25)
-// The camera looks down on the port by this much, and so on the land behind it.
-const TILT = THREE.MathUtils.degToRad(24)
 
 interface Cloud {
   mesh: THREE.Mesh
@@ -126,8 +124,8 @@ const FLIGHT = { climb: 1.3, open: 1.1, fade: 2.2 }
 
 // The backdrop behind the diorama and the light that goes with it: the hour, the weather, the lamps.
 export class Sky {
-  readonly sun = new THREE.DirectionalLight(C.sun, LIGHT.sunIntensity)
-  readonly fill = new THREE.HemisphereLight(C.sky, C.bounce, LIGHT.skyIntensity)
+  readonly sun = new THREE.DirectionalLight(C.sun)
+  readonly fill = new THREE.HemisphereLight(C.sky, C.bounce)
   readonly weather: Weather = { ...WEATHERS.fair }
   // 0 by day, 1 at night.
   night = 0
@@ -374,7 +372,7 @@ export class Sky {
         }
         land.add(layer)
       }
-      land.rotation.x = TILT
+      land.rotation.x = PITCH
       this.lands.set(key, land)
       this.backdrop.add(land)
     }
@@ -418,7 +416,7 @@ export class Sky {
   // `jump` takes the weather over at once, for a change of port.
   // `speed` is how many times faster than life the game runs, which the whole sky keeps up with.
   // `view` is the stretch of quay on screen: where it is centred, how wide it is and how much height it shows.
-  update(dt: number, hour: number, goal: Weather, view: { x: number; span: number; tall: number }, water: Water, look: Look, art: Art | null = null, jump = false, speed = 1): void {
+  update(dt: number, hour: number, goal: Weather, view: { x: number; span: number }, water: Water, look: Look, art: Art | null = null, jump = false, speed = 1): void {
     const w = this.weather
     // Seconds of the game's own time. Past this the clouds would only flicker.
     const passed = dt * Math.min(speed, 60)

@@ -163,11 +163,11 @@ const materials = new Map<string, THREE.MeshStandardMaterial>()
 // Materials from mat(): plain paint, which fuse() can bake into vertex colours.
 const plain = new WeakSet<THREE.Material>()
 
-export function mat(color: string, roughness = FINISH.matte, metalness = 0): THREE.MeshStandardMaterial {
-  const key = `${color}|${roughness}|${metalness}`
+export function mat(color: string, roughness = FINISH.matte): THREE.MeshStandardMaterial {
+  const key = `${color}|${roughness}`
   let m = materials.get(key)
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness, metalness })
+    m = new THREE.MeshStandardMaterial({ color, roughness })
     materials.set(key, m)
     plain.add(m)
   }
@@ -506,6 +506,22 @@ function joined(parts: Part[], painted: boolean): THREE.BufferGeometry {
   whole.setIndex(new THREE.BufferAttribute(index, 1))
   whole.userData.parts = new Float32Array(found)
   return whole
+}
+
+// Models that stand about by the hundred, by number, each made the first time it is asked for: its shape and its paint, for a mesh to put on (`BoxPool`).
+interface Dress { geometry: THREE.BufferGeometry; material: THREE.Material }
+export function oneOfMany(build: (which: number) => THREE.Group): (which: number) => Dress {
+  const made = new Map<number, Dress>()
+  return (which) => {
+    let one = made.get(which)
+    if (!one) {
+      const parts = fuse(build(which)).children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
+      if (parts.length !== 1) throw new Error('A model that stands about by the hundred has to be plain paint all over')
+      one = { geometry: parts[0].geometry, material: parts[0].material }
+      made.set(which, one)
+    }
+    return one
+  }
 }
 
 // Bakes a finished model that has no moving parts into one mesh, or two if some of it throws no shadow: every painted

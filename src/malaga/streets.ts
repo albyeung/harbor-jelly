@@ -297,10 +297,10 @@ export const PROMENADES: Design[] = [
       const edge = (x: number, s: number) => (s < 0 ? z0 : z1) + s * Math.sin((x / LONG) * TAU * 4) * 0.0045
       const NX = 44
       const NZ = 8
-      const node = (i: number, j: number, up = 0): P3 => {
+      const node = (i: number, j: number): P3 => {
         const x = (i / NX - 0.5) * LONG
         const z = edge(x, -1) + (edge(x, 1) - edge(x, -1)) * (j / NZ)
-        return [x, roof(x, z) + up, z]
+        return [x, roof(x, z), z]
       }
       for (let j = 0; j <= NZ; j++) g.add(tube([...Array(NX / 2 + 1)].map((_, k) => node(k * 2, j)), j % NZ ? 0.0011 : 0.0026, p.trim, NX * 2, 5))
       for (let i = 0; i < NX; i += 2) g.add(tube([0, 2, 4, 6, 8].map((j) => node(i, j)), 0.0014, p.trim, 14, 5))

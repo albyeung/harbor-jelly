@@ -179,12 +179,12 @@ export const FINISH = {
   ground: 0.95,
   paint: 0.7,
   hull: 0.6,
-  wet: 0.4,
 }
 
+// How far down the camera looks on the port. It never turns, so what is to face it can be built that way.
+export const PITCH = 0.42
+
 export const LIGHT = {
-  sunIntensity: 2.6,
-  skyIntensity: 0.9,
   environmentIntensity: 0.55,
   shadowRadius: 3,
   // At 1 a shadow keeps the light of the sky and loses all of the sun's. Past that it is darker than it would be, for the look of it: a little of the sky's

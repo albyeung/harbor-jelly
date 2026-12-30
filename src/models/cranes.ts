@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { BOX, QUAY_TOP, ball, bar, bulb, chip, cyl, fuse, rbox, torus, slight } from '../kit'
+import { BOX, QUAY_TOP, ball, bar, bulb, chip, cyl, fuse, mat, rbox, slight, torus } from '../kit'
 import { GROUND_Y } from '../sim/layout'
 import { C } from '../style'
 
@@ -37,7 +37,7 @@ function ladder(g: THREE.Group, x: number, y0: number, y1: number, z: number, ou
   for (const dz of [-0.011, 0.011]) g.add(rod([x, y0, z + dz], [x, y1, z + dz], 0.0016, color))
   for (let y = y0 + 0.012; y < y1; y += 0.02) g.add(rod([x, y, z - 0.011], [x, y, z + 0.011], 0.0013, color))
   for (let y = y0 + 0.09; y < y1; y += 0.07) {
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0013, 4, 9, Math.PI), torus(1, 1, color).material)
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0013, 4, 9, Math.PI), mat(color))
     hoop.rotation.set(Math.PI / 2, 0, out > 0 ? -Math.PI / 2 : Math.PI / 2)
     hoop.position.set(x, y, z)
     g.add(slight(hoop))
@@ -128,7 +128,7 @@ function fitOut(f: THREE.Group, b: THREE.Group, family: number, color: string, r
     f.add(chip(0.07, 0.012, 0.03, color, 0, G + 0.02, WS + 0.01))
     f.add(chip(0.008, 0.006, 0.3, C.steel, -0.076, G - 0.008, -0.25))
     for (let k = 0; k < 7; k++) {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0024, 5, 8, Math.PI), torus(1, 1, C.iron).material)
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0024, 5, 8, Math.PI), mat(C.iron))
       loop.rotation.set(Math.PI, Math.PI / 2, 0)
       loop.position.set(-0.076, G - 0.01, -0.13 - k * 0.04)
       f.add(loop)

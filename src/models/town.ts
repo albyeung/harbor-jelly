@@ -95,8 +95,7 @@ export class Town {
     for (const one of here) if (one !== fresh) still.add(one.still)
     discard(this.joined)
     this.joined = trim(fuse(still, LENGTHS))
-    const shine = gleam(this.joined, { floor: QUAY_TOP })
-    if (shine) this.joined.add(shine)
+    gleam(this.joined, { floor: QUAY_TOP })
     this.floaters = here.flatMap((one) => one.floaters)
     this.spinners = here.flatMap((one) => one.spinners)
     this.cats = here.flatMap((one) => one.loose).filter(({ userData }) => userData.cat) as THREE.Group[]
@@ -213,10 +212,9 @@ const PEOPLE = [C.signalBlue, C.faluRed, C.ochre, C.teal, C.violet, C.cream, C.b
 const GROWN = 1.8
 const AFLOAT = 1.4
 const LAYOUT_E = 8
-const SQUARE_X = 5.63
+const SQUARE = { x0: 5.28, x1: 5.98 }
 // Cats are drawn larger than the rest of the town, and stand as high here as they do at Málaga.
-const CAT = 0.62 / GROWN
-export const CAT_SIZE = CAT
+export const CAT_SIZE = 0.62 / GROWN
 export function buildTown(style: Look, variant = 0): Town {
   const look = LOOKS[style]
   const random = rand(SEEDS[style] + variant * 101)
@@ -403,7 +401,6 @@ export function buildTown(style: Look, variant = 0): Town {
   for (const [x, z, c] of [[W + 0.1, -0.76, C.teal], [W + 0.22, -0.76, C.cream], [W + 0.4, -0.76, C.berry]] as const) car(x, z, c)
 
   // Waterfront street. The square is left open in front of the stairs to the church.
-  const SQUARE = { x0: 5.28, x1: 5.98 }
   const front = (x: number, w: number, h: number): void => {
     if (style === 'shanghai') return put(bundBlock(w + 0.03, h * 1.1 + 0.03, pick(look.houses), Math.floor(random() * 4)), x, Y, -0.59)
     if (style === 'yokohama') return put(machiya(w + 0.02, h * 0.75, random() < 0.25), x, Y, -0.59)
@@ -821,7 +818,7 @@ export function buildTown(style: Look, variant = 0): Town {
   for (const [x, y, z, turn, coat] of cats) {
     lot('cats')
     const root = new THREE.Group().add(sitting(coat))
-    root.children[0].scale.setScalar(CAT)
+    root.children[0].scale.setScalar(CAT_SIZE)
     root.userData.cat = coat
     root.position.set(x, y, z)
     root.rotation.y = turn
@@ -968,13 +965,13 @@ function mole(g: THREE.Group, x: number, random: () => number, size = 1, z0 = TO
 export const SITE = {
   front: { x0: 4.8, x1: 14.15, z0: -1.22, z1: -0.54 }, upper: { x0: 4.0, x1: 14.3, z0: -2.66, z1: -1.33 }, sea: { x0: 4.2, x1: 12.95, z0: 0.36, z1: 0.76 },
   // Kept clear: the steps up to the terrace.
-  steps: { x: 9.42, w: 0.46 }, ground: QUAY_TOP + 0.003, terrace: 0.34, lighthouse: [13.72, 0.13, 0.43] as [number, number, number],
+  steps: { x: 9.42, w: 0.46 }, ground: QUAY_TOP + 0.003, terrace: 0.34, wall: -1.29, lighthouse: [13.72, 0.13, 0.43] as [number, number, number],
 }
 
 // The foot and the head of the steps up to the terrace, in either kind.
 export function townSteps(city: boolean): [{ x: number; y: number; z: number }, { x: number; y: number; z: number }] {
-  const x = city ? SITE.steps.x : onGround(SQUARE_X, 'x')
-  const wall = city ? -1.29 : onGround(WALL_Z, 'z')
+  const x = city ? SITE.steps.x : onGround((SQUARE.x0 + SQUARE.x1) / 2, 'x')
+  const wall = city ? SITE.wall : onGround(WALL_Z, 'z')
   return [{ x, y: 0, z: wall + 0.32 + TOWN_BACK }, { x, y: 0, z: wall - 0.09 + TOWN_BACK }]
 }
 // How high the ground lies at a point of the town, for either kind.
@@ -985,9 +982,8 @@ export function townLevel(city: boolean, x: number, z: number): number {
 // The bare streets of such a town. Everything that stands in them is put there by `city.ts`.
 export function townGround(): Town {
   const g = new THREE.Group()
-  const { front, upper, steps, terrace } = SITE
+  const { front, upper, steps, terrace, wall } = SITE
   const [W, E, Y] = [TERMINAL_X1, BLOCK.x1, QUAY_TOP]
-  const wall = -1.29
   const chance = rand(19)
   streets(g)
   g.add(

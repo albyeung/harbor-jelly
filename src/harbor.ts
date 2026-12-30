@@ -387,7 +387,7 @@ export function buildHarbor(def: PortDef, land?: (still: THREE.Group, skin: Art[
     terminal(still, def, skin)
     still.add(goodsGround())
   }
-  still.add(terrace(style, def.city ? 'malaga' : ''))
+  still.add(terrace(style, !!def.city))
   // Everything on the bottom of the channel hangs from this.
   const bottom = new THREE.Group()
   const sand = sandOf(def)
@@ -411,8 +411,7 @@ export function buildHarbor(def: PortDef, land?: (still: THREE.Group, skin: Art[
   } else seabed(bottom, floor)
   bottom.add(trim(fuse(floor, LENGTHS)))
   const fixed = trim(fuse(still, LENGTHS))
-  const shine = gleam(fixed, { floor: QUAY_TOP })
-  if (shine) fixed.add(shine)
+  gleam(fixed, { floor: QUAY_TOP })
   group.add(fixed, ...BERTH_X.map((_, berth) => numeral(berth, art ? 0.004 : 0.001)))
 
   const town = def.city ? townGround() : buildTown(style, PORTS.filter((port) => port.look === style).indexOf(def))

@@ -380,10 +380,10 @@ export function coast(look: Look, wall: string, ground: string): THREE.Group {
   const w = BLOCK.x0
   g.add(slab(X0, w, FOOT, QUAY_TOP, LAND_Z0, 0, wall), slab(X0, w - 0.02, QUAY_TOP, QUAY_TOP + 0.006, LAND_Z0, -0.06, country.land), slab(w - 0.3, w, QUAY_TOP, QUAY_TOP + 0.008, BLOCK.z0, -0.06, ground))
   for (let k = 0; k < 64; k++) g.add(tree(chance() < 0.75 ? 'round' : country.tree, w - 0.35 - chance() * (COAST - 0.5), QUAY_TOP, -0.2 - chance() * 2.6, 0.2 + chance() * 0.14, chance, 'middling'))
-  const boulder = (x: number, y: number, z: number, s: number, color: string, flat = 0.75) => {
+  const boulder = (x: number, y: number, z: number, s: number, color: string) => {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), mat(color, 0.95))
     rock.position.set(x, y, z)
-    rock.scale.set(s, s * flat, s)
+    rock.scale.set(s, s * 0.75, s)
     rock.rotation.y = chance() * 6
     rock.castShadow = rock.receiveShadow = true
     g.add(rock)
@@ -400,8 +400,9 @@ export function coast(look: Look, wall: string, ground: string): THREE.Group {
     mound.castShadow = mound.receiveShadow = true
     g.add(mound)
   }
-  hill(e + 1.9, -1.33, 2.1, 0.62, 1.15, country.tree === 'palm' ? C.weed : C.moss)
-  hill(e + 3.7, -1.6, 2.3, 0.8, 1.25, C.leaf)
+  // Trees stand on these two.
+  const wooded = [[1.9, -1.33, 2.1, 0.62, 1.15], [3.7, -1.6, 2.3, 0.8, 1.25]]
+  wooded.forEach(([x, z, rx, ry, rz], k) => hill(e + x, z, rx, ry, rz, k ? C.leaf : country.tree === 'palm' ? C.weed : C.moss))
   hill(e + 5.2, -0.9, 1.5, 0.45, 0.8, C.weed)
   // Behind the town it comes round to meet the last of the streets.
   hill(e + 0.9, -2.4, 1.5, 0.72, 0.62, C.leaf)
@@ -413,7 +414,7 @@ export function coast(look: Look, wall: string, ground: string): THREE.Group {
   )
   for (let k = 0; k < 34; k++) {
     const [px, pz] = [e + 0.5 + chance() * (COAST - 0.8), -0.78 - chance() * 1.5]
-    const up = Math.max(...[[1.9, -1.33, 2.1, 0.62, 1.15], [3.7, -1.6, 2.3, 0.8, 1.25]].map(([hx, hz, rx, ry, rz]) => ry * Math.sqrt(Math.max(0, 1 - ((px - e - hx) / rx) ** 2 - ((pz - hz) / rz) ** 2))))
+    const up = Math.max(...wooded.map(([hx, hz, rx, ry, rz]) => ry * Math.sqrt(Math.max(0, 1 - ((px - e - hx) / rx) ** 2 - ((pz - hz) / rz) ** 2))))
     g.add(tree('round', px, QUAY_TOP + up - 0.02, pz, 0.18 + chance() * 0.1, chance, 'middling'))
   }
   for (let px = e - 0.05; px < X1; px += 0.15) for (let k = 0; k < 2; k++) boulder(px + chance() * 0.1, -0.2 + k * 0.22, 0.06 - k * 0.07 + chance() * 0.05, 0.11 + chance() * 0.06, k ? C.stone : C.rock)

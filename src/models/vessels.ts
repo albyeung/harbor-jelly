@@ -131,8 +131,7 @@ export function vesselBody(id: VesselId, name: string, paint: { line: THREE.Mate
     const g = new THREE.Group()
     const stack = BUILDERS[id](g)
     const body = fuse(g)
-    const shine = gleam(body)
-    if (shine) body.add(shine)
+    gleam(body)
     body.userData.stack = stack
     protos.set(id, body)
   }

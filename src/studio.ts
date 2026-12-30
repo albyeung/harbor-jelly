@@ -13,8 +13,10 @@ export interface Pose {
 }
 export interface Studio { take: (model: THREE.Object3D, pose: Pose, x: number, y: number, wide?: number) => Promise<void>, url: () => string }
 
-// `tile` is the side of a picture, and `twice` how much larger it is drawn than it is kept.
-export async function studio(tile: number, cols: number, rows: number, twice = 2): Promise<Studio> {
+// How much larger a picture is drawn than it is kept.
+const TWICE = 2
+// `tile` is the side of a picture.
+export async function studio(tile: number, cols: number, rows: number): Promise<Studio> {
   const renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(1)
   renderer.shadowMap.enabled = true
@@ -38,7 +40,7 @@ export async function studio(tile: number, cols: number, rows: number, twice = 2
   return {
     // `wide` is how many tiles side by side it takes.
     async take(model, { reach, from: [right, up, near] }, x, y, wide = 1) {
-      renderer.setSize(tile * twice * wide, tile * twice, false)
+      renderer.setSize(tile * TWICE * wide, tile * TWICE, false)
       eye.aspect = wide
       eye.updateProjectionMatrix()
       scene.add(model)

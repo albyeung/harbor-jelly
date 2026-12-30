@@ -42,7 +42,7 @@ export function bayXs(spec: ShipClass, plan: Plan): number[] {
   return run(0.24 + houseOf(spec) + (plan === 'geared' ? 0.08 : 0), spec.bays)
 }
 // How long the house of a ship is that has it at the stern.
-const houseOf = (spec: ShipClass): number => ({ coaster: 0.15, feeder: 0.19, panamax: 0.23 } as Partial<Record<ClassId, number>>)[spec.id] ?? 0.28
+export const houseOf = (spec: ShipClass): number => ({ coaster: 0.15, feeder: 0.19, panamax: 0.23 } as Partial<Record<ClassId, number>>)[spec.id] ?? 0.28
 
 // Stand-ins for the two colours a shipping line paints its ships in. Every copy swaps in its own.
 const LINE = new THREE.MeshStandardMaterial({ color: C.navy, roughness: FINISH.hull })
@@ -150,7 +150,7 @@ function oldHouse(g: THREE.Group, age: number, cx: number, len: number, width: n
   const wood = age === 0
   const top = deck + height
   const lower = height - 0.062
-  g.add(rbox(len, lower, width, wood ? C.cream : C.cream, cx, deck + lower / 2, 0, 0.01), rbox(len + 0.018, 0.007, width + 0.022, wood ? C.timber : C.white, cx, deck + lower, 0, 0.003))
+  g.add(rbox(len, lower, width, C.cream, cx, deck + lower / 2, 0, 0.01), rbox(len + 0.018, 0.007, width + 0.022, wood ? C.timber : C.white, cx, deck + lower, 0, 0.003))
   if (wood) for (let y = deck + 0.012; y < deck + 0.05; y += 0.0125) g.add(chip(len + 0.004, 0.0095, width + 0.004, y > deck + 0.03 ? C.timber : C.timberDark, cx, y, 0))
   for (let y = deck + lower - 0.026; y > deck + (wood ? 0.055 : 0.02); y -= 0.046) {
     const n = Math.max(2, Math.round(len / 0.05))
@@ -556,8 +556,7 @@ function build(spec: ShipClass, rig: Rig, fit?: Fit): THREE.Group {
   g.add(bulb(0.006, C.lampWhite, stern - 0.004, DECK + 0.02, 0))
 
   const body = trim(fuse(g))
-  const shine = gleam(body, { extra: streaks(rail, half, C.lampWarm) })
-  if (shine) body.add(shine)
+  gleam(body, { extra: streaks(rail, half, C.lampWarm) })
   const radar = rbox(0.07, 0.008, 0.012, C.rope, radarAt.x, radarAt.y, radarAt.z, 0.003)
   radar.name = 'radar'
   body.add(radar)

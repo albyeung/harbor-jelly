@@ -169,7 +169,8 @@ export const CAFES: Design[] = [
     id: 'azotea', name: 'Rooftop bar', from: 5, note: 'A rounded corner house with three terraces, a pool on the edge and the port lights below.', paint: paint(C.white, C.timber, C.violet),
     build: (p) => {
       const g = body({ w: 0.25, h: 0.27, d: 0.15, flat: true })
-      const shape = (w: number, d: number, x: number, r = 0.044): P2[] => {
+      const shape = (w: number, d: number, x: number): P2[] => {
+        const r = 0.044
         const out: P2[] = [[x - w / 2, -d / 2], [x + w / 2, -d / 2], [x + w / 2, d / 2 - r]]
         for (let k = 1; k < 12; k++) out.push([x + w / 2 - r + Math.cos((k / 12) * 1.5708) * r, d / 2 - r + Math.sin((k / 12) * 1.5708) * r])
         out.push([x + w / 2 - r, d / 2])

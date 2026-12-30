@@ -303,15 +303,13 @@ class City {
         if (lamp.span && k) g.add(lamp.span(paint, [at(k - 1), 0, 0], [at(k), 0, 0]))
       }
       const row = fuse(g)
-      const shine = gleam(row, { scale: SCALE.lamps, floor: 0 })
-      if (shine) row.add(shine)
+      gleam(row, { scale: SCALE.lamps, floor: 0 })
       row.scale.setScalar(SCALE.lamps)
       return row
     }
     const done = fuse(build(kind, style, paint, extras, stage))
     done.scale.setScalar(scaleOf(kind, style))
-    const shine = gleam(done, { scale: scaleOf(kind, style) })
-    if (shine) done.add(shine)
+    gleam(done, { scale: scaleOf(kind, style) })
     return done
   }
   // Stands a thing in its place, or changes it for what it looks like now.

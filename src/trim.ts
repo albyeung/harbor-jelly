@@ -1,7 +1,7 @@
 // The camera is moved about but never turned, so it only ever sees things from the front and above. The backs and undersides of
 // whatever does not turn round are left out here: nearly half of what the graphics chip would have to go through, three times a frame.
 import * as THREE from 'three/webgpu'
-import { Model, STAND_IN } from './kit'
+import { STAND_IN, Model, wholeOf } from './kit'
 
 // The furthest to a side, and the lowest and highest, that anything can be seen from, for each step towards the viewer. Even at the
 // ends of a very wide strip.
@@ -53,7 +53,7 @@ export function trim<T extends THREE.Object3D>(root: T, turns = false): T {
     if (mesh.matrixWorld.determinant() <= 0) return
     const facing = turns ? 'any' : turned.elements.map((v) => v.toFixed(2)).join()
     if (userData.facing === facing) return
-    const whole = (userData.whole as THREE.BufferAttribute | undefined) ?? geometry.index!
+    const whole = wholeOf(geometry)
     // One shape that stands two ways round is drawn in full.
     if (userData.facing) {
       userData.facing = 'all'

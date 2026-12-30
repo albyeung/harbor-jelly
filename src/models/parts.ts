@@ -274,7 +274,7 @@ export function lots(g: THREE.Group, line: string, green: string): void {
   for (const { blocks, rows } of Object.values(LOTS)) for (const block of blocks) {
     const x = blockCenter(block)
     frame(x - 0.6, x + 0.6, lotBack(rows) - 0.012, YARD.rowZ0 + 0.045)
-    for (const side of [-1, 1]) for (let col = 0; col < YARD.blockCols; col++) if (side > 0) g.add(slight(chip(0.03, 0.0014, 0.005, line, x - 0.48 + col * YARD.colPitch, H + 0.001, YARD.rowZ0 + 0.052)))
+    for (let col = 0; col < YARD.blockCols; col++) g.add(slight(chip(0.03, 0.0014, 0.005, line, x - 0.48 + col * YARD.colPitch, H + 0.001, YARD.rowZ0 + 0.052)))
   }
   frame(TANK_X - 1.31, TANK_X + 1.3, back, -0.84, C.concrete)
   frame(blockCenter(5) - 0.66, blockCenter(5) + 0.62, back, -0.9, C.cobble)
