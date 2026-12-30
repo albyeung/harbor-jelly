@@ -68,11 +68,11 @@ export interface Upgrade {
   // The link of the chain it belongs to, or the town or the goods yard, which are no links of it.
   stage: ChainStage | 'Town' | 'Goods'
   name: string
-  // One short line for the card, then the full sentence, then what the next level changes.
-  effect: (level: number) => string
   desc: string
-  // `fill` is how many times its usual share of the boxes a better good takes here.
+  // What the next level changes, and in the town what it does for the bonuses besides. `fill` is how many times its usual share of the
+  // boxes a better good takes here.
   delta: (level: number, fill?: number) => string
+  effect?: (level: number) => string
   max: number
   cost: (level: number) => number
   permits?: (level: number) => number
@@ -97,6 +97,12 @@ export const CRANES_PER_BERTH = 3
 // How many ships wait offshore at most, and the seconds a booth takes over a lorry.
 export const MAX_QUEUE = 5
 export const GATE_INTERVAL = 12
+// Seconds from the end of one job of a yard to the next: a slip has only to be cleared, a dock is sent its next ship after a while.
+export const NEXT_JOB = { slip: 25, dock: [40, 100] }
+// Exports are asked for ahead: so many times what the lines load on one round of ships, as long as they take up no more of the yard than this.
+export const EXPORTS = { ahead: 1.5, share: 0.4 }
+// How many times the bonus a ship is paid that the arena puts on a show for.
+export const OVATION = 3
 // Seconds between paydays.
 export const PAYDAY = 60
 // How long a ship off the timetable is given to be turned round: so many seconds, and so many more for each box.
@@ -232,76 +238,64 @@ export const UPGRADES: Upgrade[] = [
   {
     id: 'berth', stage: 'Berth', name: 'Container berth', max: BERTH_X.length - 1, cost: (n) => 6000 * 3.2 ** n,
     permits: (n) => 2 + 2 * n,
-    effect: () => 'One more ship at once',
     desc: 'Works one more ship at once. Comes with its first crane.',
     delta: (n) => `Berths ${n + 1} → ${n + 2}`,
   },
   {
     id: 'dredge', stage: 'Berth', name: 'Dredging', max: 5, cost: ladder(2500, 3.6, 2, 400_000, 22),
     permits: (n) => [1, 3, 6, 12, 20, 25][n],
-    effect: () => 'Bigger ships call',
     desc: 'Bigger ships can call. The channel is shut meanwhile.',
     delta: (n) => (n < CLASSES[SIZES.at(-1)!].dredge ? `Largest ship ${deepest(n).name} → ${deepest(n + 1).name}` : 'The biggest ships no longer wait for high water'),
   },
   {
     id: 'tug', stage: 'Berth', name: 'Tugs', max: 8, cost: ladder(600, 2, 3, 60_000, 6),
-    effect: () => 'Quicker berthing',
     desc: 'Ships berth and leave faster.',
     delta: faster('Manoeuvring speed', STEP.tug * 100),
   },
   {
     id: 'gang', stage: 'Berth', name: 'Yard gang', max: (GANGS_PER_YARD - 1) * (BERTH_X.length - 1), cost: (n) => 700 * 1.5 ** n,
-    effect: () => 'One more gang',
     desc: 'A dock works as fast as its gangs. Up to four each.',
     delta: () => 'One more gang at the yard',
   },
   {
     id: 'tools', stage: 'Berth', name: 'Power tools', max: 10, cost: (n) => 3000 * 2.8 ** n,
-    effect: () => 'Gangs 20% faster',
     desc: 'Every yard gang works faster.',
     delta: faster('Gang speed', STEP.tools * 100),
   },
   {
     id: 'crane', stage: 'Cranes', name: 'Quay crane', max: CRANES_PER_BERTH * BERTH_X.length - 1, cost: (n) => 800 * 1.5 ** n,
-    effect: () => 'One more crane',
     desc: 'Works a berth\'s ships faster. Up to three each.',
     delta: (n) => `Quay cranes ${n + 1} → ${n + 2}`,
   },
   {
     id: 'craneSpeed', stage: 'Cranes', name: 'Crane drives', max: 15, cost: ladder(400, 1.8, 5, 150_000, 2.4),
-    effect: () => 'Cranes 20% faster',
     desc: 'Every quay crane lifts faster.',
     delta: faster('Crane speed', STEP.crane * 100),
   },
   {
     id: 'spreader', stage: 'Cranes', name: 'Big spreaders', max: 2, cost: ladder(250_000, 1, 1, 80_000_000, 1),
     permits: (n) => 3 + 5 * n,
-    effect: () => 'More boxes a lift',
     desc: 'Every quay crane lifts boxes stacked together.',
     delta: (n) => `Boxes on each crane lift ${n + 1} → ${n + 2}`,
   },
   {
     id: 'carrier', stage: 'Yard', name: 'Yard tractor', max: 23, cost: (n) => 300 * 1.25 ** n,
-    effect: () => 'One more tractor',
     desc: 'Carries boxes between the cranes and the stacks.',
     delta: (n) => `Tractors ${n + 1} → ${n + 2}`,
   },
   {
     id: 'carrierSpeed', stage: 'Yard', name: 'Tractor engines', max: 15, cost: ladder(350, 1.8, 5, 150_000, 2.4),
-    effect: () => 'Drive 20% faster',
     desc: 'Every tractor drives faster.',
     delta: faster('Tractor speed', STEP.tractor * 100),
   },
   {
     id: 'trailer', stage: 'Yard', name: 'Stacked loads', max: 3, cost: ladder(100_000, 1, 1, 8_000_000, 25),
     permits: (n) => 2 + 3 * n,
-    effect: () => 'More boxes a trip',
     desc: 'Every tractor carries boxes stacked up.',
     delta: (n) => `Boxes on each tractor trip ${n + 1} → ${n + 2}`,
   },
   {
     id: 'dispatch', stage: 'Yard', name: 'Radio dispatch', max: 1, cost: () => 20_000,
-    effect: () => 'Loads called ahead',
     desc: 'The next export is on its way before the crane needs it.',
     delta: () => 'Tractors fetch the next load while the crane works',
   },
@@ -309,45 +303,38 @@ export const UPGRADES: Upgrade[] = [
     id: 'yardBlock', stage: 'Yard', name: 'Yard block', max: 10, cost: (n) => 500 * 1.45 ** n,
     // The first six blocks are land the port already has leave to use.
     permits: (n) => (n >= 4 ? 1 : 0),
-    effect: () => 'More stack space',
     desc: 'More ground for stacks, with its own yard crane.',
     delta: (n) => `Yard blocks ${n + 2} → ${n + 3}`,
   },
   {
     id: 'stackHeight', stage: 'Yard', name: 'Stack height', max: 4, cost: ladder(900, 2.2, 2, 500_000, 60),
-    effect: () => 'One box higher',
     desc: 'More room, but buried boxes take longer to dig out.',
     delta: (n) => `Stacks ${n + 2} → ${n + 3} boxes high`,
   },
   {
     id: 'yardCrane', stage: 'Yard', name: 'Yard crane drives', max: 14, cost: ladder(450, 1.8, 4, 150_000, 2.4),
-    effect: () => 'Lifts 25% faster',
     desc: 'Every yard crane lifts faster.',
     delta: faster('Yard crane speed', STEP.yard * 100),
   },
   {
     id: 'yardSpreader', stage: 'Yard', name: 'Yard spreaders', max: 2, cost: ladder(200_000, 1, 1, 50_000_000, 1),
     permits: (n) => 2 + 4 * n,
-    effect: () => 'More boxes a lift',
     desc: 'Every yard crane lifts boxes stacked together.',
     delta: (n) => `Boxes on each yard lift ${n + 1} → ${n + 2}`,
   },
   {
     id: 'gate', stage: 'Gate', name: 'Gate lane', max: 5, cost: (n) => 450 * 1.9 ** n,
-    effect: () => 'More trucks',
     desc: 'More trucks take imports away and bring exports in.',
     delta: (n) => `Gate lanes ${n + 1} → ${n + 2}`,
   },
   {
     id: 'truckSpeed', stage: 'Gate', name: 'Faster trucks', max: 12, cost: ladder(2000, 2.2, 3, 60_000, 2.7),
-    effect: () => 'Trucks 20% faster',
     desc: 'Trucks drive faster and are through the gate sooner.',
     delta: faster('Truck speed', STEP.truck * 100),
   },
   {
     id: 'truckLoad', stage: 'Gate', name: 'Bigger loads', max: 3, cost: ladder(100_000, 1, 1, 5_000_000, 30),
     permits: (n) => 2 + 3 * n,
-    effect: () => 'More boxes a truck',
     desc: 'Every truck brings and takes boxes stacked up.',
     delta: (n) => `Boxes on each truck ${n + 1} → ${n + 2}`,
   },
@@ -396,7 +383,6 @@ export const GOODS: (Upgrade & { id: GoodsId; kind: string; pays: number; livery
   desc: `${desc} pays ${pays} times an ordinary box.`,
   // Breaking the ground takes the council's leave. What is added to a building after that does not.
   permits: (n: number) => (n === 0 ? i + 1 : 0),
-  effect: () => `${kind} in more boxes`,
   delta: (n: number, fill = 1) => `${kind} in ${percent(n * GOODS_SHARE * fill)} → ${percent((n + 1) * GOODS_SHARE * fill)} of boxes`,
 }))
 const percent = (share: number) => `${+(share * 100).toFixed(1)}%`
@@ -494,26 +480,28 @@ const SMALL: Omit<Contract, 'line' | 'route' | 'ships'>[] = [
 const smallLines = (lines: Names[], grand: Names[]): Contract[] =>
   [...SMALL.map((terms, i) => ({ ...terms, line: lines[i][0], route: lines[i][1], ships: lines[i][2] })), ...grandLines(20, grand)]
 
+// The first port there was has names of its own for four of its lines, which stand in every save.
+const SOUND: Record<string, string> = { coast: 'skerry', ocean: 'transpac', long: 'atlantic', world: 'asiaeu' }
+
 export const PORTS: PortDef[] = [
   {
     sea: [5, 60], id: 'sound', name: 'Jelly Sound', blurb: 'A small northern harbour.', start: true, look: 'nordic',
-    contracts: [
-      { id: 'feeder', line: 'Baltic Feeder', route: 'Coastal loop', every: 210, unload: 6, load: 6, fee: 27, bonus: 150, window: 300, minReliability: 0, ship: 'coaster', hull: C.navy, ships: ['NORDHAVN', 'MOLLY B'] },
-      { id: 'intra', line: 'Kittiwake Lines', route: 'Regional', every: 300, unload: 14, load: 10, fee: 22, bonus: 400, window: 420, minReliability: 60, ship: 'feeder', hull: C.maroon, ships: ['KITTIWAKE', 'FULMAR'] },
-      { id: 'skerry', line: 'Skerry Line', route: 'North Sea', every: 270, unload: 20, load: 16, fee: 23, bonus: 520, window: 400, minReliability: 66, ship: 'feeder', hull: C.iron, ships: ['SKERRY', 'EIDER'] },
-      { id: 'transpac', line: 'Sea Glass Maritime', route: 'Transpacific', every: 420, unload: 32, load: 24, fee: 26, bonus: 1200, window: 480, minReliability: 72, ship: 'panamax', hull: C.tealDeep, ships: ['SEA GLASS', 'TIDEWATER'] },
-      { id: 'atlantic', line: 'Grey Heron Atlantic', route: 'Transatlantic', every: 460, unload: 40, load: 32, fee: 28, bonus: 1700, window: 520, minReliability: 78, ship: 'panamax', hull: C.navy, ships: ['GREY HERON', 'PETREL'] },
-      { id: 'asiaeu', line: 'Iron Star', route: 'Asia–Europe', every: 600, unload: 72, load: 56, fee: 30, bonus: 3600, window: 720, minReliability: 82, ship: 'neo', hull: C.iron, ships: ['IRON STAR', 'POLARIS'] },
-      { id: 'fresh', line: 'Fjord Fresh', route: 'Fish and dairy', every: 260, unload: 12, load: 10, fee: 30, bonus: 620, window: 290, minReliability: 68, ship: 'feeder', hull: C.tealDeep, ships: ['SILVERFIN', 'COLDWATER'], cargo: 'food' },
-      { id: 'heavy', line: 'Nordic Heavy Lift', route: 'Turbines and plant', every: 540, unload: 22, load: 12, fee: 44, bonus: 1900, window: 540, minReliability: 76, ship: 'panamax', hull: C.maroon, ships: ['ATLAS', 'STRONGBACK'], cargo: 'machines' },
-      ...grandLines(20, [
-        ['Aurora Reefer', 'Arctic catch', ['AURORA', 'ICEBLINK']],
-        ['Kraken Line', 'Asia–Europe', ['KRAKEN', 'MAELSTROM']],
-        ['Mjolnir Heavy', 'Wind farms', ['MJOLNIR', 'SLEIPNIR']],
-        ['Midnight Sun', 'Round the world', ['MIDNIGHT SUN', 'SOLSTICE']],
-        ['Jotun', 'The big run', ['JOTUN', 'YMIR']],
-      ]),
-    ],
+    contracts: smallLines([
+      ['Baltic Feeder', 'Coastal loop', ['NORDHAVN', 'MOLLY B']],
+      ['Kittiwake Lines', 'Regional', ['KITTIWAKE', 'FULMAR']],
+      ['Skerry Line', 'North Sea', ['SKERRY', 'EIDER']],
+      ['Sea Glass Maritime', 'Transpacific', ['SEA GLASS', 'TIDEWATER']],
+      ['Grey Heron Atlantic', 'Transatlantic', ['GREY HERON', 'PETREL']],
+      ['Iron Star', 'Asia–Europe', ['IRON STAR', 'POLARIS']],
+      ['Fjord Fresh', 'Fish and dairy', ['SILVERFIN', 'COLDWATER']],
+      ['Nordic Heavy Lift', 'Turbines and plant', ['ATLAS', 'STRONGBACK']],
+    ], [
+      ['Aurora Reefer', 'Arctic catch', ['AURORA', 'ICEBLINK']],
+      ['Kraken Line', 'Asia–Europe', ['KRAKEN', 'MAELSTROM']],
+      ['Mjolnir Heavy', 'Wind farms', ['MJOLNIR', 'SLEIPNIR']],
+      ['Midnight Sun', 'Round the world', ['MIDNIGHT SUN', 'SOLSTICE']],
+      ['Jotun', 'The big run', ['JOTUN', 'YMIR']],
+    ]).map((line) => ({ ...line, id: SOUND[line.id] ?? line.id })),
   },
   {
     sea: [-6, 36], id: 'amber', name: 'Amber Bay', start: true, look: 'sunbelt',
@@ -972,10 +960,19 @@ export class Port {
     return true
   }
 
+  // How many times faster ships come in by the lighthouse.
+  get guided(): number {
+    return this.boost('farola') > 1 ? 4 / 3 : 1
+  }
+
+  // Every how many ships that leave on time the arena puts on a show, for which she is paid `OVATION` times the bonus. Never, if 0.
+  get shows(): number {
+    return [0, 10, 5][this.boost('malagueta')]
+  }
+
   // How many times the bonus this ship pays for leaving on time, by how many have before her.
   get ovation(): number {
-    const every = [0, 10, 5][this.boost('malagueta')]
-    return every && (this.stats.onTime + 1) % every === 0 ? 3 : 1
+    return this.shows && (this.stats.onTime + 1) % this.shows === 0 ? OVATION : 1
   }
 
   // How many times its usual share of the boxes one of the better goods takes here.
@@ -1091,9 +1088,20 @@ export class Port {
     return cranes.concat(gangs).reduce((sum, n) => sum + n, 0) + (1 + levels.carrier) + blocks.length + (1 + levels.gate)
   }
 
-  // Seconds between a line's ships, with the sailings the player has asked for.
+  // Which of the `SAILINGS` the player has asked a line for.
+  sailing(line: string): number {
+    return this.sailings[line] ?? USUAL
+  }
+
+  // Seconds between a line's ships.
   every(contract: Contract): number {
-    return contract.every * SAILINGS[this.sailings[contract.id] ?? USUAL].every
+    return contract.every * SAILINGS[this.sailing(contract.id)].every
+  }
+
+  // What the slip at this berth builds next.
+  jobAt(berth: number): Job {
+    const { jobs } = WORKS[this.yards[berth] as Works]
+    return jobs[this.products[berth] ?? 0] ?? jobs[0]
   }
 
   contract(id: string): Contract {
@@ -1107,6 +1115,10 @@ export class Port {
 
   get works(): number[] {
     return this.yards.map((_, berth) => berth).filter((berth) => berth <= this.levels.berth && this.yards[berth] !== 'boxes')
+  }
+
+  get quayFull(): boolean {
+    return this.levels.berth >= BERTH_X.length - 1
   }
 
   // What a berth is given over to, if it is open and not a container berth.
@@ -1223,7 +1235,7 @@ export class Port {
         if (this.yards[at] !== 'boxes') return 'Not a container berth'
         // Left to the port, a crane goes to the emptiest berth: if that one is full, they all are.
         if (offer.at === undefined && cranes[at] >= CRANES_PER_BERTH) {
-          return levels.berth < BERTH_X.length - 1 ? 'Needs another berth' : null
+          return this.quayFull ? null : 'Needs another berth'
         }
         // Cranes need room between them, and a feeder is too short for three.
         if (cranes[at] === CRANES_PER_BERTH - 1 && !levels.dredge) {
@@ -1619,20 +1631,21 @@ export class Game {
   // What the next level of a part of the town costs, at a port whose town has designs of its own.
   levelPrice(port: Port, kind: LevelKind): Price {
     const { first, step } = LEVELS[kind]
-    return this.townPrice(port, first * step ** (port.city!.levels[kind] - 1))
+    return this.localPrice(port, first * step ** (port.city!.levels[kind] - 1))
   }
 
   // What a sight costs to build, or once it stands, to restore a stage further.
   sightPrice(port: Port, id: SightId): Price {
     const old = this.sightOf(port, id)
-    return this.townPrice(port, SIGHTS.find((one) => one.id === id)!.price * (old ? 1.5 * old.stage : 1))
+    return this.localPrice(port, SIGHTS.find((one) => one.id === id)!.price * (old ? 1.5 * old.stage : 1))
   }
 
   catPrice(port: Port, id: string): Price {
-    return this.townPrice(port, catCost(id))
+    return this.localPrice(port, catCost(id))
   }
 
-  private townPrice(port: Port, sum: number): Price {
+  // A price in money alone, at what things go for in this port.
+  private localPrice(port: Port, sum: number): Price {
     return { cash: Math.round((sum * port.size * port.thrift) / 10) * 10, permits: 0 }
   }
 
@@ -1712,19 +1725,18 @@ export class Game {
   // What it costs to open the next stretch of quay as a yard, or to turn an open one over to another use.
   // The first follows the price of a container berth on the same site.
   private berthPrice(step: number): number {
-    return UPGRADES.find((u) => u.id === 'berth')!.cost(step)
+    return upgradeOf('berth').cost(step)
   }
 
   foundPrice(port: Port, industry: Works): Price {
-    const berth = UPGRADES.find((u) => u.id === 'berth')!
     return {
       cash: Math.round((this.berthPrice(port.levels.berth) * WORKS[industry].price * port.thrift) / 10) * 10,
-      permits: berth.permits!(port.levels.berth) + WORKS[industry].permits,
+      permits: upgradeOf('berth').permits!(port.levels.berth) + WORKS[industry].permits,
     }
   }
 
   licencePrice(port: Port, ware: Ware): Price {
-    return { cash: Math.round((ware.licence * port.size * port.thrift) / 10) * 10, permits: 0 }
+    return this.localPrice(port, ware.licence)
   }
 
   // Buys the licence for a ware, for good. It is taken in and sent out at once if there is room for one more.
@@ -1739,11 +1751,11 @@ export class Game {
 
   canFound(port: Port, industry: Works): boolean {
     const short = this.lacks(this.foundPrice(port, industry), port)
-    return port.levels.berth < BERTH_X.length - 1 && !short.cash && !short.permits
+    return !port.quayFull && !short.cash && !short.permits
   }
 
   found(port: Port, industry: Works): boolean {
-    if (port.levels.berth >= BERTH_X.length - 1) return false
+    if (port.quayFull) return false
     port.settle()
     if (!this.pay(this.foundPrice(port, industry), port)) return false
     port.found(industry)
@@ -1895,11 +1907,16 @@ export class Game {
     return true
   }
 
+  // What a ship fetches when she is sold.
+  resale(vessel: Vessel): number {
+    return Math.round((this.shipPrice(vessel).cash * RESALE) / 10) * 10
+  }
+
   // Sells a ship that is at sea. Returns what she fetched, or null if she is in port.
   sell(id: number): number | null {
     const vessel = this.fleet.find((v) => v.id === id)
     if (!vessel || vessel.calling) return null
-    const sum = Math.round((this.shipPrice(vessel).cash * RESALE) / 10) * 10
+    const sum = this.resale(vessel)
     this.fleet = this.fleet.filter((v) => v !== vessel)
     this.portOf(vessel.home).money += sum
     this.save()

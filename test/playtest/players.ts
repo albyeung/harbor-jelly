@@ -42,7 +42,7 @@ function follow(desk: Desk, mind: Mind, cap = 1): boolean {
       return false
     }
     case 'more': {
-      const line = port.contracts.find((one) => (port.sailings[one] ?? 1) < 2)
+      const line = port.contracts.find((one) => port.sailing(one) < 2)
       if (!line || since(desk, mind) < 600) return false
       mind.signedAt[id(desk)] = mind.now
       return desk.sail(line, 1)
@@ -50,7 +50,7 @@ function follow(desk: Desk, mind: Mind, cap = 1): boolean {
     case 'fewer': {
       if (since(desk, mind) < 900 || port.reliability > 80) return false
       const biggest = [...port.contracts].map((one) => port.contract(one)).sort((a, b) => b.unload + b.load - a.unload - a.load)
-        .find((c) => (port.sailings[c.id] ?? 1) > 0)
+        .find((c) => port.sailing(c.id) > 0)
       if (!biggest) return false
       mind.signedAt[id(desk)] = mind.now
       return desk.sail(biggest.id, -1)

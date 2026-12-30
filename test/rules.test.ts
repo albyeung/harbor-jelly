@@ -123,7 +123,7 @@ function decisions(port: Port, game: Game): Record<string, () => void> {
   const [line] = port.contracts
   const other = port.def.contracts.find(({ id }) => !port.contracts.includes(id))
   if (other) all.sign = () => { port.contracts.push(other.id) }
-  all.sail = () => { port.sailings[line] = (port.sailings[line] ?? 1) + 1 }
+  all.sail = () => { port.sailings[line] = port.sailing(line) + 1 }
   all.home = () => { port.homes[line] = 1 }
   all.first = () => { port.first = 1 }
   all['move a crane'] = () => { port.cranes[0]--; port.cranes[1]++ }

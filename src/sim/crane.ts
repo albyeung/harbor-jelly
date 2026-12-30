@@ -15,6 +15,8 @@ export const GRIP = BOX.h / 2 + 0.006
 const LUFF = { angle: 0.85, speed: 0.6 }
 const ACROSS = new THREE.Vector3(1, 0, 0)
 export const CRANE_GAP = 0.52
+// Its sill reaches this far either side of it: no crossing the rails there.
+export const SILL = 0.34
 
 // So many boxes off or onto one stack on deck, lifted together.
 export interface Pick { col: number; count: number }

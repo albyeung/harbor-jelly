@@ -15,7 +15,7 @@ import { GOODS_X } from './models/goods'
 import type { Events } from './sim/events'
 import {
   MAX_QUEUE,
-  CARGO, COMPANY_SHARE, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, RESALE, SAILINGS, SPEEDS, STAMPS_PER_PERMIT, STREAK, TOWN_RANKS,
+  CARGO, COMPANY_SHARE, ENGINES, FITS, GOODS, Game, HOLDS, HULL_PAINTS, PACE, SAILINGS, SPEEDS, STAMPS_PER_PERMIT, STREAK, TOWN_RANKS,
   WORKS, upgradeOf as upgrade,
   type CargoId, type ChainStage, type Contract, type Design, type GoodsId, type Industry, type Offer, type Port, type Price, type UpgradeId,
   type Vessel, type Works,
@@ -610,7 +610,7 @@ export class UI {
       for (const button of all('[data-do=product]', panel)) {
         const index = Number(button.dataset.arg)
         const item = WORKS[works].jobs[index]
-        button.setAttribute('aria-pressed', String((port.products[berth] ?? 0) === index))
+        button.setAttribute('aria-pressed', String(port.jobAt(berth) === item))
         button.dataset.tip = `<b>${item.name}</b><span>About ${minutes(item.work / Math.max(1, port.gangs[berth]))} of work for the gangs here. `
           + `Pays ${dollars(item.fee)} in stages as she is built, plus ${dollars(item.bonus)} for delivery on time. Laid down when the slip is next clear.</span>`
       }
@@ -711,9 +711,8 @@ export class UI {
       away.dataset.tip = '<b>Trades to</b><span>Overseas and back, or another of your ports. Between two of your own she is paid at both ends, '
         + 'and lands at one what she took on at the other.</span>'
       const armed = this.selling.id === vessel.id && performance.now() < this.selling.until
-      const fetches = Math.round((game.shipPrice(vessel).cash * RESALE) / 10) * 10
       this.put(scrap, armed ? 'Sure?' : CLOSE)
-      scrap.dataset.tip = `<b>Sell ${vessel.name}</b><span>She fetches ${dollars(fetches)}. Only while she is at sea.</span>`
+      scrap.dataset.tip = `<b>Sell ${vessel.name}</b><span>She fetches ${dollars(game.resale(vessel))}. Only while she is at sea.</span>`
       const ends = [vessel.home, vessel.away].filter((id): id is string => id !== null).map((id) => game.ports.find((p) => p.def.id === id)!)
       card.dataset.tip = `<b>${vessel.name}</b><span>${CLASSES[vessel.size].name}, ${ENGINES[vessel.engine].name.toLowerCase()} engine, `
         + `${FITS[vessel.fit].name.toLowerCase()}: ${game.capacity(vessel)} boxes each way between ${named(vessel.home)} and `
@@ -900,7 +899,7 @@ export class UI {
     const { game, port } = this
     const works = card.dataset.found as Works
     const price = game.foundPrice(port, works)
-    const state = port.levels.berth >= BERTH_X.length - 1 ? 'max' : game.canFound(port, works) ? 'can' : 'short'
+    const state = port.quayFull ? 'max' : game.canFound(port, works) ? 'can' : 'short'
     card.dataset.state = state
     const have = port.works.filter((berth) => port.yards[berth] === works).length
     this.put(el('.pips', card), have ? `${have} built` : '')
@@ -1042,7 +1041,7 @@ export class UI {
       const prospect = active || blocker ? null : this.terminal.known(c)
       card.dataset.fit = !prospect ? 'fine' : prospect.more <= 0 ? 'over' : prospect.onTime < PUNCTUAL ? 'tight' : 'fine'
       this.put(el('.next', card), active && next !== null ? clock(next) : '')
-      const sailings = port.sailings[c.id] ?? 1
+      const sailings = port.sailing(c.id)
       all('.boats svg', card).forEach((boat, i) => boat.classList.toggle('on', i <= sailings))
       el('.sail', card).hidden = !active
       const button = el('[data-do=deal]', card)
@@ -1070,7 +1069,7 @@ export class UI {
       : prospect.onTime < PUNCTUAL ? `<strong>About ${about(prospect.more)} a minute more, but it is a tight fit: ships may leave late.</strong>`
         : `<em>About ${about(prospect.more)} a minute more</em>`
     const stands = active
-      ? `<em>${SAILINGS[port.sailings[c.id] ?? 1].name}${next === null ? '' : `, next in ${clock(next)}`}${home === null ? '' : `, berth ${home + 1}`}`
+      ? `<em>${SAILINGS[port.sailing(c.id)].name}${next === null ? '' : `, next in ${clock(next)}`}${home === null ? '' : `, berth ${home + 1}`}`
         + `${last ? `. Last ship: ${paceName(last.used)}${last.paid ? `, ${dollars(last.paid)}` : ''}` : ''}</em>`
       : blocker ? `<strong>${blocker}</strong>`
         : says
@@ -1182,7 +1181,7 @@ export class UI {
       }
       case 'sail': {
         const line = target.closest<HTMLElement>('.deal')!.dataset.deal!
-        const level = (this.port.sailings[line] ?? 1) + Number(arg)
+        const level = this.port.sailing(line) + Number(arg)
         if (SAILINGS[level]) game.setSailings(this.port, line, level)
         else this.kick(target, 'nope')
         break
@@ -1672,14 +1671,14 @@ export class UI {
     if (needs) return `<strong>${needs}.</strong>`
     const level = port.level(offer)
     if (level >= port.max(offer)) return port.max(offer) === 1 ? 'Already built.' : 'Fully built.'
-    const step = `<em>${u.delta(port.levels[offer.id], port.fill(offer.id))}${u.stage === 'Town' ? `, and ${u.effect(level).toLowerCase()}` : ''}.</em>`
+    const step = `<em>${u.delta(port.levels[offer.id], port.fill(offer.id))}${u.effect ? `, and ${u.effect(level).toLowerCase()}` : ''}.</em>`
     const missing = this.missing(game.price(port, offer.id))
     return missing ? `${step}<br>${missing}` : `${step} ${u.desc}`
   }
 
   private describeYard(works: Works): string {
     const { game, port } = this
-    if (port.levels.berth >= BERTH_X.length - 1) return '<strong>The quay is full. Click a berth to turn it into something else.</strong>'
+    if (port.quayFull) return '<strong>The quay is full. Click a berth to turn it into something else.</strong>'
     const missing = this.missing(game.foundPrice(port, works))
     return `<em>Goes on berth ${port.levels.berth + 2}.</em>${missing ? `<br>${missing}` : ` ${WORKS[works].blurb.split('. ')[0]}.`}`
   }

@@ -7,9 +7,9 @@ import type { Water } from '../water'
 import { callOf, workCall, type Scene } from './quiet'
 import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
-import { Crane, type CraneTask, type Pick } from './crane'
+import { Crane, SILL, type CraneTask, type Pick } from './crane'
 import { Dredger } from './dredger'
-import { CARGO, COMPANY_SHARE, GATE_INTERVAL, GOODS, MAX_QUEUE, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
+import { CARGO, COMPANY_SHARE, EXPORTS, GATE_INTERVAL, GOODS, MAX_QUEUE, NEXT_JOB, PACE, STAGE_PAY, STEP, TOWN, WINDOW, WORKS, type CargoId, type ChainStage, type Job, type Works, type Contract, type Game, type Offer, type Port, type GoodsId, type TownId, type UpgradeId } from './game'
 import { Gantry, type Lift } from './gantry'
 import { blueprint, outline, pulse } from './ghost'
 import { DROPS, HEFTY, wareIn } from './wares'
@@ -59,8 +59,6 @@ const POP_TIME = 0.45
 const BOOTH_PITCH = 0.125
 // A truck stops this far short of its booth, with its nose at the barrier.
 const BOOTH_STOP = 0.15
-// A quay crane's sill reaches this far either side of it: no crossing the rails there.
-const CRANE_REACH = 0.34
 // Imports ready and uncollected: beyond this the gate is falling behind.
 const GATE_BACKLOG = 20
 // Seconds ships have lately spent ready to move with the channel taken: beyond this, tugs are worth it.
@@ -1462,7 +1460,7 @@ export class Terminal {
           })
           ship.progress = keel.done
         } else {
-          ship.lay(this.jobCall(works, def.jobs[port.products[berth] ?? 0] ?? def.jobs[0], gangs, true))
+          ship.lay(this.jobCall(works, port.jobAt(berth), gangs, true))
         }
         this.nextJob.set(berth, Infinity)
         continue
@@ -1564,7 +1562,7 @@ export class Terminal {
     this.tugs.forEach((tug, slot) => tug.update(dt * Math.max(1, power), moving ? this.station(moving, slot) : null, passing))
     for (const ship of this.ships) {
       const tugs = ship === moving ? this.tugs.filter((tug) => tug.attending).length : 0
-      const guided = port.boost('farola') > 1 && (ship.stage === 'arrive' || ship.stage === 'berth') ? 4 / 3 : 1
+      const guided = ship.stage === 'arrive' || ship.stage === 'berth' ? port.guided : 1
       if (ship.update(dt, (1 + STEP.tug * tugs * power) * guided) === 'gone') port.stats.ships++
     }
     // The dredger has the channel to itself. It sets off once the last ship under way has cleared it.
@@ -1709,9 +1707,8 @@ export class Terminal {
     }
     if (call.work) {
       this.port.stats.jobs++
-      // The slip is cleared before the next keel is laid; a dock is sent its next ship after a while.
       const berth = this.ships.indexOf(ship)
-      if (!WORKS[call.work.yard].booked) this.nextJob.set(berth, g.time + (call.work.built ? 25 : 40 + this.roll() * 60))
+      if (!WORKS[call.work.yard].booked) this.nextJob.set(berth, g.time + (call.work.built ? NEXT_JOB.slip : NEXT_JOB.dock[0] + this.roll() * (NEXT_JOB.dock[1] - NEXT_JOB.dock[0])))
     }
     const { pardoned, permit } = this.port.judge(onTime, g.time)
     if (fee && !onTime) this.onPay(ship.deck, fee)
@@ -1860,7 +1857,7 @@ export class Terminal {
     return picks
   }
 
-  private craneOver = (x: number): boolean => this.cranes.some((crane) => Math.abs(crane.x - x) < CRANE_REACH)
+  private craneOver = (x: number): boolean => this.cranes.some((crane) => Math.abs(crane.x - x) < SILL)
 
   // How far a tractor working a quay crane at x has to drive to each column of the yard and back.
   private haul(x: number): (col: number) => number {
@@ -1959,11 +1956,11 @@ export class Terminal {
     if (this.trucks.filter((t) => t.active).length >= lanes * ROLL.perLane) return
 
     let wanted = 0
-    for (const id of port.contracts) wanted += port.contract(id).load * 1.5
+    for (const id of port.contracts) wanted += port.contract(id).load * EXPORTS.ahead
     for (const call of this.queue) wanted += call.load
     // The player's own ships that trade here need their exports waiting too.
     for (const vessel of g.fleet) if (vessel.home === port.def.id || vessel.away === port.def.id) wanted += g.capacity(vessel) * 1.2
-    wanted = Math.min(wanted, this.yard.capacity * 0.4)
+    wanted = Math.min(wanted, this.yard.capacity * EXPORTS.share)
     const needExport = this.yard.count('export') + this.exportsInbound < wanted
     // The road in from town has to be clear where a truck would appear.
     if (this.trucks.some((t) => t.active && t.x > TRUCK_SPAWN_X - 0.6 && Math.abs(t.z - TOWN_IN_Z) < 0.05)) return

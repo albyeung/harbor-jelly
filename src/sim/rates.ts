@@ -2,7 +2,7 @@
 // measured: a crane's lift is so far across, so far down and a grip, and every part of that is known. What cannot be known this way, how
 // much they get in each other's way, is in `outlook.ts`.
 import { BOX } from '../kit'
-import { GRIP as QUAY_GRIP, CRANE_GAP } from './crane'
+import { CRANE_GAP, GRIP as QUAY_GRIP, SILL } from './crane'
 import { CARRY_Y } from './gantry'
 import {
   APRON_Z, BAY_PITCH, BAY_Z, BERTH_X, CLASSES, GATE_STOP_X, LANE_EAST, LANE_WEST, OFF_EAST, OFF_WEST, ROW_PITCH, TRUCK_SPAWN_X, VEHICLE_BOX_Y,
@@ -11,7 +11,7 @@ import {
 import { QUAY, ROLL, SAIL, YARD_LIFT, glideTime } from './motion'
 import { STEP, type UpgradeId } from './game'
 import { seeded } from './random'
-import { CLEAR, berthZ } from './ship'
+import { CLEAR, PASSED, berthZ } from './ship'
 import { OPEN_ROAD, drives } from './vehicles'
 import { YARD, blockCenter } from './yard'
 
@@ -149,7 +149,7 @@ export function yardLift(speed: number, tiers: number, extra: number, dig: numbe
 // farther another has to be before it is used a good deal less.
 export function hauls(berth: number, blocks: number[], cranes: number[], near: number): [out: number, back: number] {
   const over = cranes.flatMap((count, at) => Array.from({ length: count }, (_, k) => BERTH_X[at] + (k - (count - 1) / 2) * CRANE_GAP))
-  const shut = (x: number) => over.some((crane) => Math.abs(crane - x) < 0.34)
+  const shut = (x: number) => over.some((crane) => Math.abs(crane - x) < SILL)
   const ways = blocks.flatMap((block) => [-0.35, 0.35].map((side) => drives(BERTH_X[berth], blockCenter(block) + side, shut)))
   const least = Math.min(...ways.map(([out, back]) => out + back))
   const odds = ways.map(([out, back]) => Math.exp((least - out - back) / near))
@@ -163,7 +163,7 @@ export function passage(berth: number): { come: number; out: number; clear: numb
   const run = CLEAR - BERTH_X[berth]
   const out = (to: number) => (Math.sqrt((to - BERTH_X[berth]) / run) * run) / SAIL.cruise
   const come = SAIL.settle + (BERTH_X[berth] - OFF_WEST) / SAIL.speed + SAIL.side
-  return { come, out: out(OFF_EAST), clear: out(BERTH_X[0] + 3.2) }
+  return { come, out: out(OFF_EAST), clear: out(PASSED) }
 }
 
 // How long a lorry is about: in from the far end of the town, past its booth, to the stacks and out again, with the yard crane's work on it.

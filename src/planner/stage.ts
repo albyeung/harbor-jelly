@@ -12,7 +12,7 @@ import { GOODS } from '../sim/balance/goods'
 import { QUAY, TUGS } from '../sim/balance/parts'
 import { BoxPool } from '../sim/boxes'
 import type { Company } from '../sim/company'
-import { Crane } from '../sim/crane'
+import { Crane, SILL } from '../sim/crane'
 import { Gantry } from '../sim/gantry'
 import { APRON_Z, BAY_Z, BERTH_X, GATE_STOP_X, GATE_X, GROUND_Y, LANE_EAST, LANE_WEST, LANE_Z, TOWN_IN_Z, TRUCK_SPAWN_X, TUG_QUAY, deckOf } from '../sim/layout'
 import { ROLL } from '../sim/motion'
@@ -30,7 +30,6 @@ import { shipName } from './words'
 const STEP = 1 / 30
 const CRANE_COLORS = [C.signalRed, C.signalBlue, C.signalYellow, C.teal]
 const SPREAD = [[0], [-0.62, 0.62], [-1.05, 0, 1.05]] // Where the cranes of a berth stand, by how many there are.
-const CRANE_REACH = 0.34
 const BOOTH = { z: -0.905, pitch: 0.125, stop: 0.15 }
 const ANCHOR = { x: -14.7, gap: 0.35 } // Where the first ship that waits lies, and the room between two.
 const TALLER = [0, 0.05, 0.13] // How much taller the quay cranes stand for bigger ships.
@@ -488,7 +487,7 @@ export class Stage {
 
   private join(vehicle: Vehicle): void {
     vehicle.traffic = this.onRoad
-    vehicle.shut = (x) => this.cranes.some((crane) => Math.abs(crane.x - x) < CRANE_REACH)
+    vehicle.shut = (x) => this.cranes.some((crane) => Math.abs(crane.x - x) < SILL)
     this.onRoad.push(vehicle)
   }
   private taken(spot: Spot, by: Vehicle | null): boolean {

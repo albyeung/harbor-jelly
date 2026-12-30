@@ -301,7 +301,7 @@ export class Quiet {
       // A hull for the player lies on the slip as far as she has got, whatever is likely.
       if (port.keels[berth] || roll() >= taken) continue
       const def = WORKS[works]
-      const job = def.every ? def.jobs[Math.floor(roll() * def.jobs.length)] : def.jobs[port.products[berth] ?? 0] ?? def.jobs[0]
+      const job = def.every ? def.jobs[Math.floor(roll() * def.jobs.length)] : port.jobAt(berth)
       const done = 0.05 + 0.85 * roll()
       const call = workCall(works, job, port.gangs[berth], !def.every, def.names[Math.floor(roll() * def.names.length)], game.time)
       scene.ships.push({ berth, done, call: { ...call, arrivedAt: game.time - done * this.stay(call) } })

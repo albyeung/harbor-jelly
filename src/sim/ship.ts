@@ -59,6 +59,8 @@ interface Column { through: number; imports: number; exports: number }
 
 // Just past the terminal. How much farther it is to the end of the port makes no difference to how soon the channel is free.
 export const CLEAR = TERMINAL_X1 + 5.7
+// Past here a ship that is leaving is out of the way of the next.
+export const PASSED = BERTH_X[0] + 3.2
 
 export function berthZ(spec: { beam: number }): number {
   return 0.05 + spec.beam / 2
@@ -275,7 +277,7 @@ export class Ship {
 
   // In the way of other ships: any manoeuvre, until a ship that is leaving has cleared the last berth.
   get channelBusy(): boolean {
-    if (this.stage === 'depart') return this.pose.x < BERTH_X[0] + 3.2
+    if (this.stage === 'depart') return this.pose.x < PASSED
     return this.stage !== 'away' && this.stage !== 'work'
   }
 

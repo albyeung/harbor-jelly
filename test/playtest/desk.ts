@@ -92,7 +92,7 @@ export class Desk {
     this.note('drop', id)
   }
   sail(id: string, by: number): boolean {
-    const level = (this.port.sailings[id] ?? 1) + by
+    const level = this.port.sailing(id) + by
     if (!SAILINGS[level]) return false
     this.game.setSailings(this.port, id, level)
     this.note('sail', `${id} ${by > 0 ? '+' : '-'}`)

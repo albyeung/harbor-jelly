@@ -9,7 +9,7 @@
 // build, which were not used to find them: `test/quiet.test.ts` checks some of both.
 import { DAY } from './clock'
 import {
-  CARGO, GATE_INTERVAL, MAX_QUEUE, PACE, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
+  CARGO, EXPORTS, GATE_INTERVAL, MAX_QUEUE, NEXT_JOB, OVATION, PACE, STEP, STREAK, WORKS, type CargoId, type Contract, type Game, type Port, type Rules, type Works,
 } from './game'
 import { CLASSES, type ClassId } from './layout'
 import { ROLL, SAIL } from './motion'
@@ -151,7 +151,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const lorries = Math.max(1e-6, Math.min((lanes * hustle * go * road) / GATE_INTERVAL,
     (lanes * ROLL.perLane) / about(6)))
   // Boxes for export are asked for ahead, and take up part of the yard. The rest is for imports.
-  const wanted = Math.min(cap * 0.4, 1.5 * sum(lines.map(({ load }) => load)))
+  const wanted = Math.min(cap * EXPORTS.share, EXPORTS.ahead * sum(lines.map(({ load }) => load)))
   // Where lorries are too few there are never so many.
   const asked = sum(calls.map((call) => call.often * call.load))
   const space = cap - wanted * Math.min(1, (lorries * lorry) / Math.max(1e-6, asked))
@@ -208,8 +208,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
 
   // How many ships are worked at once decides what each gets of the shared machines, and the other way round: a few rounds settle it.
   const quick = 1 + STEP.tug * levels.tug * FIT.tug
-  const guided = port.boost('farola') > 1 ? 4 / 3 : 1
-  const come = mean(passages.map((one) => one.come)) / quick / guided
+  const come = mean(passages.map((one) => one.come)) / quick / port.guided
   const cast = SAIL.side / quick
   const away = cast + mean(passages.map((one) => one.out))
   const block = come + cast + mean(passages.map((one) => one.clear))
@@ -249,8 +248,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const onTime = lines.map((_, k) => before(k, 1))
   const kept = lines.length ? sum(onTime.map((share, k) => share * often[k])) / sum(often) : 0
   const row = 1 + STREAK.step * sum(Array.from({ length: STREAK.most }, (_, k) => kept ** (k + 1)))
-  const show = [0, 10, 5][port.boost('malagueta')]
-  const ovation = show ? 1 + 2 / show : 1
+  const ovation = port.shows ? 1 + (OVATION - 1) / port.shows : 1
   const lines$ = sum(lines.map((line, k) => {
     let bonus = onTime[k]
     for (const [n, step] of PACE.entries()) bonus += before(k, step.within) * (step.pays - (PACE[n + 1]?.pays ?? 1))
@@ -263,7 +261,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     const def = WORKS[works]
     const gangs = port.gangs[berth]
     const speed = gangs * gear.gang * go
-    const jobs = def.every ? def.jobs : [def.jobs[port.products[berth] ?? 0] ?? def.jobs[0]]
+    const jobs = def.every ? def.jobs : [port.jobAt(berth)]
     const need = sum(jobs.map((job) => job.work)) / jobs.length
     const time = need / speed
     // Built here, she needs no time to come in. A dock waits a while for its next ship, and a booked one keeps to her own days.
@@ -272,7 +270,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     // another a while later. What is built here comes from nowhere.
     const space = def.every ? Math.max(1e-6, room) : 1
     const again = def.every ? sum(def.every) / 2 : 0
-    const cycle = def.booked ? Math.max(there, again) / space : there + (def.every ? 70 + again * (1 / space - 1) : 25)
+    const cycle = def.booked ? Math.max(there, again) / space : there + (def.every ? sum(NEXT_JOB.dock) / 2 + again * (1 / space - 1) : NEXT_JOB.slip)
     const window = (need / (def.booked ? 1 : gangs)) * def.slack + def.transit
     const early = there > window ? 0 : PACE.find((step) => there <= step.within * window)?.pays ?? 1
     const money = sum(jobs.map((job) => (job.fee + job.bonus * early * row) * port.appeal)) / jobs.length
@@ -296,7 +294,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     each: { goods: each('goods'), food: each('food'), machines: each('machines') },
     piling: sum(landed) - Math.min(sum(landed), lorries * lorry), space,
     imports: Math.round(sum(lines.map((line, k) => (landed[k] * sum(CARGO[line.cargo ?? 'goods'].dwell)) / 2)) * (rules.dwell ?? 1)),
-    exports: Math.round(Math.min(cap * 0.4, allow * 1.5 + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8)),
+    exports: Math.round(Math.min(cap * EXPORTS.share, allow * EXPORTS.ahead + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8)),
     busy: Math.min(1, working / berths),
   }
 }
