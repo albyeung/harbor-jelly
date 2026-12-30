@@ -3,22 +3,22 @@
 // what is seen is what the numbers say, never the other way about. The port works a ship quicker than cranes could. So while nobody wants her berth she stays until the cranes are done with her
 // (`LINGER`), and what is paid for her is shown when the port has it. Where the machines cannot keep up, a unit here and there comes or goes unseen.
 import * as THREE from 'three/webgpu'
-import { BLOCK, BOX, QUAY_TOP, TERMINAL_X1, bar, chip, cyl, fuse, rand, strand, stretch } from '../kit'
+import { BLOCK, BOX, QUAY_TOP, bar, chip, cyl, fuse, rand, strand, stretch } from '../kit'
 import { CARGO_FROM, LIQUID, cargoMesh } from '../models/cargo'
 import { LOADING, LOTS, RAIL, TANKS, TRAINS, TUNNEL, WAGON, YARD_PART, GATE, loco, lotBack, wagon } from '../models/parts'
 import { Smoke } from '../models/smoke'
-import { barrier, booth } from '../models/vehicles'
 import { GOODS } from '../sim/balance/goods'
 import { QUAY, TUGS } from '../sim/balance/parts'
 import { BoxPool } from '../sim/boxes'
 import type { Company } from '../sim/company'
-import { Crane, SILL } from '../sim/crane'
+import { Crane } from '../sim/crane'
 import { Gantry } from '../sim/gantry'
-import { APRON_Z, BAY_Z, BERTH_X, GATE_STOP_X, GATE_X, GROUND_Y, LANE_EAST, LANE_WEST, LANE_Z, TOWN_IN_Z, TRUCK_SPAWN_X, TUG_QUAY, deckOf } from '../sim/layout'
+import { APRON_Z, BAY_Z, BERTH_X, GATE_STOP_X, GROUND_Y, LANE_EAST, LANE_Z, TUG_QUAY, deckOf } from '../sim/layout'
 import { ROLL } from '../sim/motion'
 import { HOUR, berthsOf, kindOf, type Call, type Fate } from '../sim/port'
+import { Traffic, awaited, boothAt } from '../sim/traffic'
 import { Tug, type Station } from '../sim/tug'
-import { Carrier, STAND_PITCH, Truck, Vehicle, overlapping, type Spot } from '../sim/vehicles'
+import { Carrier, Vehicle, type Spot } from '../sim/vehicles'
 import { blockCenter } from '../sim/yard'
 import { C } from '../style'
 import type { Water } from '../water'
@@ -30,7 +30,6 @@ import { shipName } from './words'
 const STEP = 1 / 30
 const CRANE_COLORS = [C.signalRed, C.signalBlue, C.signalYellow, C.teal]
 const SPREAD = [[0], [-0.62, 0.62], [-1.05, 0, 1.05]] // Where the cranes of a berth stand, by how many there are.
-const BOOTH = { z: -0.905, pitch: 0.125, stop: 0.15 }
 const ANCHOR = { x: -14.7, gap: 0.35 } // Where the first ship that waits lies, and the room between two.
 const TALLER = [0, 0.05, 0.13] // How much taller the quay cranes stand for bigger ships.
 const LINGER = 150 // Seconds a ship may stay after the port has let her go, as long as nobody waits for her berth.
@@ -39,7 +38,6 @@ const LAID = 16 // Hulls that are kept for the ships to come.
 const AHEAD = 60 // Seconds before a ship is due from which she is about.
 const CYCLE = 15 // Seconds one lift takes a crane at the plainest speed.
 const HOOK = [1, 2, 3] // Units in one lift, by the size of the ship.
-const least = (a: number, b: number) => Math.min(a, b)
 
 // A car, or anything else that comes ashore on its own wheels: a vehicle that is nothing but what it carries.
 class Roller extends Vehicle {
@@ -62,7 +60,6 @@ interface Wagon { group: THREE.Group; load: THREE.Object3D | null; good: number 
 export class Stage {
   readonly group = new THREE.Group() // The machines, drawn all together.
   readonly fleet = new THREE.Group()
-  readonly roadside = new THREE.ClippingGroup()
   readonly grounds = new Grounds()
   readonly stacks = new Stacks()
   readonly smoke = new Smoke()
@@ -73,17 +70,13 @@ export class Stage {
   private readonly pool = new BoxPool()
   private readonly chance = rand(20260101)
   private readonly cranes: Crane<Trader>[] = []
+  readonly traffic = new Traffic(this.cranes)
   private readonly gantries = new Map<number, Gantry>()
   private readonly carriers: Carrier[] = []
   private readonly jobs = new Map<Carrier, Job>()
-  private readonly trucks: Truck[] = []
   private readonly rollers: Roller[] = []
-  private readonly onRoad: Vehicle[] = []
-  private readonly claims = new Map<Vehicle, Spot[]>()
-  private readonly resting = new Set<Carrier>()
   private readonly tugs: Tug[] = []
   private readonly booths: THREE.Group[] = []
-  private readonly barriers: { arm: THREE.Object3D; x: number; z: number }[] = []
   private readonly arms: { group: THREE.Group; pipes: THREE.Mesh[]; out: number; liquid: string }[] = []
   private train: { group: THREE.Group; wagons: Wagon[]; x: number; way: 'away' | 'in' | 'stand' | 'out'; clock: number; turn: number; late: boolean } | null = null
   private calls = new Map<number, Call>()
@@ -94,7 +87,6 @@ export class Stage {
   private owed = 0
   private clock = 0
   private fresh = true
-  private puff = 0
   private nextLorry = 2
   private serial = 0
   private rollAt = 0
@@ -103,20 +95,9 @@ export class Stage {
   private liquids: [number, number][] = []
   private full = 0
 
-  // Pairs of vehicles standing on the same ground right now. There should never be any.
-  get overlaps(): number { return overlapping(this.onRoad) }
-
   constructor(water: Water) {
     this.water = water
-    this.roadside.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), BLOCK.x1)]
-    this.group.add(this.stacks.mesh, this.grounds.levels, this.roadside)
-    for (const [x, z, side, lane] of [[TERMINAL_X1 - 0.02, BAY_Z - 0.068, 1, BAY_Z], [TERMINAL_X1, LANE_EAST + 0.063, -1, LANE_EAST]]) {
-      const gate = barrier()
-      gate.position.set(x, GROUND_Y, z)
-      gate.scale.z = side
-      this.group.add(gate)
-      this.barriers.push({ arm: gate.getObjectByName('arm')!, x, z: lane })
-    }
+    this.group.add(this.stacks.mesh, this.grounds.levels, this.traffic.roadside, ...this.traffic.gates)
   }
 
   // ---------------------------------------------------------------- what the port says
@@ -224,10 +205,10 @@ export class Stage {
     }
     for (const lot of LOT_IDS) {
       const { part } = LOTS[lot], goods = GOODS.map((_, good) => good).filter((good) => lotOf(good) === lot && here(good) > 1e-6)
-      const places = this.stacks.size(lot) * 0.94, full = least(1, lot === 'vault' ? goods.reduce((sum, good) => sum + here(good), 0) / Math.max(0.5, c.holds(4)) / 1.5 : port.meter[part])
+      const places = this.stacks.size(lot) * 0.94, full = Math.min(1, lot === 'vault' ? goods.reduce((sum, good) => sum + here(good), 0) / Math.max(0.5, c.holds(4)) / 1.5 : port.meter[part])
       for (const [good, part] of share(lot === 'vault' ? 6 : LOTS[lot].part, goods)) this.wanted.set(good, Math.max(1, Math.round(places * full * part * (1 + (tiersOf(good, lot) - 1) * 0.75))))
     }
-    this.full = least(1, port.meter[TANKS])
+    this.full = Math.min(1, port.meter[TANKS])
     this.liquids = share(TANKS, GOODS.map((_, good) => good).filter((good) => GOODS[good].ship === 0 && here(good) > 1e-6))
   }
 
@@ -241,7 +222,7 @@ export class Stage {
       return blocks.slice(0, Math.max(1, Math.ceil(points[part] / every)))
     })
     this.stacks.open(open)
-    const tier = least(3, Math.floor(points[YARD_PART] / 3))
+    const tier = Math.min(3, Math.floor(points[YARD_PART] / 3))
     for (const [block, gantry] of [...this.gantries]) if (!open.includes(block)) {
       gantry.group.removeFromParent()
       this.gantries.delete(block)
@@ -255,7 +236,7 @@ export class Stage {
         this.group.add(gantry.group)
       } else gantry.restyle(tier, 0)
     }
-    const berths = berthsOf(points[QUAY]), team = Math.max(1, least(3, 1 + Math.floor(points[QUAY] / 3))), drive = least(4, Math.floor(points[QUAY] / 2)), rise = TALLER[size >= 1 ? 2 : size >= 0.5 ? 1 : 0]
+    const berths = berthsOf(points[QUAY]), team = Math.max(1, Math.min(3, 1 + Math.floor(points[QUAY] / 3))), drive = Math.min(4, Math.floor(points[QUAY] / 2)), rise = TALLER[size >= 1 ? 2 : size >= 0.5 ? 1 : 0]
     for (const crane of this.cranes.splice(0)) {
       const keep = crane.berth < berths && this.cranes.filter(({ berth }) => berth === crane.berth).length < team
       if (keep) this.cranes.push(crane)
@@ -276,11 +257,12 @@ export class Stage {
       if (!crane.task) crane.rest = BERTH_X[berth] + SPREAD[team - 1][k]
       crane.restyle(drive, rise)
     })
-    const most = least(22, 2 + Math.round(this.cranes.length * 2.3)), wheels = least(3, Math.floor(points[YARD_PART] / 3))
+    this.traffic.berths = berths
+    const most = Math.min(22, 2 + Math.round(this.cranes.length * 2.3)), wheels = Math.min(3, Math.floor(points[YARD_PART] / 3))
     while (this.carriers.length < most) {
       const carrier = new Carrier(wheels)
-      this.join(carrier)
-      carrier.place(this.parking(BERTH_X[this.carriers.length % berths], null), APRON_Z)
+      this.traffic.join(carrier)
+      carrier.place(this.traffic.parking(BERTH_X[this.carriers.length % berths], null), APRON_Z)
       this.carriers.push(carrier)
       this.group.add(carrier.group)
     }
@@ -288,16 +270,15 @@ export class Stage {
       carrier.restyle(wheels)
       carrier.speed = ROLL.tractor * (1.2 + 0.06 * points[YARD_PART])
     }
-    while (this.tugs.length < Math.max(1, least(TUG_QUAY.room, Math.ceil(points[TUGS] / 2)))) {
+    while (this.tugs.length < Math.max(1, Math.min(TUG_QUAY.room, Math.ceil(points[TUGS] / 2)))) {
       const tug = new Tug(this.tugs.length)
       this.tugs.push(tug)
       this.group.add(tug.boat)
     }
-    const lanes = Math.max(1, least(3, Math.ceil(points[GATE] / 2)))
+    const lanes = Math.max(1, Math.min(3, Math.ceil(points[GATE] / 2)))
     for (const one of this.booths.splice(0)) one.removeFromParent()
     for (let lane = 0; lane < lanes; lane++) {
-      const one = booth(least(2, Math.floor(points[GATE] / 3)))
-      one.position.set(GATE_STOP_X + 0.02 - lane * BOOTH.pitch, GROUND_Y, BOOTH.z)
+      const one = boothAt(lane, Math.min(2, Math.floor(points[GATE] / 3)))
       this.booths.push(one)
       this.group.add(one)
     }
@@ -315,7 +296,7 @@ export class Stage {
 
   update(dt: number): void {
     if (!this.of) return
-    this.owed = least(this.owed + dt, 0.5)
+    this.owed = Math.min(this.owed + dt, 0.5)
     while (this.owed >= STEP) {
       this.owed -= STEP
       this.step(STEP)
@@ -335,9 +316,9 @@ export class Stage {
     for (const carrier of this.carriers) this.run(carrier, dt)
     this.wheels(dt)
     this.lorries(dt)
-    for (const truck of this.trucks) truck.update(dt)
+    for (const truck of this.traffic.trucks) truck.update(dt)
     for (const gantry of this.gantries.values()) {
-      gantry.speed = 1.8 + 0.5 * least(4, gantry.pending)
+      gantry.speed = 1.8 + 0.5 * Math.min(4, gantry.pending)
       gantry.update(dt)
     }
     this.rails(dt)
@@ -414,7 +395,7 @@ export class Stage {
     if (!ship.room) {
       const call = this.calls.get(ship.id)
       const fill = !call || ship.leaving >= 0 ? Number(due.onto) : due.onto ? 1 - call.load / call.big : call.left / call.big
-      ship.fill += Math.sign(fill - ship.fill) * least(Math.abs(fill - ship.fill), dt * (Math.abs(fill - ship.fill) / this.pace + 0.004))
+      ship.fill += Math.sign(fill - ship.fill) * Math.min(Math.abs(fill - ship.fill), dt * (Math.abs(fill - ship.fill) / this.pace + 0.004))
       if (due.good >= 0) ship.good = due.good
       return
     }
@@ -440,18 +421,18 @@ export class Stage {
     const team = this.cranes.filter(({ berth }) => berth === crane.berth).length
     // As fast as it takes to be done with her in time.
     const hook = HOOK[ship.size]
-    crane.speed = Math.max(1.5, least(5, ((this.still(ship) / hook / team) * CYCLE) / this.left(ship)))
+    crane.speed = Math.max(1.5, Math.min(5, ((this.still(ship) / hook / team) * CYCLE) / this.left(ship)))
     if (ship.made.ramp) return
     const { task } = crane
     if (task) {
       if (task.kind === 'unload' && !task.carrier) {
-        const count = task.picks[0].count, carrier = this.summon(task.x), slot = carrier && this.stacks.room(ship.good, count, task.x, this.open(carrier))
+        const count = task.picks[0].count, carrier = this.traffic.summon(task.x, this.carriers), slot = carrier && this.stacks.room(ship.good, count, task.x, this.open(carrier))
         if (carrier && slot) {
           slot.good = ship.good
           slot.coming += count
           this.jobs.set(carrier, { slot, good: ship.good, count, ship })
           task.carrier = carrier
-          this.assign(carrier, task.x, slot.x)
+          this.traffic.promise(carrier, { x: task.x, place: 'quay' }, { x: slot.x, place: 'bay' })
           carrier.fetchImport(task.x, [], slot.x)
         }
       }
@@ -461,10 +442,10 @@ export class Stage {
     const reach = (x: number) => crane.canStart(x, this.cranes, k)
     const col = ship.seek(ship.onto, reach, crane.zone[0], crane.zone[1]) ?? ship.seek(ship.onto, reach, 0, 1)
     if (col === null) return
-    const x = ship.colX(col), [pick] = ship.pick(col, least(hook, Math.max(1, Math.ceil(ship.lag / team))), ship.onto)
+    const x = ship.colX(col), [pick] = ship.pick(col, Math.min(hook, Math.max(1, Math.ceil(ship.lag / team))), ship.onto)
     if (!ship.onto) return crane.start({ kind: 'unload', ship, picks: [pick], x, carrier: null, heft: 1 })
     crane.wants = x
-    const carrier = this.summon(x), slot = carrier && this.stacks.find(ship.good, x, this.open(carrier))
+    const carrier = this.traffic.summon(x, this.carriers), slot = carrier && this.stacks.find(ship.good, x, this.open(carrier))
     if (!carrier) return
     if (!slot) {
       // Nothing of it on the ground that can be got at: the port has it, so some is there.
@@ -474,60 +455,19 @@ export class Stage {
       }
       return
     }
-    const count = least(pick.count, slot.height - slot.going)
+    const count = Math.min(pick.count, slot.height - slot.going)
     slot.going += count
     ship.promised += count
     this.jobs.set(carrier, { slot, good: ship.good, count, ship })
-    this.assign(carrier, x, slot.x)
+    this.traffic.promise(carrier, { x, place: 'quay' }, { x: slot.x, place: 'bay' })
     carrier.fetchExport(x, [], slot.x)
     crane.start({ kind: 'load', ship, picks: [{ col, count }], x, carrier, heft: 1 })
   }
 
   // ---------------------------------------------------------------- tractors
 
-  private join(vehicle: Vehicle): void {
-    vehicle.traffic = this.onRoad
-    vehicle.shut = (x) => this.cranes.some((crane) => Math.abs(crane.x - x) < SILL)
-    this.onRoad.push(vehicle)
-  }
-  private taken(spot: Spot, by: Vehicle | null): boolean {
-    for (const [vehicle, spots] of this.claims) if (vehicle !== by && spots.some((one) => one.place === spot.place && Math.abs(one.x - spot.x) < STAND_PITCH - 1e-6)) return true
-    const z = spot.place === 'bay' ? BAY_Z : APRON_Z
-    return this.onRoad.some((one) => one !== by && one.group.visible && Math.abs(one.z - z) < 0.05 && Math.abs(one.x - spot.x) < STAND_PITCH - 1e-6)
-  }
   // Whether a vehicle could pull in beside a stack.
-  private open(by: Vehicle | null): (slot: Slot) => boolean { return (slot) => !this.taken({ x: slot.x, place: 'bay' }, by) }
-  private parking(x: number, by: Vehicle | null, clearOf = Infinity): number {
-    const working = (at: number) => Math.abs(at - clearOf) < STAND_PITCH || this.cranes.some((crane) => [crane.task?.x, crane.wants].some((one) => one != null && Math.abs(one - at) < STAND_PITCH))
-    const west = BERTH_X[berthsOf(this.points[QUAY]) - 1] - 1.4, east = BERTH_X[0] + 3.6, from = Math.min(east, Math.max(west, x))
-    for (const spare of [true, false]) for (let k = 0; k < 200; k++) {
-      const at = from + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (spare ? STAND_PITCH : STAND_PITCH / 4)
-      if (at >= west && at <= east && !(spare && working(at)) && !this.taken({ x: at, place: 'quay' }, by)) return at
-    }
-    return from
-  }
-  private park(carrier: Carrier, clearOf = Infinity): void {
-    const spot: Spot = { x: this.parking(carrier.x, carrier, clearOf), place: 'quay' }
-    this.claims.set(carrier, [spot])
-    this.resting.add(carrier)
-    carrier.go(spot)
-  }
-  // The idle tractor nearest to a crane, once the bay under the crane is free. One that rests in the way is moved on.
-  private summon(x: number): Carrier | null {
-    let best: Carrier | null = null, near = Infinity
-    for (const carrier of this.carriers) {
-      if (!carrier.idle) continue
-      const far = carrier.distanceTo({ x, place: 'quay' })
-      if (far < near) [best, near] = [carrier, far]
-    }
-    if (!best || !this.taken({ x, place: 'quay' }, best)) return best
-    for (const other of this.resting) if (other !== best && other.idle && Math.abs(this.claims.get(other)![0].x - x) < STAND_PITCH) this.park(other, x)
-    return null
-  }
-  private assign(carrier: Carrier, x: number, stackX: number): void {
-    this.resting.delete(carrier)
-    this.claims.set(carrier, [{ x, place: 'quay' }, { x: stackX, place: 'bay' }])
-  }
+  private open(by: Vehicle | null): (slot: Slot) => boolean { return (slot) => !this.traffic.taken({ x: slot.x, place: 'bay' }, by) }
   // Whatever it was sent for is off.
   private release(carrier: Carrier): void {
     const job = this.jobs.get(carrier)
@@ -540,9 +480,9 @@ export class Stage {
     carrier.finish()
   }
   private run(carrier: Carrier, dt: number): void {
-    if (carrier.idle && !this.resting.has(carrier)) {
+    if (carrier.idle) {
       this.jobs.delete(carrier)
-      this.park(carrier)
+      this.traffic.park(carrier)
     }
     if (!carrier.advance(dt)) return
     const job = this.jobs.get(carrier)
@@ -600,7 +540,7 @@ export class Stage {
     for (const ship of this.ships) if (ship.way === 'work' && ship.made.ramp && ship.settled > 2.4 && ship.lag > 0 && this.clock > this.rollAt) {
       const { foot } = this.ramp(ship)
       if (!ship.onto) {
-        if (this.rollers.some((one) => one.climb >= 0) || this.onRoad.some((one) => one.group.visible && Math.abs(one.x - foot.x) < 0.36 && one.z > LANE_EAST + 0.1)) continue
+        if (this.rollers.some((one) => one.climb >= 0) || this.traffic.near(foot.x, 0.36, LANE_EAST + 0.1)) continue
         const slot = this.stacks.room(ship.good, 1, foot.x, this.open(null))
         if (!slot) continue
         const roller = new Roller(slot, true, ship)
@@ -608,7 +548,7 @@ export class Stage {
         slot.coming++
         roller.mount(this.pool.get(CARGO_FROM + ship.good))
         roller.climb = 1
-        this.claims.set(roller, [{ x: slot.x, place: 'bay' }])
+        this.traffic.promise(roller, { x: slot.x, place: 'bay' })
         ship.nudge(-1, () => false)
         this.admit(roller)
       } else {
@@ -621,7 +561,7 @@ export class Stage {
         const roller = new Roller(slot, false, ship)
         slot.going++
         ship.promised++
-        this.claims.set(roller, [{ x: slot.x, place: 'bay' }])
+        this.traffic.promise(roller, { x: slot.x, place: 'bay' })
         this.admit(roller)
         roller.place(slot.x, BAY_Z, Math.PI)
         roller.state = 'lift'
@@ -633,10 +573,10 @@ export class Stage {
       this.rollAt = this.clock + 1.1
     }
     for (const one of [...this.rollers]) {
-      const { foot, top } = this.ramp(one.ship), pace = dt
+      const { foot, top } = this.ramp(one.ship)
       if (one.state === 'ramp') {
-        one.climb = one.inbound ? Math.max(0, one.climb - pace) : one.climb + pace
-        const at = one.inbound ? foot.clone().lerp(top, one.climb) : new THREE.Vector3(foot.x, foot.y, APRON_Z).lerp(foot, least(1, one.climb * 2)).lerp(top, Math.max(0, one.climb * 2 - 1))
+        one.climb = one.inbound ? Math.max(0, one.climb - dt) : one.climb + dt
+        const at = one.inbound ? foot.clone().lerp(top, one.climb) : new THREE.Vector3(foot.x, foot.y, APRON_Z).lerp(foot, Math.min(1, one.climb * 2)).lerp(top, Math.max(0, one.climb * 2 - 1))
         one.group.position.copy(at)
         one.group.rotation.set(0, one.inbound ? Math.PI - 0.8 : one.climb < 0.5 ? Math.PI / 2 * -1 : -0.75, 0)
         if (one.inbound && one.climb <= 0) {
@@ -656,38 +596,36 @@ export class Stage {
         } else if (one.ship.way === 'work') {
           one.state = 'ramp'
           one.climb = 0
-          this.claims.delete(one)
+          this.traffic.release(one)
         } else this.dismiss(one)
       }
     }
   }
   private admit(roller: Roller): void {
     roller.speed = ROLL.tractor * 1.2
-    this.join(roller)
+    this.traffic.join(roller)
     this.rollers.push(roller)
     this.group.add(roller.group)
   }
   private dismiss(roller: Roller): void {
     for (const box of roller.unmount(roller.cargo.length)) this.pool.release(box)
     roller.group.removeFromParent()
-    this.claims.delete(roller)
+    this.traffic.leave(roller)
     this.rollers.splice(this.rollers.indexOf(roller), 1)
-    this.onRoad.splice(this.onRoad.indexOf(roller), 1)
   }
 
   // ---------------------------------------------------------------- lorries
 
   private lorries(dt: number): void {
     this.nextLorry -= dt
-    const c = this.of!, points = this.points[GATE], active = this.trucks.filter((truck) => truck.active).length
-    if (this.nextLorry > 0 || active >= least(14, 3 + points * 1.5)) return
-    if (this.trucks.some((one) => one.active && one.x > TRUCK_SPAWN_X - 0.6 && Math.abs(one.z - TOWN_IN_Z) < 0.05)) return
+    const c = this.of!, points = this.points[GATE]
+    if (this.nextLorry > 0 || this.traffic.lorries >= Math.min(14, 3 + points * 1.5) || this.traffic.crowded) return
     this.nextLorry = Math.max(1.2, 7 / (1 + points * 0.7)) * (0.8 + this.chance() * 0.4)
     const lines = c.port.plan.lines.filter((line) => line[2] > 0), bay = this.open(null)
     // Fluids first now and then: a tanker lorry has a place of its own.
     const fluids = [...new Set(lines.flatMap((line) => [line[0], line[1]]).filter((good) => good >= 0 && GOODS[good].ship === 0))]
     if (fluids.length && this.chance() < 0.4) {
-      const x = LOADING.slice(0, Math.max(1, least(3, this.points[TANKS]))).find((at) => !this.taken({ x: at, place: 'bay' }, null))
+      const x = LOADING.slice(0, Math.max(1, Math.min(3, this.points[TANKS]))).find((at) => !this.traffic.taken({ x: at, place: 'bay' }, null))
       if (x !== undefined) return this.send(null, null, { x, good: fluids[Math.floor(this.chance() * fluids.length)] })
     }
     const off = (good: number) => (this.wanted.get(good) ?? 0) - this.stacks.count(good)
@@ -696,29 +634,19 @@ export class Stage {
     const load = [1, 2, 2][this.size(c)], brings = outs.length && off(outs[0]) > -load ? outs[0] : -1, takes = ins.length && off(ins[0]) < load ? ins[0] : -1
     let drop: { slot: Slot; good: number; count: number } | null = null, pick: { slot: Slot; count: number } | null = null
     if (brings >= 0) {
-      const count = least(load, tiersOf(brings, lotOf(brings)!)), slot = this.stacks.room(brings, count, 0, bay)
+      const count = Math.min(load, tiersOf(brings, lotOf(brings)!)), slot = this.stacks.room(brings, count, 0, bay)
       if (slot) drop = { slot, good: brings, count }
     }
     if (takes >= 0) {
       const slot = this.stacks.find(takes, drop?.slot.x ?? GATE_STOP_X, bay)
-      if (slot && slot !== drop?.slot) pick = { slot, count: least(load, slot.height - slot.going) }
+      if (slot && slot !== drop?.slot) pick = { slot, count: Math.min(load, slot.height - slot.going) }
     }
     if (drop || pick) this.send(drop, pick, null)
   }
   private send(drop: { slot: Slot; good: number; count: number } | null, pick: { slot: Slot; count: number } | null, tank: { x: number; good: number } | null): void {
-    let truck = this.trucks.find((one) => !one.active)
-    if (!truck) {
-      truck = new Truck()
-      this.join(truck)
-      this.trucks.push(truck)
-      this.roadside.add(truck.group)
-    }
-    const t = truck, hustle = 1.1 + 0.08 * this.points[GATE]
-    t.restyle(least(2, Math.floor(this.points[GATE] / 3)))
-    t.speed = ROLL.lorry * hustle
-    t.place(TRUCK_SPAWN_X, TOWN_IN_Z, Math.PI)
+    const { traffic } = this, hustle = 1.1 + 0.08 * this.points[GATE], t = traffic.lorry(Math.min(2, Math.floor(this.points[GATE] / 3)), hustle)
     const bay = (x: number): Spot => ({ x, place: 'bay' })
-    this.claims.set(t, [...(drop ? [bay(drop.slot.x)] : []), ...(pick ? [bay(pick.slot.x)] : []), ...(tank ? [bay(tank.x)] : [])])
+    traffic.promise(t, ...(drop ? [bay(drop.slot.x)] : []), ...(pick ? [bay(pick.slot.x)] : []), ...(tank ? [bay(tank.x)] : []))
     if (drop) {
       drop.slot.good = drop.good
       drop.slot.coming += drop.count
@@ -726,28 +654,11 @@ export class Stage {
     }
     if (pick) pick.slot.going += pick.count
     if (tank) t.mount(this.pool.get(CARGO_FROM + tank.good))
-    const lifted = (ask: (done: () => void) => void) => {
-      let state = 0
-      return () => {
-        if (!state) {
-          state = 1
-          ask(() => { state = 2 })
-        }
-        return state === 2
-      }
-    }
-    const stop = GATE_STOP_X + BOOTH.stop - (this.serial++ % this.booths.length) * BOOTH.pitch
-    const steps = [
-      t.trip(() => t.follow([{ x: GATE_X + 0.7, z: TOWN_IN_Z }, { x: GATE_X, z: TOWN_IN_Z, chain: true }, { x: GATE_X, z: BAY_Z }, { x: stop, z: BAY_Z }])),
-      t.wait(() => ROLL.booth / hustle),
-    ]
+    const steps = traffic.checkIn(t, this.serial++ % this.booths.length, () => hustle)
     if (tank) steps.push(t.trip(() => t.go(bay(tank.x))), t.wait(() => 5))
-    if (drop) steps.push(t.trip(() => t.go(bay(drop.slot.x))), lifted((done) => this.stowOff(t, drop.slot, drop.good, done)))
-    if (pick) steps.push(t.trip(() => t.go(bay(pick.slot.x))), lifted((done) => this.fetch(t, pick.slot, pick.count, done)))
-    steps.push(t.trip(() => {
-      this.claims.delete(t)
-      t.leave()
-    }), () => {
+    if (drop) steps.push(t.trip(() => t.go(bay(drop.slot.x))), awaited((done) => this.stowOff(t, drop.slot, drop.good, done)))
+    if (pick) steps.push(t.trip(() => t.go(bay(pick.slot.x))), awaited((done) => this.fetch(t, pick.slot, pick.count, done)))
+    steps.push(traffic.checkOut(t), () => {
       for (const box of t.unmount(t.cargo.length)) this.pool.release(box)
       return true
     })
@@ -785,7 +696,7 @@ export class Stage {
     if (train.way === 'away' && train.clock <= 0) {
       const [ins, outs] = [this.railed(0), this.railed(1)]
       if (!ins.length && !outs.length) return void (train.clock = 10)
-      const many = least(8, 2 + this.points[TRAINS])
+      const many = Math.min(8, 2 + this.points[TRAINS])
       while (train.wagons.length < many) {
         const one: Wagon = { group: new THREE.Group().add(wagon()), load: null, good: -1 }
         one.group.position.x = -0.42 - train.wagons.length * WAGON
@@ -826,11 +737,12 @@ export class Stage {
 
   // ---------------------------------------------------------------- keeping to the numbers
 
+  private mended = 0
   private mend(dt: number): void {
     this.mended -= dt
     if (this.mended > 0) return
     this.mended = 1.1
-    const quiet = (slot: Slot) => !this.taken({ x: slot.x, place: 'bay' }, null)
+    const quiet = (slot: Slot) => !this.traffic.taken({ x: slot.x, place: 'bay' }, null)
     const known = new Set([...this.wanted.keys(), ...this.stacks.slots.map((slot) => slot.good)])
     for (const good of known) {
       if (good < 0) continue
@@ -838,23 +750,17 @@ export class Stage {
       if (Math.abs(off) > 3 + (this.wanted.get(good) ?? 0) * 0.25) this.stacks.nudge(good, off > 0 ? 1 : -1, quiet)
     }
   }
-  private mended = 0
   // Everyone to where they belong, at once.
   private settle(c: Company): void {
     for (const crane of this.cranes) crane.drop()
     for (const ship of this.ships.splice(0)) this.layUp(ship)
-    for (const carrier of this.carriers) {
-      this.release(carrier)
-      this.claims.delete(carrier)
-    }
-    // Whoever rests has a place to do it in. None has now, so each looks for one.
-    this.resting.clear()
+    for (const carrier of this.carriers) this.release(carrier)
     for (const roller of [...this.rollers]) this.dismiss(roller)
-    for (const truck of this.trucks) {
+    for (const truck of this.traffic.trucks) {
       truck.group.visible = false
-      this.claims.delete(truck)
       for (const box of truck.unmount(truck.cargo.length)) this.pool.release(box)
     }
+    this.traffic.forget()
     for (const gantry of this.gantries.values()) gantry.clear(this.pool)
     for (const lot of LOT_IDS) this.stacks.lay(lot, new Map([...this.wanted].filter(([good]) => lotOf(good) === lot)))
     this.calls = new Map(c.port.berth.map((call) => [call.id, call]))
@@ -881,22 +787,11 @@ export class Stage {
     this.stacks.show()
     this.grounds.update(dt)
     this.grounds.pour(this.full, this.liquids, dt)
-    this.puff += dt
-    if (this.puff > 0.22) {
-      this.puff = 0
-      for (const ship of this.ships) {
-        const from = ship.exhaust
-        if (from) this.smoke.emit(from)
-      }
-    }
-    this.smoke.update(dt)
-    for (const { arm, x, z } of this.barriers) {
-      const near = this.trucks.some((one) => one.active && Math.abs(one.x - x) < 0.5 && Math.abs(one.z - z) < 0.1)
-      arm.rotation.x += ((near ? -1.25 : 0) - arm.rotation.x) * Math.min(1, dt * 7)
-    }
+    this.smoke.update(dt, this.ships)
+    this.traffic.show(dt)
     this.arms.forEach((one, berth) => {
       const ship = this.at(berth), on = ship && !ship.room && ship.way === 'work' && ship.leaving < 0
-      one.out += Math.sign((on ? 1 : 0) - one.out) * least(Math.abs((on ? 1 : 0) - one.out), dt * 0.6)
+      one.out += Math.sign((on ? 1 : 0) - one.out) * Math.min(Math.abs((on ? 1 : 0) - one.out), dt * 0.6)
       const liquid = ship && !ship.room ? LIQUID[GOODS[ship.good]?.id] ?? '' : one.liquid
       if (liquid && liquid !== one.liquid) {
         one.liquid = liquid
@@ -912,17 +807,6 @@ export class Stage {
         stretch(one.pipes[k * 2], top, elbow)
         stretch(one.pipes[k * 2 + 1], elbow, end)
       }
-    })
-  }
-
-  // ---------------------------------------------------------------- for the people and cats who live there
-
-  roadClear(x0: number, x1: number, seconds: number): boolean {
-    const [from, to] = [Math.min(x0, x1) - 0.24, Math.max(x0, x1) + 0.24]
-    return !this.onRoad.some((vehicle) => {
-      if (!vehicle.group.visible) return false
-      const { x, z, reach } = vehicle
-      return z < (LANE_WEST + LANE_EAST) / 2 ? x > from && x < to + reach * seconds : x < to && x > from - reach * seconds
     })
   }
 }

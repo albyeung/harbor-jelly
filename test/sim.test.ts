@@ -38,7 +38,7 @@ test('a fully built port keeps up with every line', () => {
 test('vehicles keep clear of one another in a fully built port', () => {
   const { port, terminal, run } = sim((game) => maxOut(game.ports[0]))
   let overlaps = 0
-  run(1200, () => (overlaps += terminal.overlaps))
+  run(1200, () => (overlaps += terminal.traffic.overlaps))
   expect(overlaps).toBe(0)
   expect(Vehicle.knots).toBe(0)
   expect(port.stats.trucks).toBeGreaterThan(300)
@@ -1336,12 +1336,12 @@ test('a finished port serves every line on time, with loads of several boxes and
   const still = BERTH_X.map(() => ({ boxes: -1, seconds: 0 }))
   let longest = 0
   let overlaps = 0
-  const inside = terminal as unknown as { ships: Ship[]; carriers: unknown[]; trucks: unknown[]; cranes: unknown[] }
+  const inside = terminal as unknown as { ships: Ship[]; carriers: unknown[]; traffic: { trucks: unknown[] }; cranes: unknown[] }
   // The first ships of thirteen lines all come at once: judged once that is over.
   run(900)
   const before = { onTime: port.stats.onTime, late: port.stats.late }
   run(1800, () => {
-    overlaps += terminal.overlaps
+    overlaps += terminal.traffic.overlaps
     inside.ships.forEach((ship, berth) => {
       if (ship.call) seen.add(ship.call.ship)
       const boxes = ship.stage === 'work' ? ship.importsLeft * 1000 + ship.loaded : -1
@@ -1357,7 +1357,7 @@ test('a finished port serves every line on time, with loads of several boxes and
   const { landed, shipped, gateIn, gateOut } = terminal.flow
   expect(port.stats.boxes).toBe(landed + shipped)
   // What is not in the stacks is on a hook, a tractor or a truck, and there is only so much room on those.
-  const moving = 4 * (inside.carriers.length + inside.trucks.length) + 3 * (inside.cranes.length + port.blocks.length)
+  const moving = 4 * (inside.carriers.length + inside.traffic.trucks.length) + 3 * (inside.cranes.length + port.blocks.length)
   const imports = start.imports + landed - gateOut - terminal.yard.count('import')
   const exports = start.exports + gateIn - shipped - terminal.yard.count('export')
   for (const between of [imports, exports]) {

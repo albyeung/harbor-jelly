@@ -48,7 +48,7 @@ test.each(PLANS)('the port in the strip acts out the numbers and never touches t
     if (n % 3 === 0) stage.draw(STEP * 3)
     for (const { id } of [...c.port.sheet, ...c.port.queue, ...c.port.berth]) called.add(id)
     if (n % 10) continue
-    overlaps += stage.overlaps
+    overlaps += stage.traffic.overlaps
     most = Math.max(most, stage.ships.length)
     for (const ship of stage.ships) {
       expect(called.has(ship.id), 'a ship nobody sent for').toBe(true)

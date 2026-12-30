@@ -41,7 +41,7 @@ This is about today's game; the planner's files (`company.ts`, `port.ts`, `news.
 - Places are real: a crane belongs to the berth it was bought for (`Port.cranes`), blocks are opened one by one (`Port.blocks`). `Port.levels` keeps the totals and `Port.settle` reconciles the two.
 - Traffic goes one way round: west along the yard road (`LANE_WEST`), east along the apron (`LANE_EAST`), turning across at the crossings (`AISLES`). Nothing stops in those lanes. Vehicles never overlap, but for one let through a knot on purpose (`KNOT` in `vehicles.ts`);
   a test counts overlaps and `Vehicle.knots`.
-- Every bay is promised to one vehicle at a time (`Terminal.claims`), or something is sent where it cannot pull in and circles for good. The drive there and back is not symmetrical on a one-way loop (`tour`).
+- Every bay is promised to one vehicle at a time (`Traffic.promise`), or something is sent where it cannot pull in and circles for good. The drive there and back is not symmetrical on a one-way loop (`tour`).
 - One ship moves in the channel at a time. A ship on her way out gathers speed by where she is (`CLEAR` in `ship.ts`) and trucks go faster on the open road, so a longer block must not slow the channel or the gate.
 - A ship's bays are not evenly spaced in every design: ask `Ship.colX`. Which sizes a channel takes: ask `afloat` and `deepest`. Sizes the simulation depends on are exported next to the model (`QUAY_CRANE`, `YARD_CRANE`, `bayXs`). Do not hard-code positions.
 - Cranes work to still water (`Ship.topPos`) and merely draw themselves on the waves (`Ship.bob`). A vehicle's place is its `group.position`: that is where it is, not a pose.

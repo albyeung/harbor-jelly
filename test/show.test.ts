@@ -19,10 +19,10 @@ function played(name: string, port: string, every: number, minutes: number): str
   }
   terminal.snapshot()
   // Where everything is, which is nobody else's business.
-  const { ships, trucks } = terminal as unknown as Record<'ships' | 'trucks', { x: number; z: number }[]>
+  const { ships } = terminal as unknown as { ships: { x: number; z: number }[] }
   const at = ({ x, z }: { x: number; z: number }) => [x, z]
   const { stats, money, permits, reliability, yardImports, yardExports } = game.port
-  return JSON.stringify([stats, money, permits, reliability, yardImports, yardExports, terminal.lost, terminal.flow, ships.map(at), trucks.map(at)])
+  return JSON.stringify([stats, money, permits, reliability, yardImports, yardExports, terminal.lost, terminal.flow, ships.map(at), terminal.traffic.trucks.map(at)])
 }
 
 test('a picture that shows many steps at once makes no more of a wave than any other', () => {

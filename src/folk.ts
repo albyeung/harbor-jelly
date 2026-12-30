@@ -67,7 +67,7 @@ const inTown = (p: Point): boolean => p.x > TERMINAL_X1 + 0.06
 
 // What people and cats have to know of the port at work: when the road is clear, and where there is a ship or a stack to sit on. A `Terminal` is one.
 export interface Workplace {
-  roadClear: (x0: number, x1: number, seconds: number) => boolean
+  readonly traffic: { roadClear: (x0: number, x1: number, seconds: number) => boolean }
   readonly worked: Ship[]
   readonly yard: { blocks: number[]; slotPos: (ref: StackRef, tier: number) => THREE.Vector3; colX: (col: number) => number; height: (ref: StackRef) => number; wanted: (ref: StackRef) => boolean }
 }
@@ -205,7 +205,7 @@ export class Folk {
     if (next.road && !this.onRoad(one)) {
       const until = one.path.findIndex(({ road }) => !road)
       const wide = Math.abs((one.path[until < 0 ? 0 : until]).z - one.z) + 0.1
-      if (!this.terminal.roadClear(one.x, next.x, wide / (pace * 1.8))) {
+      if (!this.terminal.traffic.roadClear(one.x, next.x, wide / (pace * 1.8))) {
         one.waited += dt
         if (one.step !== undefined) one.step *= Math.exp(-dt * 8)
         if (one.waited > 14) {

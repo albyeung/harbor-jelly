@@ -125,7 +125,7 @@ export class View {
     this.water = new Water(this.art?.water)
     this.life = new Life(this.art)
     this.stage = new Stage(this.water)
-    this.crowds = [this.life.group, this.stage.group, this.stage.roadside].map((group) => new Crowd(group))
+    this.crowds = [this.life.group, this.stage.group, this.stage.traffic.roadside].map((group) => new Crowd(group))
     this.fx = new Fx(camera, layers.fx, layers.spent, layers.status, layers.purse, canvas, CELEBRATED)
     this.raycaster.layers.enable(STAND_IN)
     this.raycaster.layers.enable(SMALL)
@@ -173,7 +173,7 @@ export class View {
     for (let good = 0; good < GOODS.length; good++) extras.push(cargoMesh(good))
     await loading.next('Mixing the paint', 0.72)
     this.scenery(0)
-    await rehearse(loading, { scene, folk, crowds, busy: [stage.group, stage.roadside], extras, draw: () => this.draw(true) })
+    await rehearse(loading, { scene, folk, crowds, busy: [stage.group, stage.traffic.roadside], extras, draw: () => this.draw(true) })
     this.scenery(0)
     this.draw()
   }
@@ -368,7 +368,7 @@ export class View {
     const { blocks } = stage.stacks, state = city.state && stage.grounds.state
     this.folk.update(dt, {
       state: state && `${blocks}|${city.state}|${state}`, roots: [harbor.group, stage.grounds.group, city.group], far: harbor.far, blocks, own: true,
-      terminal: { roadClear: (x0, x1, seconds) => stage.roadClear(x0, x1, seconds), worked: [], yard: { blocks: [], slotPos: () => new THREE.Vector3(), colX: () => 0, height: () => 0, wanted: () => false } },
+      terminal: { traffic: stage.traffic, worked: [], yard: { blocks: [], slotPos: () => new THREE.Vector3(), colX: () => 0, height: () => 0, wanted: () => false } },
       strays: city.strays, draw: city.draw, night: sky.night, wet: weather === 'rain' || weather === 'storm', view,
     })
   }

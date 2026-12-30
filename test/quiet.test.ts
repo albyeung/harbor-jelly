@@ -170,7 +170,7 @@ test('a port opens on a picture and goes on from there', () => {
     terminal.update(0.05)
   }
   expect(port.stats.ships - before.stats.ships).toBeGreaterThan(5)
-  expect(terminal.overlaps).toBe(0)
+  expect(terminal.traffic.overlaps).toBe(0)
 }, 60000)
 
 test('whoever comes straight back finds the same ships, further on', () => {

@@ -254,7 +254,7 @@ function staff(world: World): void {
   if (port.stats.boxes) terminal.rehearse(REHEARSAL)
   root.add(terminal.group)
   world.terminal = terminal
-  world.crowds.push(...[terminal.group, terminal.roadside].map((group) => new Crowd(group)))
+  world.crowds.push(...[terminal.group, terminal.traffic.roadside].map((group) => new Crowd(group)))
 }
 // Everyone goes home: what is left of the port is its numbers.
 function dismiss(world: World): void {
@@ -753,7 +753,7 @@ async function prime(): Promise<void> {
   const here = worldOf(game.port)
   const guests = lately.slice(1, DRESSED)
   await rehearse(loading, {
-    scene, folk, crowds: [here, ...guests].flatMap(({ crowds }) => crowds), busy: [here.terminal.group, here.terminal.roadside],
+    scene, folk, crowds: [here, ...guests].flatMap(({ crowds }) => crowds), busy: [here.terminal.group, here.terminal.traffic.roadside],
     extras: ships, guests: guests.map(({ root }) => root), draw: () => draw(true),
   })
   scenery(0)

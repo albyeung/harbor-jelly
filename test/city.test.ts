@@ -155,7 +155,7 @@ test('a port with its whole town runs, and earns more than one without', () => {
       for (const { id } of SIGHTS) stand(port, id, SIGHT_STAGES)
     })
     run(900)
-    expect(terminal.overlaps).toBe(0)
+    expect(terminal.traffic.overlaps).toBe(0)
     return malaga(game).stats.earned
   })
   expect(earned[1]).toBeGreaterThan(earned[0] * 1.5)
