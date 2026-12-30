@@ -59,7 +59,7 @@ Desktop idle game about managing a container port. It runs as a strip along the 
 The user is replacing the economy below with a deeper and slower one: points spread over the twelve parts of a port, and the player's own choice of ships and goods. It is a page of its own
 (`planner.html`, `src/planner/`) with a save of its own, so today's game stays as it is until the user has played this one and decided. Only Málaga, and no town, no decor, no other ports and no 3D yet.
 
-- `npm run planner` builds and opens it. The strip shows the live port as flat pictures; opening the planner grows the window to the whole screen above it. In a browser: `npm run dev`, then `/planner.html`.
+- `npm run planner` builds and opens it. The strip shows the live port as flat pictures; opening the planner grows the window to the whole screen above it. Its save lies in a folder of its own, so both games can be open at once. In a browser: `npm run dev`, then `/planner.html`.
 - `npm run bench:planner` plays it by two made-up players and prints when each point came. `test/port.test.ts` holds the rules to the mockup they came from (`docs/planner/`, never changed) to the same cent,
   `test/company.test.ts` holds the money, time and the save, `test/planner.test.ts` every page, note and the store.
 - Where things are: `src/sim/balance/` every number (parts, ships, goods, news, prices, sizes), `src/sim/port.ts` one port step by step, `src/sim/news.ts` the news, `src/sim/plan.ts` sums about a plan,

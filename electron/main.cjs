@@ -9,6 +9,9 @@ const ASK = 2000
 const shotPath = process.env.HARBOR_SHOT
 const query = Object.fromEntries(new URLSearchParams(process.env.HARBOR_QUERY ?? ''))
 
+// Two programs can't keep their saves in one folder at a time, and the new game may be open beside today's.
+if (process.env.HARBOR_PLANNER) app.setPath('userData', `${app.getPath('userData')}-planner`)
+
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
 app.whenReady().then(() => {
