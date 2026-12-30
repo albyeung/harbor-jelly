@@ -35,6 +35,8 @@ Measured at a finished Málaga on a 2018 laptop (i9-8950HK, Radeon Pro 560X), De
   give that one back when it lets go of the port. Left alone on 2026-12-26 because no further optimisation was wanted then.
 - **Memory is the first thing to go for** when it is taken up. Not yet looked into: how it divides between geometry, textures, paints and the browser. Begin there, then with how much
   scenery is kept (`DRESSED`, `REMEMBERED`).
+- **`npm run bench` and `submit speed` run the files one by one, the game runs them in one bundle.** Moving code to a file of its own can look slower there and cost the game nothing: the roads in `sim/traffic.ts` took 1.23 times as long a step at the crowded port
+  (`a58b9c7` against `3848bb7`, four machines), and 0.97 times (0.85 to 1.11) with both bundled by rolldown first (five rounds in turns, 2026-12-30). Where they show a loss after such a move, bundle both and measure again.
 - **Watch while building:** the number of moving models (371; a standing tree with `matrixAutoUpdate` off is worth it at some five times as many), the files that make paints of their own (listed in
   `test/rules.test.ts`), and the triangles.
 
