@@ -332,12 +332,13 @@ function hang(): void {
     ;(sign as HTMLElement).hidden = !at
   }
 }
+// The planner can be played without a picture of the port.
+function goWithout(): void {
+  document.getElementById('load')?.remove()
+  document.body.classList.add('plain')
+}
 async function openPort(): Promise<void> {
-  if (!drawable()) {
-    document.getElementById('load')!.remove()
-    document.body.classList.add('plain')
-    return
-  }
+  if (!await drawable()) return
   const made = await Port.open(by('port') as HTMLCanvasElement, { fx: by('fx'), spent: by('spent'), status: bar, purse: () => document.querySelector<HTMLElement>('#purse .coin') ?? bar }, company, {
     power: () => desk?.power?.() ?? { battery: false, away: false }, query, onPoint: point, onPick: pick, onFrame: hang,
     // Opened afresh, but not over and over if there is no getting it back.
@@ -378,6 +379,7 @@ if (query.has('open') || (!desk && innerHeight > 560)) {
   view.tab = query.get('open') as Tab || 'plan'
   draw()
 }
-void openPort()
+// If it goes wrong on the way, the error is told and the planner can be played all the same.
+void openPort().finally(() => { if (!port) goWithout() })
 // For looking at in the console, and for the tests in a browser.
 Object.assign(window, { harbor: { get company() { return company }, get port() { return port }, turn, draw } })

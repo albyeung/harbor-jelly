@@ -74,7 +74,7 @@ export interface Hooks {
 }
 
 // Whether this browser can draw it at all.
-export const drawable = (): boolean => 'gpu' in navigator || document.createElement('canvas').getContext('webgl2') !== null
+export const drawable = async (): Promise<boolean> => Boolean(await (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter()) || document.createElement('canvas').getContext('webgl2') !== null
 
 export class View {
   readonly stage: Stage

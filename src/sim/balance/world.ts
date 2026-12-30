@@ -28,7 +28,7 @@ const sells: Record<string, number> = {
 }
 const except = (many: number, odd: Record<number, number>): number[] => ones(many).map((one, place) => odd[place] ?? one)
 export const MALAGA: Place = {
-  id: 'malaga', name: 'Málaga', region: 'The Mediterranean', tax: 0.06, gas: 1,
+  id: 'malaga', name: 'Málaga', region: 'Mediterranean', tax: 0.06, gas: 1,
   buys: GOODS.map(({ id }) => buys[id]),
   sells: GOODS.map(({ id }) => sells[id]),
   need: except(PARTS.length, { 0: 1.6, 3: 1.6, 9: 0.62 }),
