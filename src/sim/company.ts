@@ -7,11 +7,11 @@ import type { Story } from './balance/news'
 import { PARTS } from './balance/parts'
 import { MALAGA, type Place } from './balance/world'
 import { news, tellers, type Running } from './news'
-import { CARRIES, deal, earns, load, missing, takings } from './plan'
+import { CARRIES, deal, earns, missing, takings } from './plan'
 import { CALM, HOUR, adopt, can, gasOf, hands, kindOf, loadOf, multiplier, newLog, newPort, pays, regrow, since, step, takes, trade, welcome, type Fate, type Line, type Log, type News, type PortState } from './port'
 import { fits } from './saved'
 import { SELF_AFTER, SELF_EVERY, look, nothing, type Did } from './self'
-import { STINTS, newStint, note, shipsOf, type Draft, type Stint } from './stint'
+import { STINTS, newStint, note, shipsOf, type Stint } from './stint'
 
 // A step of a port with big ships is four beats, and one of a small port is a single beat.
 const BEATS = 4
@@ -170,30 +170,12 @@ export class Company {
     this.points++
     const times = this.size / was
     if (times === 1) return
+    // Bigger ships from now on, and so many fewer that they bring the same: five small ones an hour are two and a half of the next size. Rounded, a fleet lost a fifth of its trade.
     this.back = []
-    this.lines = this.grown(this, times)
-    this.stint.plan.lines = this.grown(this.stint.plan, times)
+    const fewer = (lines: Line[]) => lines.map((line): Line => [line[0], line[1], line[2] / times])
+    this.lines = fewer(this.lines)
+    this.stint.plan.lines = fewer(this.stint.plan.lines)
     regrow(this.port, times)
-    this.stale = true
-  }
-  // Bigger ships from now on, so fewer of them. An odd one more, if the port has the points for it.
-  private grown({ lines: old, placed }: Draft, times: number): Line[] {
-    const lines = old.map((line): Line => [line[0], line[1], Math.max(1, Math.floor(line[2] / times))])
-    const work = (ships: Line[]) => load(this.site, this.days, ships.map((line): Line => [line[0], line[1], line[2] * this.size]))
-    const over = (ships: Line[]) => work(ships).some((need, part) => need > can(placed[part]) * 1.02)
-    old.forEach((line, k) => {
-      if (line[2] % times === 0) return
-      lines[k][2]++
-      if (over(lines)) lines[k][2]--
-    })
-    // A fleet of one ship stays one ship, and she carries twice as much. If that is too much for a port that was doing well, the largest fleets send one fewer.
-    if (!over(old.map((line): Line => [line[0], line[1], line[2] / times]))) {
-      for (let most = lines[0]; over(lines); most[2]--) {
-        most = lines.reduce((a, b) => b[2] > a[2] ? b : a)
-        if (most[2] < 2) break
-      }
-    }
-    return lines
   }
   get voucherPrice(): number { return voucherPrice(this.vouchers.bought) }
   buyVoucher(): boolean {
@@ -287,8 +269,9 @@ export class Company {
     this.placed[part] += by
     return true
   }
+  // From a fleet of two and a half to the next whole ship, either way.
   send(line: number, by: number): boolean {
-    const ships = (this.lines[line]?.[2] ?? 0) + by
+    const now = this.lines[line]?.[2] ?? 0, ships = (by > 0 ? Math.floor(now) : Math.ceil(now)) + by
     if (ships < 1 || ships > 60 / this.size) return false
     this.keep()
     this.lines[line][2] = ships
@@ -424,7 +407,7 @@ export class Company {
     if (buys) this.addPoint()
     const lines = this.loads(plan.lines)
     look(this.site, this.days, plan.placed, lines, log, spare(), this.did)
-    plan.lines = lines.map((line) => [line[0], line[1], Math.max(1, Math.round(line[2] / this.size))])
+    plan.lines = lines.map((line) => [line[0], line[1], line[2] / this.size])
     if (!changed) Object.assign(this, copy(plan))
     this.back = []
     this.stale = true

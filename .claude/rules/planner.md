@@ -31,7 +31,7 @@ Its laws are N1 to N10 in `docs/invariants.md`, its look is under "The planner" 
 - Every bad outcome names its cause in plain words. No invented terms, no legend, no chances in per cent.
 - **The user plays the one on the desk.** The page in the browser is kept as it is, for a look at the port away from the computer (their word, 2026-12-30): don't work on it or hold changes back for it unless they ask.
 - A small port works quicker with smaller ships, for the same money an hour (`SIZES` in `balance/growth.ts`), so that a new player sees something happen every minute or two and a grown port can be left for days. That is the answer to
-  "it starts too slow", so keep it when changing prices.
+  "it starts too slow", so keep it when changing prices. When ships grow exactly as much goes in and out as before, so a fleet may come to 2½ ships an hour: rounded, a new point could cost a port 7% of what it made (measured at `d090862`).
 
 ## Running it
 

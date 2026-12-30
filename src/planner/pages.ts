@@ -9,7 +9,7 @@ import { CARRIES, missing } from '../sim/plan'
 import { kindOf } from '../sim/port'
 import { failed, shipsOf, type Draft, type Stint } from '../sim/stint'
 import { gas, good as goodPicture, part as partPicture, ship } from './pictures'
-import { FOR, ILL, LACK, LOST, NAME, WELL, able, arrow, count, each, good, goodName, list, money, percent, share, shipName, shipNames, span, tell, work } from './words'
+import { FOR, ILL, LACK, LOST, NAME, WELL, able, arrow, count, each, good, goodName, howMany, list, money, percent, share, shipName, shipNames, span, tell, work } from './words'
 
 export type Tab = 'plan' | 'goods' | 'performance' | 'company'
 export interface View {
@@ -88,8 +88,8 @@ function lines(c: Company, { open }: View): string {
   return `<section id="lines" class="plate${c.lines.length > 4 ? ' tight' : ''}"><div class="line head"><span data-tip="size" tabindex="0">${size.name} ships <i class="i">i</i></span><span>An hour</span><span>Comes in</span><span>Goes out</span><span>Gas</span><span>Makes an hour</span><span></span></div>${c.lines.map((line, k) => {
     const kind = kindOf(line), was = c.trades(line, c.stint.plan.lines), { ways, gas: burns, net } = c.earns(k), key = WAYS.find((which) => open === `way:${k}:${which}`)
     return `<div class="line" id="l${k}"><span class="who" data-tip="ship:${kind}" tabindex="0">${ship(kind)}<b>${SHIPS[kind].name}</b></span>${
-      `<div class="many">${stepper(`id="s${k}-" data-do="send" data-k="${k}" data-by="-1"`, `id="s${k}+" data-do="send" data-k="${k}" data-by="1"`, line[2], line[2] > 1, line[2] < 60 / c.size, SHIPS[kind].name)}${
-        line[2] > 1 && c.lines.length < FLEETS ? `<button class="split" id="h${k}" data-do="split" data-k="${k}" data-tip="split">Split</button>` : ''}${was === c.trades(line) ? '' : `<small>${was ? `was ${was}` : 'new'}</small>`}</div>`
+      `<div class="many">${stepper(`id="s${k}-" data-do="send" data-k="${k}" data-by="-1"`, `id="s${k}+" data-do="send" data-k="${k}" data-by="1"`, howMany(line[2]), line[2] > 1, line[2] < 60 / c.size, SHIPS[kind].name)}${
+        line[2] >= 2 && c.lines.length < FLEETS ? `<button class="split" id="h${k}" data-do="split" data-k="${k}" data-tip="split">Split</button>` : ''}${was === c.trades(line) ? '' : `<small>${was ? `was ${howMany(was)}` : 'new'}</small>`}</div>`
     }${way(c, k, 0, open)}${way(c, k, 1, open)}<span class="burn">${gas}<span class="num">${money(-burns)}</span></span><b class="num net">${ways[0] + ways[1] < burns ? good(false, 'less than gas') : money(net)}</b>${
       c.lines.length > 1 ? `<button class="x" id="x${k}" data-do="drop" data-k="${k}" aria-label="Send for no more of these ${shipNames(kind)}">✕</button>` : '<span></span>'
     }</div>${key === undefined ? '' : choices(c, k, key)}`

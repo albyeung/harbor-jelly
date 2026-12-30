@@ -7,7 +7,7 @@ import { Company } from '../src/sim/company'
 import { away, note, page, type Tab } from '../src/planner/pages'
 import { Store } from '../src/planner/store'
 import { Means } from '../src/planner/means'
-import { money, tell } from '../src/planner/words'
+import { howMany, money, tell } from '../src/planner/words'
 import { seeded } from '../src/sim/random'
 
 const KEY = 'harbor-jelly-save-v3'
@@ -76,6 +76,10 @@ test('every story in the news says what it does', () => {
 
 test('money is written in three figures at the most', () => {
   expect([0, 0.4, 1, 999, 1000, 9994, 12_345, 999_499, 999_600, 1_234_567, -600].map(money)).toEqual(['$0', '$0', '$1K', '$999K', '$1.00M', '$9.99M', '$12.3M', '$999M', '$1.00B', '$1.23B', '−$600K'])
+})
+
+test('half a ship and a quarter of one can be read', () => {
+  expect([0, 0.25, 0.5, 1, 2.5, 12.75].map(howMany)).toEqual(['0', '¼', '½', '1', '2½', '12¾'])
 })
 
 test('the new game keeps a save of its own and never touches the old game’s', () => {

@@ -83,7 +83,7 @@ test('whatever a player does, money is never made, lost or owed, and the plan ca
       expect(company.points).toBeLessThanOrEqual(MOST_POINTS)
       expect(company.lines.length).toBeLessThanOrEqual(FLEETS)
       for (const [comesIn, goesOut, ships] of company.lines) {
-        expect(comesIn !== goesOut && ships >= 1 && Number.isInteger(ships)).toBe(true)
+        expect(comesIn !== goesOut && ships > 0 && Number.isInteger(ships * 4)).toBe(true)
         if (comesIn >= 0 && goesOut >= 0) expect(GOODS[comesIn].ship).toBe(GOODS[goesOut].ship)
       }
     }
@@ -181,11 +181,18 @@ test('a point never makes a port poorer, not even the one that brings bigger shi
       while (company.points < from - 1) company.buyPoint()
       for (let k = 0; k < 40; k++) fiddle(company, roll)
       if (company.points !== from - 1) continue
-      const loads = sum(company.lines.map((line) => line[2])) * company.size, before = company.expected
+      const loads = company.loads(), before = company.expected
       company.buyPoint()
       expect(company.size).toBe(sizeOf(from).size)
-      expect(sum(company.lines.map((line) => line[2])) * company.size).toBeGreaterThan(loads * 0.8 - company.lines.length * company.size / 2)
-      if (company.lines.every((line) => line[2] > 4)) expect(company.expected).toBeGreaterThan(before * 0.93)
+      // As much goes in and out as before, to the last crate.
+      expect([company.loads(), company.expected]).toEqual([loads, before])
+      // One more or one fewer comes to a whole number of ships again.
+      company.lines.forEach((line, k) => {
+        const [, , ships] = line
+        if (company.send(k, 1)) expect(line[2]).toBe(Math.floor(ships) + 1)
+        line[2] = ships
+        if (company.send(k, -1)) expect(line[2]).toBe(Math.ceil(ships) - 1)
+      })
     }
   }
 })

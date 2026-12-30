@@ -16,6 +16,8 @@ export function each(value: number): string {
   return `$${(value < 100 ? +value.toFixed(value < 10 ? 2 : 1) : Math.round(value / place) * place).toLocaleString('en-US')}`
 }
 export const count = (many: number, name: string): string => `${many.toLocaleString('en-US')} ${name}${many === 1 ? '' : /(s|x|ch)$/.test(name) ? 'es' : 's'}`
+// Ships an hour. Where they have grown there may be a half or a quarter of one: she comes every other hour, or every fourth.
+export const howMany = (many: number): string => `${Math.floor(many) || (many % 1 ? '' : 0)}${['', '¼', '½', '¾'][(many % 1) * 4]}`
 export const list = (names: string[]): string => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 export const start = (text: string): string => text && text[0].toUpperCase() + text.slice(1)
 export const span = (hours: number): string => hours >= 47.5 ? count(Math.round(hours / 24), 'day') : hours >= 0.95 ? count(Math.round(hours), 'hour') : count(Math.max(1, Math.round(hours * 60)), 'minute')
