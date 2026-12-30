@@ -14,6 +14,7 @@ import type { Company } from '../sim/company'
 import { Crane } from '../sim/crane'
 import { Gantry } from '../sim/gantry'
 import { APRON_Z, BAY_Z, BERTH_X, GATE_STOP_X, GROUND_Y, LANE_EAST, LANE_Z, TUG_QUAY, deckOf } from '../sim/layout'
+import { TICK } from '../sim/ledger'
 import { ROLL } from '../sim/motion'
 import { HOUR, berthsOf, kindOf, type Call, type Fate } from '../sim/port'
 import { Traffic, awaited, boothAt } from '../sim/traffic'
@@ -27,7 +28,6 @@ import { LOT_IDS, Stacks, lotOf, tiersOf, type Slot } from './stacks'
 import { Trader } from './trader'
 import { shipName } from './words'
 
-const STEP = 1 / 30
 const CRANE_COLORS = [C.signalRed, C.signalBlue, C.signalYellow, C.teal]
 const SPREAD = [[0], [-0.62, 0.62], [-1.05, 0, 1.05]] // Where the cranes of a berth stand, by how many there are.
 const ANCHOR = { x: -14.7, gap: 0.35 } // Where the first ship that waits lies, and the room between two.
@@ -297,9 +297,9 @@ export class Stage {
   update(dt: number): void {
     if (!this.of) return
     this.owed = Math.min(this.owed + dt, 0.5)
-    while (this.owed >= STEP) {
-      this.owed -= STEP
-      this.step(STEP)
+    while (this.owed >= TICK) {
+      this.owed -= TICK
+      this.step(TICK)
     }
   }
   private step(dt: number): void {
@@ -408,7 +408,7 @@ export class Stage {
     // What the cranes cannot do in time is gone, or there, when next one looks: a unit at a time all through her stay, and all of it where somebody waits for the berth.
     const team = Math.max(1, this.cranes.filter(({ berth }) => berth === ship.berth).length), short = this.still(ship) / this.left(ship) - team * HOOK[ship.size] * 0.16
     if (ship.lag > 0 && this.clock > ship.mendAt && (short > 0 || this.pressed(ship))) {
-      ship.mendAt = this.clock + (this.pressed(ship) ? Math.max(STEP, HASTE / 3 / ship.lag) : Math.min(6, 1 / short))
+      ship.mendAt = this.clock + (this.pressed(ship) ? Math.max(TICK, HASTE / 3 / ship.lag) : Math.min(6, 1 / short))
       for (let n = Math.ceil(this.pressed(ship) ? ship.lag / 60 : 1); n > 0; n--) ship.nudge(ship.onto ? 1 : -1, (col) => this.cranes.some(({ task }) => task?.ship === ship && task.picks.some((pick) => pick.col === col)))
     }
   }

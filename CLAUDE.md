@@ -38,7 +38,8 @@ own, and they share the port that is drawn. Whatever is said about the game with
 ## How it hangs together
 
 - `src/sim/` is the game. `game.ts`: `Game` (the company, the save) and a `Port` for each terminal (everything decided and owed there). `terminal.ts` runs the port in sight, `quiet.ts` the others, `outlook.ts` and `rates.ts` work out averages, `events.ts` the rare decisions.
-- `src/main.ts` has the loop, what the pointer does and the coming and going between ports; `src/ui.ts` the panel; `src/city.ts` Málaga's own town and its panel.
+- `operations.ts` has the ports at work and the coming and going between them. The game, the tests and the playtests all go through it.
+- `src/main.ts` has the loop, the scenery of each port and what the pointer does; `src/ui.ts` the panel; `src/city.ts` Málaga's own town and its panel.
 - `src/models/` and `src/malaga/` are what things look like, built with `src/kit.ts` and coloured from `src/style.ts`. They ask nothing of the game at work.
 - **What both games show or do alike has one owner, and a change there is seen in both:** the camera (`lens.ts`), the first picture (`rehearsal.ts`), what moves by itself round the port (`Harbor.update`, `Water.stir`, `Folk`), the roads (`sim/traffic.ts`), and a ship on the water (`sim/hull.ts`).
 - Nearly every file opens with a comment on what it is and why, and constants say what they are for. Read that before looking for a document.

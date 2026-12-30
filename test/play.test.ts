@@ -3,9 +3,10 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { COMPANY_SHARE, PAYDAY, PORTS, type Game, type Port } from '../src/sim/game'
+import { TICK } from '../src/sim/ledger'
 import { founded, moves, patience, quote, setups, tries, type Move, type Setup } from './ports'
 import { faults } from './sound'
-import { STEP, World } from './world'
+import { World } from './world'
 
 // What a port ought to have. Every way money can move is written down as it happens, and how many paydays there should have been goes by a
 // clock of the books' own.
@@ -55,7 +56,7 @@ class Books {
   }
 
   step(): void {
-    for (const port of this.game.owned) this.clocks.set(port, this.clocks.get(port)! + STEP)
+    for (const port of this.game.owned) this.clocks.set(port, this.clocks.get(port)! + TICK)
   }
   paid(asked: NonNullable<ReturnType<typeof quote>>, god: boolean): void {
     if (!asked.may) return
@@ -68,7 +69,7 @@ class Books {
     for (const port of this.game.owned) {
       expect(near(port.money, this.purses.get(port)!), `${port.def.id} has $${port.money}, and by the books $${this.purses.get(port)}`).toBe(true)
       // A payday comes within a step of the full minute, and within a second more out of sight, where a port reckons once a second.
-      const slack = 1.5 * STEP + (this.world.quiet.has(port) ? 1 : 0)
+      const slack = 1.5 * TICK + (this.world.quiet.has(port) ? 1 : 0)
       const clock = this.clocks.get(port)!
       expect(Math.abs(port.trade.clock - this.markets.get(port)! - clock), `seconds that went by at ${port.def.id} without its market noticing`).toBeLessThan(slack)
       const paydays = this.paydays.get(port)!
@@ -115,7 +116,7 @@ function play(setup: Setup, list: Move[], check = true): World {
   for (const move of list) {
     const { game } = world
     if (move.do === 'wait') {
-      for (let n = Math.round(move.seconds / STEP); n > 0; n--) {
+      for (let n = Math.round(move.seconds / TICK); n > 0; n--) {
         world.step()
         books.step()
       }
@@ -172,7 +173,7 @@ test('no time is lost by going back and forth', async () => {
   }), tries(6))
 }, patience)
 test('every dollar can be accounted for and every payday is kept, whatever is pressed and wherever the player goes', async () => {
-  await fc.assert(fc.property(game, ([setup, list]) => void play(setup, list)), tries(50))
+  await fc.assert(fc.property(game, ([setup, list]) => void play(setup, list)), tries(60))
 }, patience)
 
 test('those games really have in them what can go wrong', () => {
@@ -195,9 +196,9 @@ test('it comes to the same at any number of pictures a second, even or not', asy
     const steps = gaps.reduce((sum, gap) => sum + gap, 0)
     const drawn = new World(founded(setup))
     // So many steps to a picture. A hair more than whole ones, so that none is left over for want of the last digit.
-    drawn.watch(gaps.map((gap) => gap * STEP + 1e-9))
+    drawn.watch(gaps.map((gap) => gap * TICK + 1e-9))
     const undrawn = new World(founded(setup))
-    undrawn.run(steps * STEP)
+    undrawn.run(steps * TICK)
     expect(state(drawn)).toBe(state(undrawn))
   }), tries(12))
 }, patience)

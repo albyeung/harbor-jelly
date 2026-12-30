@@ -1,4 +1,4 @@
-// Stand-ins for the little of the browser that the simulation touches, for runs outside vitest: a canvas for the ships'
+// Stand-ins for the little of the browser that the simulation touches, for tests and playtests: a canvas for the ships'
 // nameplates, and a save that lives only in this process, so that no player's save can ever be reached.
 const context = new Proxy({}, { get: () => () => {}, set: () => true })
 const saved = new Map<string, string>()

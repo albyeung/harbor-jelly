@@ -1,12 +1,13 @@
-import { Events } from '../src/sim/events'
+import type { Events } from '../src/sim/events'
 import { Game, UPGRADES, type Port } from '../src/sim/game'
-import { PICTURES, Quiet, type Scene } from '../src/sim/quiet'
-import { random } from '../src/sim/random'
-import type { Call } from '../src/sim/ship'
+import { TICK } from '../src/sim/ledger'
+import { Operations } from '../src/sim/operations'
+import type { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import type { Water } from '../src/water'
 
-const STEP = 0.05
+// A coarser step than the game's own, for the many tests that only want a port to have worked for some time.
+const COARSE = 0.05
 const SAVE_KEY = 'harbor-jelly-save-v2'
 const flat = { height: () => 0, disturb: () => {} } as unknown as Water
 
@@ -27,9 +28,9 @@ export function sim(prepare: (game: Game) => void = () => {}): Sim {
   const terminals = game.owned.map((port) => new Terminal(game, port, flat))
   const run = (seconds: number, eachSecond = () => {}) => {
     for (let second = 0; second < seconds; second++) {
-      for (let t = 0; t < 1 - 1e-9; t += STEP) {
-        game.tick(STEP)
-        for (const terminal of terminals) terminal.update(STEP)
+      for (let t = 0; t < 1 - 1e-9; t += COARSE) {
+        game.tick(COARSE)
+        for (const terminal of terminals) terminal.update(COARSE)
       }
       eachSecond()
     }
@@ -84,21 +85,11 @@ export interface PlayOptions {
   rested?: (quiet: Quiet, play: Play) => void
 }
 
-// How long a step of the game is: `FRAME` in `main.ts`.
-const FRAME = 1 / 30
-// Seconds of work a port gets behind the sheet as it is opened: `REHEARSAL` in `main.ts`.
-const REHEARSAL = 20
-
-// The whole game as `main.ts` runs it, less the picture: the port on screen, the others as numbers, the rare decisions, ports
-// bought and visited on the way, and closing and opening again. Needs the stand-ins for the browser in `setup.ts` or `playtest/browser.ts`.
+// The whole game as a player has it, less the picture: its ports at work (`Operations`), ports bought and visited on the way, and closing and
+// opening again. Needs the stand-ins for the browser in `playtest/browser.ts`.
 export class Play {
   game: Game
-  events: Events
-  // The port on screen, and what stands for each of the others.
-  terminal!: Terminal
-  readonly quiet = new Map<Port, Quiet>()
-  // Which of its likely pictures a port opens on next.
-  private visits = 0
+  private ops!: Operations
   // Seconds simulated, and seconds gone by with the time away counted in. `game.time` goes on from one
   // session to the next and stands still in between.
   played = 0
@@ -109,58 +100,41 @@ export class Play {
   readonly step: number
 
   constructor(readonly options: PlayOptions = {}) {
-    this.step = options.step ?? FRAME
+    this.step = options.step ?? TICK
     this.game = options.from ? this.reopen(options.from.save, options.from.away) : new Game()
     this.game.persist = false
     const start = options.start && this.game.ports.find(({ def }) => def.id === options.start)
     if (start) this.game.begin(start)
     this.game.begun = true
     options.prepare?.(this.game)
-    this.events = this.wake()
+    this.wake()
   }
 
-  // The order things are made in is the order in `main.ts`, for each draws on chance as it is made.
-  private wake(): Events {
-    this.quiet.clear()
-    this.visits = Math.floor(random() * PICTURES)
-    for (const port of this.game.owned) this.hush(port)
-    this.staff()
-    const enqueue = (port: Port) => (call: Call) => (port === this.terminal.port ? this.terminal : this.quiet.get(port))?.enqueue(call)
-    const { game } = this
-    // Something new comes up at the port on screen, but a decision the game was closed on may be about another.
-    return new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), false)
+  private wake(): void {
+    const { options, game } = this
+    const hasty = options.hasty ?? true
+    this.ops = new Operations(game, {
+      water: () => still(hasty),
+      opened: (terminal) => {
+        if (options.luck) (terminal as unknown as { luck: number }).luck += options.luck
+        options.opened?.(terminal, this)
+        terminal.hasty = hasty
+      },
+      rested: (quiet) => options.rested?.(quiet, this),
+    })
+    this.ops.enter()
   }
+  get terminal(): Terminal { return this.ops.terminal }
+  get quiet(): ReadonlyMap<Port, Quiet> { return this.ops.quiet }
+  get events(): Events { return this.ops.events }
 
-  // The same three as in `main.ts`: a port becomes numbers, and the numbers a port.
-  private hush(port: Port, left?: Scene): void {
-    const quiet = new Quiet(this.game, port, left)
-    this.quiet.set(port, quiet)
-    this.options.rested?.(quiet, this)
-  }
-  private staff(): void {
-    const { port } = this.game
-    const hasty = this.options.hasty ?? true
-    const terminal = new Terminal(this.game, port, still(hasty), this.quiet.get(port)?.scene(this.visits++))
-    this.quiet.delete(port)
-    if (this.options.luck) (terminal as unknown as { luck: number }).luck += this.options.luck
-    this.options.opened?.(terminal, this)
-    if (port.stats.boxes) terminal.rehearse(REHEARSAL)
-    terminal.hasty = hasty
-    this.terminal = terminal
-  }
   // Puts another of the player's ports on screen.
-  travel(port: Port): void {
-    if (port === this.game.port || !port.owned) return
-    this.hush(this.game.port, this.terminal.leave())
-    this.terminal.dispose()
-    this.game.active = this.game.ports.indexOf(port)
-    this.staff()
-  }
+  travel(port: Port): void { this.ops.travel(port) }
 
   // Buys a port and goes there, as the Harbours card does.
   expand(port: Port): Terminal | null {
     if (!this.game.expand(port)) return null
-    this.hush(port)
+    this.ops.rest(port)
     this.travel(port)
     return this.terminal
   }
@@ -169,10 +143,7 @@ export class Play {
     const steps = Math.round(1 / this.step)
     for (let second = 0; second < seconds; second++) {
       for (let k = 0; k < steps; k++) {
-        this.game.tick(this.step)
-        this.terminal.update(this.step)
-        for (const quiet of this.quiet.values()) quiet.tick(this.step)
-        if (this.options.events ?? true) this.events.update()
+        this.ops.step(this.step, this.options.events)
       }
       this.played++
       this.elapsed++
@@ -185,9 +156,8 @@ export class Play {
     const now = Date.now
     try {
       Date.now = () => 0
-      this.terminal.snapshot()
       this.game.persist = true
-      this.game.save()
+      this.ops.save()
       return localStorage.getItem(SAVE_KEY)!
     } finally {
       this.game.persist = false
@@ -213,17 +183,9 @@ export class Play {
     const before = this.earned
     this.game = this.reopen(this.save(), away)
     this.game.persist = false
-    this.events = this.wake()
+    this.wake()
     this.elapsed += away
     this.sessions++
-    this.offline += this.earned - before
-  }
-
-  // The computer sleeps with the game open: the ports are paid as if it were closed, and everything stays where it was.
-  sleep(seconds: number): void {
-    const before = this.earned
-    this.game.absence(seconds)
-    this.elapsed += seconds
     this.offline += this.earned - before
   }
 

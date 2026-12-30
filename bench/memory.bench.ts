@@ -5,11 +5,11 @@ import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { test } from 'vitest'
 import { Game, PORTS, Port } from '../src/sim/game'
+import { TICK } from '../src/sim/ledger'
 import { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import { SCENARIOS, start } from './scenarios'
 
-const STEP = 1 / 30
 const water = { height: () => 0, disturb: () => {}, level: 0 } as never
 setFlagsFromString('--expose-gc')
 const sweep = runInNewContext('gc') as () => void
@@ -61,9 +61,9 @@ test('a finished port left to run', () => {
   let minutes = 0
   for (const until of (process.env.BENCH_MINUTES ?? '10,25,40').split(',').map(Number)) {
     for (; minutes < until; minutes++) {
-      for (let n = 0; n < 60 / STEP; n++) {
-        game.tick(STEP)
-        terminal.update(STEP)
+      for (let n = 0; n < 60 / TICK; n++) {
+        game.tick(TICK)
+        terminal.update(TICK)
       }
     }
     line.push(`after ${until} min ${((held() - empty) / 2 ** 20).toFixed(1)} MB`)

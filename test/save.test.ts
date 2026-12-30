@@ -201,6 +201,8 @@ test('a decision at a port the player has left comes up again there, and its shi
 test('closing and opening neither saves the wages nor puts off what is due', () => {
   const played = (sessions: number) => {
     const world = new World(start(SCENARIOS.middling))
+    // No decision comes up: one of them raises what everybody is paid.
+    world.game.deciding.next = 1e9
     for (let n = 0; n < sessions; n++) {
       world.run(910 / sessions)
       if (n < sessions - 1) world.reopen(0)

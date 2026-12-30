@@ -1,27 +1,20 @@
-// The whole game without its window: the port in sight, the others as numbers, coming and going, closing and opening. It does what
-// `main.ts` does with them (`step`, `show`, `staff`, `dismiss`, `hush`, `catchUp`), and has to be kept in step with it.
-import { Events } from '../src/sim/events'
+// The whole game without its window, for tests: its ports at work (`Operations`), played by the step or by the picture, closed and opened again.
+import type { Events } from '../src/sim/events'
 import { Game, type Port } from '../src/sim/game'
-import { Ledger } from '../src/sim/ledger'
-import { Quiet } from '../src/sim/quiet'
-import type { Call } from '../src/sim/ship'
-import { Terminal } from '../src/sim/terminal'
+import { Ledger, TICK } from '../src/sim/ledger'
+import { Operations } from '../src/sim/operations'
+import type { Quiet } from '../src/sim/quiet'
+import type { Terminal } from '../src/sim/terminal'
 
-export const STEP = 1 / 30
 const SAVE = 'harbor-jelly-save-v2'
-// Seconds of work a port gets behind the sheet as it is opened: `REHEARSAL` in `main.ts`.
-const REHEARSAL = 20
 
 export class World {
-  terminal!: Terminal
-  readonly quiet = new Map<Port, Quiet>()
-  readonly ledger = new Ledger(STEP, 120)
-  events!: Events
-  private visits = 0
+  private ops!: Operations
+  readonly ledger = new Ledger(TICK, 120)
   private clock = 0
 
-  // `lively` brings up a decision every forty seconds in place of twice an hour.
-  constructor(public game: Game, private lively = false) {
+  // `lively` brings up decisions `often`.
+  constructor(public game: Game, private readonly lively = false) {
     game.persist = true
     this.open()
   }
@@ -30,33 +23,21 @@ export class World {
   private water = { level: 0, calm: false, disturb: () => {}, height: (x: number, z: number) => 0.02 * Math.sin(3 * x + z + 2 * this.clock) } as never
 
   private open(): void {
-    const { game } = this
-    this.quiet.clear()
-    for (const port of game.owned) this.quiet.set(port, new Quiet(game, port))
-    this.staff()
-    const enqueue = (port: Port) => (call: Call) => (port === game.port ? this.terminal : this.quiet.get(port))?.enqueue(call)
-    this.events = new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), this.lively)
+    this.ops = new Operations(this.game, { water: () => this.water }, this.lively)
+    this.ops.enter()
   }
-
-  private staff(): void {
-    const { game, quiet } = this
-    this.terminal = new Terminal(game, game.port, this.water, quiet.get(game.port)?.scene(this.visits++))
-    quiet.delete(game.port)
-    if (game.port.stats.boxes) this.terminal.rehearse(REHEARSAL)
-  }
+  get terminal(): Terminal { return this.ops.terminal }
+  get quiet(): ReadonlyMap<Port, Quiet> { return this.ops.quiet }
+  get events(): Events { return this.ops.events }
 
   // One step of the game, with nothing drawn.
   step(): void {
-    const { game } = this
-    this.clock += STEP
-    if (game.tick(STEP)) this.save()
-    this.terminal.update(STEP)
-    for (const quiet of this.quiet.values()) quiet.tick(STEP)
-    this.events.update()
+    this.clock += TICK
+    if (this.ops.step(TICK)) this.save()
   }
 
   run(seconds: number, each: () => void = () => {}): void {
-    for (let n = Math.round(seconds / STEP); n > 0; n--) {
+    for (let n = Math.round(seconds / TICK); n > 0; n--) {
       this.step()
       each()
     }
@@ -67,7 +48,7 @@ export class World {
     for (const gap of pictures) {
       this.ledger.owe(gap)
       for (let n = this.ledger.steps; n > 0; n--) {
-        this.ledger.paid(STEP)
+        this.ledger.paid(TICK)
         this.step()
       }
       this.terminal.show(Math.min(gap, 0.1))
@@ -76,24 +57,18 @@ export class World {
 
   // Off to another port.
   visit(port: Port): void {
-    const { game } = this
-    if (!port.owned || port === game.port) return
-    const from = game.port
-    this.quiet.set(from, new Quiet(game, from, this.terminal.leave()))
-    this.terminal.dispose()
-    game.active = game.ports.indexOf(port)
-    this.staff()
+    if (!port.owned || port === this.game.port) return
+    this.ops.travel(port)
     this.save()
   }
 
   // Puts a port that has just been bought to rest, as `UI.expand` has it done.
   settle(port: Port): void {
-    if (port.owned && port !== this.game.port && !this.quiet.has(port)) this.quiet.set(port, new Quiet(this.game, port))
+    if (port.owned && port !== this.game.port && !this.quiet.has(port)) this.ops.rest(port)
   }
 
   save(): string {
-    this.terminal.snapshot()
-    this.game.save()
+    this.ops.save()
     return localStorage.getItem(SAVE)!
   }
 

@@ -7,11 +7,8 @@ import { artOf, type Art } from './malaga/art'
 import { STAND_IN, discard } from './kit'
 import { ARROWS, BACK, FULL, Lens, WEST, ZOOM, clamp, level, pinched } from './lens'
 import { Life } from './life'
-import { Events } from './sim/events'
 import { WARES, type WareId } from './sim/wares'
 import { GOODS, Game, HULL_PAINTS, TOWN, UPGRADES, type GoodsId, type Port, type TownId, type Works } from './sim/game'
-import { PICTURES, Quiet, type Scene } from './sim/quiet'
-import type { Call } from './sim/ship'
 import { Terminal, type Target } from './sim/terminal'
 import { payout, ready, windfall } from './sound'
 import { hourAt } from './sim/clock'
@@ -30,18 +27,15 @@ import { city } from './city'
 import { Folk, type Stray } from './folk'
 import { stroller } from './malaga/cats'
 import { CAT_SIZE } from './models/town'
-import { random } from './sim/random'
-import { Ledger } from './sim/ledger'
+import { TICK, Ledger } from './sim/ledger'
 import { LEVELS, LEVEL_KINDS, furnish } from './sim/city'
+import { Operations } from './sim/operations'
 import './matte'
 import { owed as brewing, paints, prepare } from './ready'
 import { pictures, type Power } from './pace'
 import { dollars, kick } from './page'
 
 const FRAME = 1 / 30
-// The game itself always goes on in steps of this length, in sight or out of it, at any speed and however many pictures a machine manages. So
-// from one save, with the same things bought at the same steps, it plays out the same.
-const STEP = FRAME
 // Running fast: the milliseconds of each frame it may take, and between saves.
 const BUDGET = 36
 const SAVE_GAP = 2000
@@ -53,8 +47,6 @@ const WIPE_HALF = 300
 const DRESSED = 2
 // How many of the last ports keep the country round them, which is lighter but slow to make.
 const REMEMBERED = 5
-// How many seconds of work a port gets behind the sheet as it is opened, so that its machines are about when the sheet lifts.
-const REHEARSAL = 20
 // While nobody can see the strip the game goes on without pictures, this often (in milliseconds) and for this long at most each time.
 const UNSEEN = { every: 250, budget: 150 }
 const params = new URLSearchParams(location.search)
@@ -195,28 +187,14 @@ interface World {
   art: Art | null
   // Everything that only stands there. Null while the port is out of sight, for it is by far the heaviest part.
   harbor: Harbor | null
-  // The working port. Only the one on screen has it; the others are no more than numbers (`quiet`).
-  terminal: Terminal | null
   // What is drawn many at a time: the machines, the trucks on the road (which are cut off at the tunnel) and the gulls.
   crowds: Crowd[]
   // The town and the goods yard as they were last drawn.
   grown: Record<TownId | GoodsId, number>
 }
-type Working = World & { terminal: Terminal }
 const worlds: World[] = []
 const folk = new Folk()
 scene.add(folk.group)
-
-// Every other port the player owns: what it earns, and how it is likely to look (`sim/quiet.ts`).
-const quiet = new Map<Port, Quiet>()
-// Which of its likely pictures a port opens on next.
-let visits = Math.floor(random() * PICTURES)
-
-function hush(port: Port, left?: Scene): void {
-  const rest = new Quiet(game, port, left)
-  rest.onPermit = () => fx.enabled && ui.granted()
-  quiet.set(port, rest)
-}
 
 // The place itself, with nobody at work there yet.
 function open(port: Port): World {
@@ -225,16 +203,13 @@ function open(port: Port): World {
   const life = new Life(art)
   const root = new THREE.Group()
   root.add(water.mesh, life.group)
-  const world: World = { port, root, water, life, art, harbor: null, terminal: null, crowds: [new Crowd(life.group)], grown: { ...port.scenery } }
+  const world: World = { port, root, water, life, art, harbor: null, crowds: [new Crowd(life.group)], grown: { ...port.scenery } }
   worlds.push(world)
   return world
 }
-// Puts a port to work where its numbers say it is likely to be.
-function staff(world: World): void {
-  if (world.terminal) return
-  const { port, water, root } = world
-  const terminal = new Terminal(game, port, water, quiet.get(port)?.scene(visits++))
-  quiet.delete(port)
+// What a port at work has to say for itself on the screen.
+function opened(terminal: Terminal): void {
+  const { port } = terminal
   const onScreen = () => fx.enabled && game.port === port
   terminal.onPay = (at, amount) => onScreen() && fx.earn(at, amount)
   terminal.onLoss = (at, amount) => onScreen() && fx.missed(at, 'Dropped', dollars(-amount))
@@ -252,22 +227,23 @@ function staff(world: World): void {
     fx.stamp(at, document.getElementById('permits')!, () => ui.stamped())
     if (game.sound && bonus > 0) (bonus >= WINDFALL ? windfall : payout)()
   }
-  if (port.stats.boxes) terminal.rehearse(REHEARSAL)
-  root.add(terminal.group)
-  world.terminal = terminal
-  world.crowds.push(...[terminal.group, terminal.traffic.roadside].map((group) => new Crowd(group)))
+}
+// Puts the port on screen to work.
+function staff(world: World): void {
+  if (ops.at(world.port)) return
+  ops.enter()
+  const { group, traffic } = ops.terminal
+  world.root.add(group)
+  world.crowds.push(...[group, traffic.roadside].map((one) => new Crowd(one)))
 }
 // Everyone goes home: what is left of the port is its numbers.
 function dismiss(world: World): void {
-  const { terminal } = world
-  if (!terminal) return
-  if (game.owned.includes(world.port)) hush(world.port, terminal.leave())
+  if (!ops.at(world.port)) return
   for (const crowd of world.crowds.splice(1)) crowd.dispose()
-  terminal.dispose()
-  world.terminal = null
+  ops.leave()
 }
 
-const worldOf = (port: Port) => worlds.find((world) => world.port === port)! as Working
+const worldOf = (port: Port) => worlds.find((world) => world.port === port)!
 // The last ports visited, the latest first.
 let lately: World[] = []
 function dress(world: World): void {
@@ -292,7 +268,7 @@ function show(): void {
   dress(here)
   staff(here)
   const { town } = here.harbor!
-  here.terminal!.townPart = (place, step) => town.part(place, step)
+  ops.terminal.townPart = (place, step) => town.part(place, step)
   lately = [here, ...lately.filter((world) => world !== here)].slice(0, REMEMBERED)
   for (const world of worlds) if (!lately.slice(0, DRESSED).includes(world)) strip(world)
   forgetShores(lately.map(({ port }) => port.def.look))
@@ -311,8 +287,7 @@ function show(): void {
 }
 // While many steps are run for one picture the water is left alone and the machines are looked over less often.
 function still(racing: boolean): void {
-  const { water, terminal } = worldOf(game.port)
-  water.calm = terminal.hasty = racing
+  worldOf(game.port).water.calm = ops.terminal.hasty = racing
 }
 
 // The ports the player was at last, by name, so that those are got ready behind the loading screen.
@@ -320,10 +295,13 @@ const LATELY = 'harbor-jelly-lately'
 const before = fresh ? [] : (localStorage.getItem(LATELY) ?? '').split(',')
 const recent = (port: Port) => (before.includes(port.def.id) ? before.indexOf(port.def.id) : before.length)
 
-for (const [k, port] of game.owned.entries()) {
-  if (k === 0) await loading.next('Starting up the machines', 0.08)
-  hush(port)
-}
+await loading.next('Starting up the machines', 0.08)
+// Every port the player owns at work: the one on screen in full, the others as numbers.
+const ops = new Operations(game, {
+  water: (port) => worldOf(port).water,
+  opened,
+  rested: (quiet) => { quiet.onPermit = () => fx.enabled && ui.granted() },
+}, params.has('events'))
 {
   const others = game.owned.filter((port) => port !== game.port && before.includes(port.def.id)).sort((a, b) => recent(a) - recent(b))
   lately = [game.port, ...others].slice(0, REMEMBERED).map(open)
@@ -342,10 +320,8 @@ show()
 if (game.sound) ready()
 scene.add(city.group)
 // ?typhoon=<seconds> brings the next typhoon at the port on screen that near, for looking at it.
-if (params.has('typhoon')) worldOf(game.port).terminal.hasten(Number(params.get('typhoon')))
-// A ship sent to a port that the player has left since is one more on its list.
-const enqueue = (port: Port) => (call: Call) => (worldOf(port)?.terminal ?? quiet.get(port))?.enqueue(call)
-const events = new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), params.has('events'))
+if (params.has('typhoon')) ops.terminal.hasten(Number(params.get('typhoon')))
+const { events } = ops
 if (game.awayNote) events.announce(game.awayNote)
 
 // ?hour=<0 to 24> and ?weather=<clear|fair|overcast|rain|mist|storm> hold the sky still, for looking at it.
@@ -353,18 +329,6 @@ const fixedHour = params.has('hour') ? Number(params.get('hour')) % 24 : null
 const fixedWeather = params.get('weather') as WeatherName | null
 let skyOver: Port | null = null
 
-// One step of the game itself, with nothing drawn. Returns true when it is time to save.
-function step(dt: number): boolean {
-  const saving = game.tick(dt)
-  worldOf(game.port).terminal.update(dt)
-  for (const port of quiet.values()) port.tick(dt)
-  events.update()
-  return saving
-}
-function save(): void {
-  worldOf(game.port).terminal.snapshot()
-  game.save()
-}
 // The system takes the graphics chip away from a program when it is slow to answer, as beside a big game. All that was on it is gone
 // then and the picture would stand still for good, so the page is opened afresh. Not over and over, if there is no getting it back.
 renderer.onDeviceLost = ({ message }: { message: string }) => {
@@ -373,7 +337,7 @@ renderer.onDeviceLost = ({ message }: { message: string }) => {
   console.warn('graphics lost', lately.length, message)
   if (lately.length > 2) return
   sessionStorage.setItem('lost', JSON.stringify([...lately, now]))
-  save()
+  ops.save()
   setTimeout(() => location.reload(), 600)
 }
 // Runs the game many times faster than life, in the same small steps as ever so that it plays out the same.
@@ -388,23 +352,23 @@ function rush(seconds: number, budget = Infinity): number {
   still(true)
   let done = 0
   let last = false
-  while (!last && seconds - done >= STEP - 1e-6) {
-    done += STEP
-    last = seconds - done < STEP - 1e-6 || performance.now() - began >= budget
-    if (step(STEP)) unsaved = true
+  while (!last && seconds - done >= TICK - 1e-6) {
+    done += TICK
+    last = seconds - done < TICK - 1e-6 || performance.now() - began >= budget
+    if (ops.step(TICK)) unsaved = true
   }
   still(false)
   fx.enabled = effects
   if (unsaved && began - savedAt > SAVE_GAP) {
     savedAt = began
     unsaved = false
-    save()
+    ops.save()
   }
   return done
 }
 
 function update(dt: number): void {
-  if (step(dt)) save()
+  if (ops.step(dt)) ops.save()
   scenery(dt)
 }
 
@@ -418,15 +382,15 @@ function scenery(dt: number, played = dt): void {
   const view = { x: eye.x, span: lens.span, tall: eye.tall }
   // A storm is the game's doing. All other weather is only scenery, and each port has its own.
   // A typhoon on its way clouds over and brings rain ahead of it.
-  const weather = here.terminal.storm ? 'storm' : here.terminal.signal !== null ? 'rain'
+  const weather = ops.terminal.storm ? 'storm' : ops.terminal.signal !== null ? 'rain'
     : fixedWeather ?? (racing ? 'fair' : undefined) ?? forecast(game.time, here.port.def.look, game.ports.indexOf(here.port))
   sky.update(dt, fixedHour ?? (racing ? 13 : hourAt(game.time)), WEATHERS[weather], view, here.water, here.port.def.look, here.art, skyOver !== here.port, speed)
   skyOver = here.port
   here.water.stir(dt, sky.weather.gloom > 0.5)
   here.water.update(dt)
-  here.terminal.show(dt)
-  here.water.dredge(here.terminal.depth)
-  harbor.dredge(here.terminal.depth)
+  ops.terminal.show(dt)
+  here.water.dredge(ops.terminal.depth)
+  harbor.dredge(ops.terminal.depth)
   harbor.far.visible = lens.overlooks(BANK.shore, 0.4)
   here.life.update(dt, sky.night)
   const { town } = harbor
@@ -435,16 +399,16 @@ function scenery(dt: number, played = dt): void {
   if (news) {
     here.grown = { ...steps }
     const at = town.grow(steps, news.id)
-    if (at) here.terminal.onBuilt(at)
+    if (at) ops.terminal.onBuilt(at)
   }
   city.update(dt, (x, z) => here.water.height(x, z))
   harbor.update(dt, here.water, city.has('farola') ? city.lantern : null, dt * hurry(speed))
   const own = here.port.city !== null
-  const { blocks } = here.terminal.yard
+  const { blocks } = ops.terminal.yard
   const state = own ? city.state : town.state
   folk.update(dt, {
     state: state && `${here.port.def.id}|${blocks}|${state}`, roots: own ? [harbor.group, city.group] : [harbor.group], far: harbor.far, blocks, own,
-    terminal: here.terminal, strays: own ? city.strays : town.cats.map(strayOf),
+    terminal: ops.terminal, strays: own ? city.strays : town.cats.map(strayOf),
     draw: own ? city.draw : 8 + Object.values(here.port.scenery).reduce((n, step) => n + step, 0) * 0.5,
     night: sky.night, wet: weather === 'rain' || weather === 'storm', view,
   })
@@ -518,7 +482,7 @@ let looked: { x: number; y: number } | null = null
 let since = 0
 function under(x: number, y: number): Target | null {
   raycaster.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), camera)
-  return worldOf(game.port).terminal.pick(raycaster)
+  return ops.terminal.pick(raycaster)
 }
 canvas.addEventListener('pointermove', (e) => {
   pointer = { x: e.clientX, y: e.clientY }
@@ -585,7 +549,7 @@ function draw(all = false): void {
 const fastForward = Number(params.get('ff') ?? 0)
 if (fastForward) {
   rush(fastForward)
-  const { port, terminal } = worldOf(game.port)
+  const { port } = game, { terminal } = ops
   console.log('STATS ' + JSON.stringify({
     port: port.def.name, minutes: Math.round(game.time / 60), money: Math.round(game.money),
     reliability: Math.round(port.reliability), ...port.stats, yard: Math.round(terminal.yardFill * 100),
@@ -596,7 +560,7 @@ if (fastForward) {
 
 // ?rush has a rush job on offer from the start, and ?rush=1 takes it on.
 if (params.has('rush')) {
-  const { terminal } = worldOf(game.port)
+  const { terminal } = ops
   terminal.summonUrgent()
   if (params.get('rush')) terminal.hurryIn()
 }
@@ -640,11 +604,11 @@ function zooms(by: number, managing: boolean): boolean {
 }
 
 const ui = new UI(game, events, fx, {
-  terminal: (port) => worldOf(port)?.terminal ?? null,
-  waiting: (port) => quiet.get(port)?.waiting ?? 0,
+  terminal: (port) => ops.at(port),
+  waiting: (port) => ops.quiet.get(port)?.waiting ?? 0,
   travel,
   opened: (port) => {
-    hush(port)
+    ops.rest(port)
     travel(game.ports.indexOf(port))
   },
   // The player has picked where to start: the harbour behind the choice makes way for theirs.
@@ -657,7 +621,7 @@ const ui = new UI(game, events, fx, {
       lately = lately.filter((one) => one !== world)
       worlds.splice(worlds.indexOf(world), 1)
     }
-    if (!worldOf(port)?.terminal) hush(port)
+    if (!ops.at(port)) ops.rest(port)
     show()
     ui.portChanged()
   },
@@ -696,13 +660,13 @@ if (params.has('demo')) {
 if (params.has('speed')) game.speed = Number(params.get('speed'))
 const perf = params.has('perf') ? new Perf(renderer, Number(params.get('perf')), Number(params.get('perfs') ?? 8), () => ({ ...renderer.info.memory })) : null
 // For poking at the scene from the console while it is measured.
-if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, quiet, city, sky, folk, paints, fx, ui, pipeline: shading.pipeline, travel, travelling: () => travelling } })
+if (perf) Object.assign(window, { harbor: { THREE, scene, renderer, camera, worlds, ops, city, sky, folk, paints, fx, ui, pipeline: shading.pipeline, travel, travelling: () => travelling } })
 let last = performance.now()
 // When the player last touched the strip. The next picture then comes at once, however few there were.
 let touched = last
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(kind, () => { touched = performance.now() }, { capture: true, passive: true })
 // What the clock says has gone by and the game has not played yet, seen or unseen. From two minutes on it is an absence (`Game.absence`).
-const ledger = new Ledger(STEP, 120)
+const ledger = new Ledger(TICK, 120)
 // The time of day at the last frame. The frame clock may stand still while the computer sleeps, but this does not.
 let seen = Date.now()
 // Counts what went by since the last look at the clock. Time in which nothing ran at all, because the computer slept, counts
@@ -713,7 +677,7 @@ function catchUp(): number {
   game.absence(gone)
   if (!game.awayNote) return gone
   events.announce(game.awayNote)
-  save()
+  ops.save()
   return 0
 }
 // While the strip is out of sight (the screen is locked, or another program fills it) nothing is drawn and no frames come. The
@@ -721,7 +685,7 @@ function catchUp(): number {
 let beat: Worker | null = null
 function unseen(): void {
   ledger.owe(catchUp())
-  ledger.paid(rush(ledger.steps * STEP * game.speed, UNSEEN.budget) / game.speed)
+  ledger.paid(rush(ledger.steps * TICK * game.speed, UNSEEN.budget) / game.speed)
   // Racing falls short of what is asked, as it does in sight.
   if (game.speed > 1) ledger.forget()
   ui.refresh()
@@ -752,7 +716,7 @@ async function prime(): Promise<void> {
   const here = worldOf(game.port)
   const guests = lately.slice(1, DRESSED)
   await rehearse(loading, {
-    scene, folk, crowds: [here, ...guests].flatMap(({ crowds }) => crowds), busy: [here.terminal.group, here.terminal.traffic.roadside],
+    scene, folk, crowds: [here, ...guests].flatMap(({ crowds }) => crowds), busy: [ops.terminal.group, ops.terminal.traffic.roadside],
     extras: ships, guests: guests.map(({ root }) => root), draw: () => draw(true),
   })
   scenery(0)
@@ -806,10 +770,10 @@ void renderer.setAnimationLoop((now) => {
   const moment = Math.min(elapsed, 0.1)
   if (game.speed === 1) {
     const due = ledger.steps
-    if (due > BEHIND.steps) ledger.paid(rush(due * STEP, BEHIND.budget))
+    if (due > BEHIND.steps) ledger.paid(rush(due * TICK, BEHIND.budget))
     else for (let n = due; n > 0; n--) {
-      ledger.paid(STEP)
-      if (step(STEP)) save()
+      ledger.paid(TICK)
+      if (ops.step(TICK)) ops.save()
     }
     perf?.mark('play')
     scenery(moment)
@@ -824,7 +788,7 @@ void renderer.setAnimationLoop((now) => {
   perf?.mark('scene')
   ui.frame(elapsed)
   fx.frame(elapsed)
-  fx.locate(worldOf(game.port).terminal.previewSpot)
+  fx.locate(ops.terminal.previewSpot)
   if (pointer && held === null && (pointer !== looked || ++since > 4)) {
     looked = pointer
     since = 0
