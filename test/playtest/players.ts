@@ -1,6 +1,6 @@
 // Ways to play. Each is a rule that can be read and argued with, not a claim about how many people play like that.
 import type { PortEvent } from '../../src/sim/events'
-import { UPGRADES, type UpgradeId } from '../../src/sim/game'
+import { GOODS, UPGRADES, type UpgradeId } from '../../src/sim/game'
 import { ROOM_TO_GROW } from '../../src/sim/terminal'
 import { CHAIN, Desk } from './desk'
 
@@ -87,6 +87,8 @@ function weigh(event: PortEvent, desk: Desk): number {
   return event.fallback
 }
 
+const isGoods = (what: string) => GOODS.some(({ id }) => id === what)
+
 // What each step on offer would bring a minute, as far as the cards and the advice let anyone tell, and the best for its
 // price. A chain upgrade the advice names is taken to be worth some of what the port takes in and some of the next line.
 function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean }): boolean {
@@ -107,7 +109,7 @@ function invest(desk: Desk, { horizon, town }: { horizon: number; town: boolean 
   }
   const offers = [
     ...CHAIN.filter((u) => desk.open(u)).map((u) => ({ what: u as string, gain: worth(u), price: game.price(port, u), buy: () => desk.buy(u) })),
-    ...desk.extras().filter(({ what }) => town || ['cars', 'medicine', 'electronics', 'luxury'].includes(what)),
+    ...desk.extras().filter(({ what }) => town || isGoods(what)),
   ].filter(({ gain, price }) => gain > 0 && price.cash / gain < horizon).sort((a, b) => b.gain / b.price.cash - a.gain / a.price.cash)
   for (const offer of offers) {
     if (offer.buy()) return true
@@ -194,7 +196,6 @@ const enthusiast = (...without: Habit[]): Player => {
       if (does('berth')) arrange(desk)
       const advice = desk.advice()
       const saving = advice.kind === 'buy' ? desk.game.cost(desk.port, desk.cheapest(advice.ids) ?? 'tug') : 0
-      const isGoods = (what: string) => ['cars', 'medicine', 'electronics', 'luxury'].includes(what)
       const best = desk.extras().filter(({ what }) => does(isGoods(what) ? 'goods' : 'town')).sort((a, b) => b.gain / b.price.cash - a.gain / a.price.cash)[0]
       if (best && desk.port.money > best.price.cash + Math.min(saving, desk.gross * 15)) best.buy()
     },

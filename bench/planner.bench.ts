@@ -33,7 +33,7 @@ function plain(c: Company): void {
     c.send(k, -1)
   } else if (use.every((share, part) => !c.placed[part] || share < 0.85)) {
     const makes = (lines: Line[]) => takings(c.site, c.days, lines.map((line): Line => [line[0], line[1], line[2] * c.size]))
-    const gain = c.lines.map((line, i) => [makes(c.lines.map((one, j): Line => i === j ? [one[0], one[1], one[2] + 1] : one)) - makes(c.lines), i]).sort((a, b) => b[0] - a[0])[0]
+    const gain = c.lines.map((_, i) => [makes(c.lines.map((one, j): Line => i === j ? [one[0], one[1], one[2] + 1] : one)) - makes(c.lines), i]).sort((a, b) => b[0] - a[0])[0]
     c.send(gain[1], 1)
   }
   c.startPlan()

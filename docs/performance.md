@@ -35,7 +35,7 @@ Measured at a finished Málaga on a 2018 laptop (i9-8950HK, Radeon Pro 560X), De
   give that one back when it lets go of the port. Left alone on 2026-12-26 because no further optimisation was wanted then.
 - **Memory is the first thing to go for** when it is taken up. Not yet looked into: how it divides between geometry, textures, paints and the browser. Begin there, then with how much
   scenery is kept (`DRESSED`, `REMEMBERED`).
-- **Watch while building:** the number of moving models (371; a standing tree with `matrixAutoUpdate` off is worth it at some five times as many), the files that make paints of their own (17, listed in
+- **Watch while building:** the number of moving models (371; a standing tree with `matrixAutoUpdate` off is worth it at some five times as many), the files that make paints of their own (listed in
   `test/rules.test.ts`), and the triangles.
 
 ## Decided

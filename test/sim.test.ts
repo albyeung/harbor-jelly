@@ -10,7 +10,7 @@ import { BERTH_X } from '../src/sim/layout'
 import { Terminal, URGENT } from '../src/sim/terminal'
 import type { Ship } from '../src/sim/ship'
 import { blockCenter } from '../src/sim/yard'
-import { firstMachines, maxOut, onTimeShare, sim } from './harness'
+import { firstMachines, maxOut, onTimeShare, sim, still } from './harness'
 import { Vehicle } from '../src/sim/vehicles'
 import { goodsSteps } from '../src/models/goods'
 import { buildTown } from '../src/models/town'
@@ -1525,7 +1525,7 @@ const reopened = (prepare: (game: Game) => void, edit: (save: { ports: Record<st
 }
 const works = (game: Game, port: Port) => {
   game.persist = false
-  const terminal = new Terminal(game, port, { height: () => 0, disturb: () => {} } as never)
+  const terminal = new Terminal(game, port, still())
   for (let t = 0; t < 300; t += 0.05) {
     game.tick(0.05)
     terminal.update(0.05)

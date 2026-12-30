@@ -51,7 +51,7 @@
     {
       // The rules, the money and the averages are numbers alone. They may take a length or a speed from the file of a machine, but no shape, and
       // nothing of a port at work. So they can be tried hundreds of times a second.
-      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout,port,company,news,plan,self,saved}.ts", "src/sim/balance/*.ts"],
+      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout,port,company,news,plan,self,stint,saved}.ts", "src/sim/balance/*.ts"],
       "rules": {
         "typescript/no-restricted-imports": ["error", {
           "paths": [

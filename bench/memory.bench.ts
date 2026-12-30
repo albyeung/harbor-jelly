@@ -9,8 +9,8 @@ import { TICK } from '../src/sim/ledger'
 import { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import { SCENARIOS, start } from './scenarios'
+import { still } from '../test/harness'
 
-const water = { height: () => 0, disturb: () => {}, level: 0 } as never
 setFlagsFromString('--expose-gc')
 const sweep = runInNewContext('gc') as () => void
 const held = () => {
@@ -56,7 +56,7 @@ test('a company of many ports', () => {
 test('a finished port left to run', () => {
   const game = start(SCENARIOS.finished)
   const empty = held()
-  const terminal = new Terminal(game, game.port, water)
+  const terminal = new Terminal(game, game.port, still())
   const line: string[] = []
   let minutes = 0
   for (const until of (process.env.BENCH_MINUTES ?? '10,25,40').split(',').map(Number)) {

@@ -12,7 +12,7 @@ import { begin } from './session'
 export type Change =
   | { buy: UpgradeId; at?: number }
   | { found: 'shipyard' | 'repair' | 'navy' | 'ferry' }
-  | { sign: string } | { drop: string } | { trust: number } | { cash: number } | { wage: number } | { own: string }
+  | { sign: string } | { drop: string } | { trust: number } | { cash: number } | { wage: number }
   | { ship: 'feeder' | 'panamax' }
   // Closed and opened again at once.
   | { reopen: true }

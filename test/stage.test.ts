@@ -3,7 +3,7 @@ import { Stage } from '../src/planner/stage'
 import { Company } from '../src/sim/company'
 import { can, kindOf, takes, type Line } from '../src/sim/port'
 import { Vehicle } from '../src/sim/vehicles'
-import type { Water } from '../src/water'
+import { still } from './harness'
 
 // Plans with every kind of ship in them, from a small port to a finished one. How many of each fleet, as against the others.
 const PLANS: [points: number, lines: Line[]][] = [
@@ -28,11 +28,10 @@ function planned(points: number, lines: Line[]): Company {
   while (c.owed(0)) c.advance(0, 500)
   return c
 }
-const water = { height: () => 0, disturb: () => {}, level: 0 } as unknown as Water
 const STEP = 0.1, SECONDS = 1200
 
 test.each(PLANS)('the port in the strip acts out the numbers and never touches them: %i points', (points, lines) => {
-  const c = planned(points, lines), alone = planned(points, lines), stage = new Stage(water), called = new Set<number>(), hulls = new Set<object>(), { knots } = Vehicle
+  const c = planned(points, lines), alone = planned(points, lines), stage = new Stage(still()), called = new Set<number>(), hulls = new Set<object>(), { knots } = Vehicle
   let paid = 0, seen = 0, overlaps = 0, longest = 0, most = 0, apart = 0, looks = 0
   c.onShip = (ship) => {
     paid += ship.paid
@@ -79,7 +78,7 @@ test.each(PLANS)('the port in the strip acts out the numbers and never touches t
 })
 
 test('after hours away the port in the strip stands as the numbers do', () => {
-  const c = planned(...PLANS[1]), stage = new Stage(water)
+  const c = planned(...PLANS[1]), stage = new Stage(still())
   stage.show(c)
   c.skip(9)
   while (c.owed(0)) c.advance(0, 500)
@@ -92,7 +91,7 @@ test('after hours away the port in the strip stands as the numbers do', () => {
 
 // The tractors kept their rest but lost their places, and the first crane to want one of them stopped every picture from then on.
 test.each(PLANS)('the port in the strip works on after hours away, time and again: %i points', (points, lines) => {
-  const c = planned(points, lines), stage = new Stage(water)
+  const c = planned(points, lines), stage = new Stage(still())
   let paid = 0, now = 0
   c.onShip = (ship) => stage.leave(ship.id, ship.fate, ship.paid)
   stage.onPaid = (_, sum) => { paid += sum }

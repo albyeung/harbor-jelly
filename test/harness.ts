@@ -9,7 +9,12 @@ import type { Water } from '../src/water'
 // A coarser step than the game's own, for the many tests that only want a port to have worked for some time.
 const COARSE = 0.05
 const SAVE_KEY = 'harbor-jelly-save-v2'
-const flat = { height: () => 0, disturb: () => {} } as unknown as Water
+
+// Water without waves, but with a tide: how high a ship rides is part of how long a crane takes over her. Each port has its own.
+export function still(): Water {
+  const water = { level: 0, height: () => water.level, disturb: () => {} }
+  return water as unknown as Water
+}
 
 export interface Sim {
   game: Game
@@ -25,7 +30,7 @@ export function sim(prepare: (game: Game) => void = () => {}): Sim {
   const game = new Game()
   game.persist = false
   prepare(game)
-  const terminals = game.owned.map((port) => new Terminal(game, port, flat))
+  const terminals = game.owned.map((port) => new Terminal(game, port, still()))
   const run = (seconds: number, eachSecond = () => {}) => {
     for (let second = 0; second < seconds; second++) {
       for (let t = 0; t < 1 - 1e-9; t += COARSE) {
@@ -35,7 +40,7 @@ export function sim(prepare: (game: Game) => void = () => {}): Sim {
       eachSecond()
     }
   }
-  return { game, port: game.ports[0], terminal: terminals[0], terminals, run }
+  return { game, port: terminals[0].port, terminal: terminals[0], terminals, run }
 }
 
 // Everything bought, and the six container lines signed: all that a port of ordinary hands has room for.
@@ -56,13 +61,6 @@ export function firstMachines(port: Port): void {
 }
 
 export const onTimeShare = (port: Port) => port.stats.onTime / Math.max(1, port.stats.onTime + port.stats.late)
-
-// Water without waves, but with a tide: how high a ship rides is part of how long a crane takes over her. Each port has its own.
-// `calm` leaves out what only the eye would miss, as the game does whenever its terminal is `hasty`.
-const still = (calm: boolean) => {
-  const water = { level: 0, calm, height: () => water.level, disturb: () => {} }
-  return water as unknown as Water
-}
 
 export interface PlayOptions {
   // The harbour the company starts from. Without one it is the first in the list, as with `?fresh`.
@@ -114,7 +112,7 @@ export class Play {
     const { options, game } = this
     const hasty = options.hasty ?? true
     this.ops = new Operations(game, {
-      water: () => still(hasty),
+      water: still,
       opened: (terminal) => {
         if (options.luck) (terminal as unknown as { luck: number }).luck += options.luck
         options.opened?.(terminal, this)

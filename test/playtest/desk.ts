@@ -1,6 +1,6 @@
 // What someone at the screen can see of a port, and what they can press. Nothing here looks past the interface: advice is
 // read from its words, and a line is judged by the "berths busy" figure on its card (`UI.lineSays`).
-import { CARGO, GOODS, HOLDS, SAILINGS, TOWN, UPGRADES, upgradeOf, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
+import { GOODS, HOLDS, SAILINGS, TOWN, UPGRADES, type Contract, type Port, type Price, type UpgradeId } from '../../src/sim/game'
 import { LEVEL_KINDS } from '../../src/sim/city'
 import type { Terminal } from '../../src/sim/terminal'
 import type { Play } from '../harness'
@@ -158,5 +158,3 @@ export class Desk {
 }
 
 export const CHAIN = UPGRADES.map(({ id }) => id)
-export const stageOf = (id: UpgradeId) => upgradeOf(id).stage
-export const heft = (c: Contract) => CARGO[c.cargo ?? 'goods'].heft

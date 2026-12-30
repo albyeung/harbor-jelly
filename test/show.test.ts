@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import { SCENARIOS, start } from '../bench/scenarios'
+import { still } from './harness'
 
 const STEP = 1 / 30
 
@@ -51,7 +52,7 @@ test('a slip that is opened with half a hull on it has its gantry over the work 
   port.stats.boxes = 1000
   const quiet = new Quiet(game, port)
   const scene = [0, 1, 2, 3].map((visit) => quiet.picture(visit)).find(({ ships }) => ships.some(({ berth }) => berth === 1))!
-  const terminal = new Terminal(game, port, { height: () => 0, disturb: () => {}, level: 0, calm: false } as never, scene)
+  const terminal = new Terminal(game, port, still(), scene)
   terminal.rehearse(1)
   terminal.show(STEP)
   const { fixtures } = terminal as unknown as { fixtures: Map<number, { fixture: { moving: { position: { x: number } } } }> }

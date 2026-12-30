@@ -5,7 +5,7 @@ import { wipe } from './browser'
 import { HOURS, PLAYERS, type Mind } from './players'
 import { Record_ } from './record'
 
-export interface Plan { player: string; hours: string; seed: number; start?: string; days?: number; length: number; every?: number; luck?: number; step?: number; hasty?: boolean; events?: boolean; owned?: string; keep?: number[] }
+export interface Plan { player: string; hours: string; seed: number; start?: string; length: number; every?: number; luck?: number; step?: number; hasty?: boolean; events?: boolean; owned?: string; keep?: number[] }
 
 // The players' own chance, kept apart from the game's so that a different player does not get different weather.
 function dice(seed: number): () => number {
@@ -72,7 +72,7 @@ export function begin(plan: Plan) {
     const { owned, port } = play.game
     if (owned.length > 1) play.travel(owned[(owned.indexOf(port) + 1) % owned.length])
   }
-  return { play, record, mind, saves, clock, second, reopened: () => { heard = null } }
+  return { play, record, saves, clock, second, reopened: () => { heard = null } }
 }
 
 export function run(plan: Plan) {

@@ -8,9 +8,8 @@ import type { Call } from '../src/sim/ship'
 import { Terminal } from '../src/sim/terminal'
 import type { Water } from '../src/water'
 import { SCENARIOS, start } from '../bench/scenarios'
-import { firstMachines, maxOut, sim, type Sim } from './harness'
+import { firstMachines, maxOut, sim, still, type Sim } from './harness'
 
-const flat = { height: () => 0, disturb: () => {} } as unknown as Water
 const young = (port: Port) => Object.assign(port.levels, { crane: 1, carrier: 3, craneSpeed: 1, carrierSpeed: 1 })
 const middling = (port: Port) => {
   firstMachines(port)
@@ -158,7 +157,7 @@ test('a port opens on a picture and goes on from there', () => {
   const { game, port } = working(7, finished, 200)
   const scene = new Quiet(game, port).picture(2)
   const before = { money: port.money, company: game.company, stats: { ...port.stats }, stamps: port.stamps }
-  const terminal = new Terminal(game, port, flat, scene)
+  const terminal = new Terminal(game, port, still(), scene)
   terminal.rehearse(20)
   // Opening it is worth nothing by itself.
   expect({ money: port.money, company: game.company, stats: { ...port.stats }, stamps: port.stamps }).toEqual(before)
@@ -210,7 +209,7 @@ function restless(prepare: (game: Game) => void, every: number, seconds: number,
       quiet = new Quiet(game, port, terminal.leave())
       terminal = null
     } else {
-      terminal = new Terminal(game, port, flat, quiet!.scene(t))
+      terminal = new Terminal(game, port, still(), quiet!.scene(t))
       quiet = null
     }
   }
@@ -298,7 +297,7 @@ test('what a ship has earned and is to be paid as she leaves in time goes with h
   const quiet = new Quiet(game, port, { ...scene, queue: [], ships: [{ berth: 0, call, done: 0.5, held: 5000 }] })
   // Back again before she sails: it is still hers to win.
   expect(quiet.scene(0).ships[0].held).toBe(5000)
-  const back = new Terminal(game, port, flat, quiet.scene(0))
+  const back = new Terminal(game, port, still(), quiet.scene(0))
   expect(back.leave().ships[0].held).toBe(5000)
   // Not back: it is paid as she leaves, on top of the average.
   const twin = working(3, middling)

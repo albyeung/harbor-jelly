@@ -3,8 +3,8 @@
 import { outlook, type Outlook } from '../src/sim/outlook'
 import { Terminal } from '../src/sim/terminal'
 import { founded, type Setup } from './ports'
+import { still } from './harness'
 
-const flat = { height: () => 0, disturb: () => {}, calm: true, level: 0 } as never
 const STEP = 0.05
 // A quarter of an hour to get going, and then half an hour that counts.
 const WARMING = 900
@@ -21,7 +21,7 @@ export function compared(setup: Setup, counted = COUNTED, arranged?: Arranged): 
   // One box in a thousand may be worth thirty others, and half an hour of luck with those would drown everything else. So each counts for what
   // they are worth on average, which is held to what is in them below.
   port.worthOf = () => port.worth
-  const terminal = new Terminal(game, port, flat)
+  const terminal = new Terminal(game, port, still())
   terminal.hasty = true
   const run = (seconds: number) => {
     for (let n = 0; n < seconds / STEP; n++) {

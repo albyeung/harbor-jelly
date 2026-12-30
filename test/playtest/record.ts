@@ -1,6 +1,5 @@
 // Writes down what happens in a run, from the outside: it wraps the game's own functions and changes nothing in them.
 import type { Game, Port, Price } from '../../src/sim/game'
-import { COMPANY_SHARE } from '../../src/sim/game'
 import type { Quiet } from '../../src/sim/quiet'
 import type { Terminal } from '../../src/sim/terminal'
 import type { Call } from '../../src/sim/ship'
@@ -175,4 +174,3 @@ export class Record_ {
     this.holds = {}
   }
 }
-export { COMPANY_SHARE }

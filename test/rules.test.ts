@@ -52,7 +52,7 @@ test('money moves in `sim/game.ts` alone, where it is counted', () => {
   expect(Object.keys(found(/stats\.(earned|share|wages)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['sim/game.ts'])
 })
 
-test('every system is moved on by the one loop in `main.ts`, not by a timer of its own', () => {
+test('every system is moved on by the one loop of its game, not by a timer of its own', () => {
   // What runs over and over by itself goes on when nobody looks, and is paid for all day long.
   expect(found(/setInterval\(|setAnimationLoop\((?!null)/g)).toEqual({
     'main.ts': 3, // The loop, the play that goes on unseen, and the save every so often.

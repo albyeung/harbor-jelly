@@ -9,8 +9,8 @@ import { Terminal } from '../src/sim/terminal'
 import type { Game } from '../src/sim/game'
 import { TICK } from '../src/sim/ledger'
 import { SCENARIOS, start } from './scenarios'
+import { still } from '../test/harness'
 
-const water = { height: () => 0, disturb: () => {}, level: 0 } as never
 const MINUTES = Number(process.env.BENCH_MINUTES ?? 20)
 const say = (line: string) => (process.env.BENCH_OUT ? appendFileSync(process.env.BENCH_OUT, line + '\n') : console.log(line))
 const used = () => {
@@ -25,7 +25,7 @@ function fingerprint(game: Game, more: unknown): string {
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) test(name, () => {
   const game = start(scenario)
-  const terminal = new Terminal(game, game.port, water)
+  const terminal = new Terminal(game, game.port, still())
   const run = (minutes: number) => {
     for (let n = Math.round((minutes * 60) / TICK); n > 0; n--) {
       game.tick(TICK)
