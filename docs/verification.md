@@ -1,76 +1,114 @@
 # How the game is checked
 
+What has to hold is in `docs/invariants.md`. This is how it is held, how to add to that, and how to look at the game.
+
 | Command | When | What | Takes (2018 laptop) |
 |---|---|---|---|
-| `npm run check` | before every commit | types, lint, the rules, money, saves, time, 50 games by chance | some 25 s, 45 s beside other work |
-| `npm run check:full` | before anything goes into `main`; GitHub runs it too | the same, a build, and every test | about 2 minutes |
+| `npm run check` | before every commit | types, lint, the rules, money, saves, time, 50 games by chance; the planner's port and company | 25 to 45 s |
+| `npm run check:full` | before anything goes into `main`; GitHub runs it for every push | the same, a build, and every test | about 2 minutes |
 | `npm run check:deep` | after a change to money, time, saves or the averages; weekly on GitHub | twenty times as many games by chance, from new seeds, and the benchmark's fingerprints | about 10 minutes |
-| Mutation testing | now and then, on a few functions | whether the tests would notice | below |
-| `npm run bench`, `bench:app` | before and after anything big | speed, never a pass or a fail | `docs/performance.md` |
-| `npm run bench:accuracy` | before and after a change to `outlook.ts` or `rates.ts` | how near a hidden port comes to itself, at 71 frozen ports | 80 s |
-| `npm run bench:memory` | after anything that is kept, drawn or made per port | what each port adds to memory, and whether it levels off | 2 minutes |
+| `npm test` | after any change to `src/sim/` | every test, among them a player who follows the advice for four hours | |
+| `npm run bench:accuracy` | before and after a change to `outlook.ts` or `rates.ts` | how near a port out of sight comes to itself, at 71 frozen ports | 80 s |
+| `npm run bench:planner` | after a change to the planner's numbers | when each point came for two made-up players | |
+| `npm run bench`, `bench:app`, `bench:memory` | before and after anything big; `bench:memory` for whatever is kept, drawn or made for each port | speed and memory, never a pass or a fail | `docs/performance.md` |
 
-**What takes long is done on GitHub's machines and not here** (`docs/remote-experiments.md`): `check:full` by pushing the branch, `check:deep` by `npm run remote -- submit deep --seeds=1-4`
-and `npm run bench` on both sides of a change by `submit speed --against=main`, `bench:accuracy` by `submit accuracy`. The table says what they take when done here. `npm run check` stays here, and so do `bench:app`
-and `bench:memory`, which are about the computer they run on.
+Whatever takes more than some two minutes and is not about this computer runs on GitHub's machines (`docs/remote-experiments.md`): `check:full` by pushing the branch, `check:deep` by
+`npm run remote -- submit deep --seeds=1-4`, `bench:accuracy` by `submit accuracy`.
 
-**A change for speed changes nothing else.** It is shown by playing the old and the new from the same seeds, crowded ports among them: `submit speed` compares the fingerprints of `npm run bench`, and `submit plays --against=main` every
-figure that is written down on the way (cash, permits, trust, wages, queues, ships late and turned away, every five minutes or `--every=1m`), all that was bought and what it ended with. All have to be alike. What the harness
-does not write down it does not compare, so for anything that lies deep in `Terminal` compare the whole state at every step as well (how that was done once: `docs/performance.md`), and break the new version on purpose to see the comparison notice.
-
-What has to hold is in `docs/invariants.md`. None of this needs Claude. `.claude/skills/harbor-audit` tells Claude how to use it.
+**A change for speed changes nothing else.** Show it by playing the old and the new from the same seeds, crowded ports among them: `submit speed --against=main` compares the fingerprints of `npm run bench`, and
+`submit plays --against=main` every figure written down on the way (cash, permits, trust, wages, queues, ships late and turned away, every five minutes or `--every=1m`). All have to be alike. What the harness does not write
+down it does not compare, so for anything deep in `Terminal` compare the whole state at every step as well (done once: `docs/history/performance-2026-12.md`, 2026-12-28), and break the new version on purpose to see the comparison notice.
 
 ## The tests that make things up
 
 - `test/ports.ts` makes up companies (`setups`) and what a player can press (`decisions`, `moves`), as plain data. `quote()` says what each ought to cost.
-- `test/world.ts` is the whole game without its window: it does what `main.ts` does with ports. **Change the one and the other has to follow.**
+- `test/world.ts` is the whole game without its window, and `Play` in `test/harness.ts` the same for playtests. Both do what `main.ts` does with ports. **Change `main.ts` and they have to follow.**
 - `test/sound.ts` says what is true of any company at any moment.
 - `books.test.ts` presses buttons with no port at work, `play.test.ts` with the clock running, `forecast.test.ts` holds the averages to the port itself.
 
-A failure prints a list of moves, already made as short as it goes, and a seed. `HARBOR_SEED=<seed> npx vitest run play.` runs it again. Once it is
-understood, write the short list down as a test of its own, in plain steps, in `save.test.ts`, `quiet.test.ts` or wherever it belongs: the made-up games
-move on when a generator changes.
+A failure prints a list of moves, already as short as it goes, and a seed. `HARBOR_SEED=<seed> npx vitest run play.` runs it again. Once it is understood, write the short list down as a
+test of its own, in plain steps: the made-up games move on when a generator changes.
 
-**A property that always holds may hold because nothing happens.** So two tests count what the made-up games had in them. That was no idle fear: at first no game had
-a ship of the player's own in it. When you add a kind of move, add it to those counts. And `fc.assert` has to be awaited; without that a failed property
-passes. The linter finds it if you forget.
+**A property that always holds may hold because nothing happens.** At first no made-up game had a ship of the player's own in it. So two tests count what the games had in them; add each new kind of move to those counts.
 
 Never make a test pass by taking a move away or widening a tolerance without saying why in `docs/invariants.md`.
 
+**Adding a mechanic to them:** something to press is a `Move` in `ports.ts`, its price in `quote()` and its name in the counts. Something that can be out of joint is a line in `sound.ts`. New ways for money to move and new
+saved fields are covered once a move causes them. Then break the thing on purpose and see the test fail.
+
+What the linter holds (who may import whom, dropped promises, `any`, empty blocks) and why is in `.oxlintrc.json`. What it cannot say is in `test/rules.test.ts`. Add a rule only for a fault that has happened or a rule in `CLAUDE.md`.
+
 ## Playing whole days
 
-`test/playtest/` plays the game as different people would (someone who follows the advice, someone who looks in now and then, and so on; `players.ts`), for hours or days, and
-writes down what came of it. It is for questions about the economy, not a check, and nothing fails by it: `node test/playtest/run.mjs --players=advice,casual --seeds=1-8 --length=8h --out=<file>`
-says at its top what else it takes. More than a few games go to GitHub's machines: `npm run remote -- submit plays`, with the same options. It never touches the player's save. `test/playtest.test.ts` holds the harness it runs on (`Play` in `test/harness.ts`) to the game,
-and has to follow `main.ts` as `test/world.ts` does.
+`test/playtest/` plays the game as different people would (`players.ts`) for hours or days and writes down what came of it. It answers questions about the economy; nothing fails by it. Options are at the top of `run.mjs`
+(and further down in it `--every`, `--luck`, `--step`, `--full`, `--noevents`). More than a few games go to GitHub's machines: `npm run remote -- submit plays`. It never touches the player's save. `test/playtest.test.ts` holds its harness to the game.
 
-- **Not yet up to date (2026-12-26):** its players still read the old figure on a line's card and pass over the line that the advice now names. Measure nothing with them before that is mended.
-- `docs/economy-audit.html` is what it found at commit `27e1276`, before the crews were taken out and before the faults mended on 26 December. It describes that game and not this one.
+**Its players are out of date (since `6760b8d`, still so on 2026-12-30).** They judge a line by the old "berths busy" figure (`Desk.then`), which the card no longer shows, and pass over the line that the advice now names. Measure nothing about the economy with them
+before that is mended. Comparing two versions that ought to play alike is not affected.
+
+## Looking at the game
+
+This is today's game. The planner has switches of its own: `.claude/rules/planner.md`.
+
+`npm run shot` builds and saves `shot.png` after 7 seconds. Switches go in the URL query, or in `HARBOR_QUERY` for Electron. **Always pass `fresh=1`, or the player's real save is played on;** `shot` does so by itself only while `HARBOR_QUERY` is not set.
+
+    HARBOR_QUERY="fresh=1&port=malaga&levels=max&town=6" npm run shot
+
+| Switch | Does |
+|---|---|
+| `fresh` | ignores the save and never writes one. `start` with it shows the choice of a first harbour |
+| `port=malaga` or `port=<n>`, `ports=2` | (ids and order, counted from 0, in `PORTS`) owns that port and starts there; owns every port |
+| `money=<n>`, `permits=<n>`, `company=<n>`, `god` | fills the purse of the port on screen, its permits, the company's purse; god mode |
+| `levels=max`, `town=<n>`, `goods=<n>` | builds the port out; takes everything in the town, or in the goods yard, up n steps. At Málaga `town` is levels, and from 8 every sight and cat too |
+| `cranes=3,2,1`, `yards=shipyard,repair,navy`, `gangs=<n>` | cranes at each berth; the next stretches of quay as those yards (not with `levels=max`), with so many gangs each |
+| `homes=asiaeu@1,transpac@2`, `first=1` | keeps those lines' ships for those berths; gives a berth first call on tractors |
+| `wares=peaches,coffee`, `fleet=<n>` | deals in those goods both ways (`WareId` in `sim/wares.ts`); so many ships of the player's own, due in one after another |
+| `rush`, `rush=1`, `events`, `typhoon=<seconds>` | a rush job on offer, or taken on (needs a second berth); a decision every 40 s; the next typhoon that near |
+| `ff=<seconds>`, `speed=<n>` | plays so long first and logs a `STATS` line; Speed as in the settings |
+| `panel=build` or `panel=build/yard` | opens a tab (`build`, `goods`, `town`, `ships`, `port`) or one of its folders |
+| `hover=<upgrade>` or `hover=crane@0`, `pick=<kind>:<n>` | pins a card and its blueprint; as if that thing were clicked: `berth:0`, `site:1`, `block:9`, `plot:3`, `tractors`, `gate`, `channel` |
+| `press=<css>;<css>` | clicks those, from 5 s on and half a second apart |
+| `wide`, `x=<n>`, `up=<n>`, `zoom=<n>` | the whole port; the close view at that point along the quay, that much higher, that many times nearer (with `HARBOR_HEIGHT=800`) |
+| `hour=<0 to 24>`, `weather=clear\|fair\|overcast\|rain\|mist\|storm`, `flat` | holds the sky still; draws without contact shading |
+| `demo` | replays the money effects on a loop |
+| `pictures=<n>`, `power=battery`, `away` or `battery,away` | so many pictures a second at rest; as if the computer were so |
+| `perf=<seconds>`, `perfs=<seconds>`, `fps=<seconds>` | after so long logs one `PERF` line, measured over `perfs`, and puts `window.harbor` there to poke at; logs the work per frame |
+| `gpu=low\|high`, `sharp=<share>` | which graphics chip; holds the sharpness, which a slow chip otherwise lowers and so spoils a comparison |
+
+For Electron: `HARBOR_SHOT_AT=<ms>` moves the screenshot, `HARBOR_WIDTH` and `HARBOR_HEIGHT` size the window, and `HARBOR_POINT="x,y"`, `HARBOR_CLICK="x,y"` and `HARBOR_DRAG="x1,y1,x2,y2"` use a real pointer after 5 s.
+All times count from when the loading screen has gone.
+
+**Without a screen,** as in a cloud session: `npm run dev`, then a screenshot with Playwright's Chromium, started with `--use-angle=swiftshader --enable-unsafe-swiftshader`. Both games come up in some 12 s, drawn by WebGL on the processor (tried on 2026-12-30). It shows how things look and says
+nothing about speed. Playwright is not among the packages here.
 
 ## When a save cannot be read
 
-It is in the same place as the save (the program's `localStorage`), under `harbor-jelly-save-spoilt`, `…-spoilt-2` and so on, each whole and never written over. The last good
-one, `harbor-jelly-save-good`, is as old as the last opening or an hour at most. The game takes that by itself. To bring back one that was put aside, once
-whatever could not read it is mended, open the developer tools (Alt+Cmd+I) and give the console this line, all at once:
+It is in the program's `localStorage` under `harbor-jelly-save-spoilt`, `…-spoilt-2` and so on, each whole and never written over; the highest number is the latest. The console says which save could not be read and why. The game goes on by itself from the last
+good one, `harbor-jelly-save-good`, which is as old as the last opening, or an hour at most.
 
-    localStorage.setItem('harbor-jelly-save-v2', localStorage.getItem('harbor-jelly-save-spoilt')); location.reload()
+Bringing one back takes the place of whatever has been played since, so ask the player first. Once whatever could not read it is mended, open the developer tools (Alt+Cmd+I, off a Mac Ctrl+Shift+I) and give the console this, all at once. It keeps the present game
+beside it, under `harbor-jelly-save-before-` and the time, and does nothing if there is no such save:
 
-`fits` in `game.ts` compares a save with a company that has just begun, so a new field is looked at without anyone adding it. What it refuses must never have been written
-by an earlier version: try old saves before making it stricter.
+    { const now = 'harbor-jelly-save-v2', spoilt = localStorage.getItem('harbor-jelly-save-spoilt'); if (spoilt) { localStorage.setItem(`harbor-jelly-save-before-${Date.now()}`, localStorage.getItem(now)); localStorage.setItem(now, spoilt); location.reload() } }
 
-## Adding a mechanic
+**A gap (seen in a trial on 2026-12-30, not mended):** where a save of the first kind, `harbor-jelly-save-v1`, is still there, `Game.load` tries it before the last good one, and the next save writes that old game over the good one. The spoilt one is still put aside.
+At such a player copy `harbor-jelly-save-good` before opening the game.
 
-1. Which laws does it touch? Does it need one of its own? Write that in `docs/invariants.md` first, or under "Not decided" if nobody knows.
-2. Something to press: a `Move` in `ports.ts`, its price in `quote()`, and its name in the counts.
-3. A new way for money to come or go: through `earn`, `pay` or `spend`, and nothing else is needed. The books follow.
-4. Something new that is saved: `books.test.ts` compares whole saves, so it is covered once a move changes it. Something by the clock: `Port.clocks`.
-5. Something new that can be out of joint: a line in `sound.ts`.
-6. See the test fail once. Break the thing on purpose, look, and put it back.
+The planner does the same with keys of its own (`src/planner/store.ts`).
 
-## The rules of the linter
+`fits` in `game.ts` compares a save with a company that has just begun, so a new field is looked at without anyone adding it. What it refuses must never have been written by an earlier version: try old saves before making it stricter.
 
-`.oxlintrc.json` says why each is there. It holds who may import whom, and mistakes: dropped promises, `any`, empty blocks, the same `case` twice. No rule is about style.
-Add one only for a fault that has happened or a rule in `CLAUDE.md`. What it cannot say (where money moves, where chance comes from) is in `test/rules.test.ts`.
+## Making GitHub insist on the checks
+
+**Not switched on** (looked up on 2026-12-30: `main` has no protection and no rulesets). GitHub checks every push, but `main` takes a commit that failed, and a commit with `[skip ci]` in its message is not checked at all: run `npm run check:full` for those by hand. Whoever has admin rights can change that:
+
+1. Settings, Rules, Rulesets, New branch ruleset. Name it `main is checked`, make it Active, target the default branch.
+2. Tick **Require status checks to pass** and add `check` from GitHub Actions. It is on offer only if it has run in the last week. Leave "Require branches to be up to date" (a second run whenever `main` has moved on) and "Require a pull request" off.
+3. Do not add `deep` (the weekly deep check): a commit would wait for it for ever.
+
+`main` then takes only a commit that has passed: push the branch, wait for `gh run watch`, then `git merge --ff-only` and push. A merge that makes a new commit needs that commit pushed to a branch first. Pull requests merged on the website work as ever.
+
+GitHub switches the weekly `deep check` off after 60 days with no commits; Actions, deep check switches it on again. Who last touched the schedule gets the mail when one fails.
 
 ## Mutation testing
 
@@ -80,21 +118,13 @@ It breaks the code in small ways and sees whether a test notices. It is not inst
     npx stryker run     # with a stryker.config.json such as this
     { "testRunner": "vitest", "vitest": { "configFile": "vitest.few.ts" }, "concurrency": 2, "mutate": ["src/sim/game.ts:<from>-<to>"] }
 
-165 breaks took two minutes with the quick tests alone, two at a time, and would have taken twenty with `play.test.ts`. So give it single functions, and in
-`vitest.few.ts` only the tests that are about them. Its first run showed that nothing said how much time away has to pay, nor that a voyage costs money.
+Give it single functions, and in that config only the tests that are about them: 165 breaks took two minutes with the quick tests and would have taken twenty with `play.test.ts`. Its first run showed that nothing said how much
+time away has to pay, nor that a voyage costs money.
 
-## What was looked at, and why it was or was not taken (2026-12-26)
+## Tools looked at (2026-12-26)
 
-| Tool | | Why |
-|---|---|---|
-| fast-check 5 | taken | Two packages. Found two faults nobody knew of on its first day: time lost at every visit, and docks paid too much out of sight |
-| oxlint with tsgolint | taken, in place of the next two | Layers, circular imports, dropped promises, in 3 s. The type-aware half works with TypeScript 7 |
-| typescript-eslint | no | Wants TypeScript below 6.1; this is 7.0 |
-| dependency-cruiser | no | Does not know TypeScript 7.0, and then says "no violations" having read 0 files. oxlint does the same work |
-| ast-grep | no | Works, but 56 MB for what a line in `rules.test.ts` does |
-| knip | no | Its finds were exports used in one file; `tsc` now finds what is never used. Worth `npx knip` before a big clear-out |
-| Stryker | on request | See above |
-| Trail of Bits skills | read, not copied | Their licence (CC BY-SA) would come along. The audit skill here goes by the same ideas: how tests come to prove nothing, what a change reaches |
-| PR Review Toolkit | read, not copied | General, with parts for other projects' logging. Install the plugin yourself if you like it. Its questions about silent failures and test gaps are in the audit skill |
+Taken: fast-check (found two unknown faults on its first day: time lost at every visit, and docks paid too much out of sight) and oxlint with tsgolint, whose type-aware half works with TypeScript 7.
 
-Look at typescript-eslint and dependency-cruiser again only if oxlint lets something through.
+Turned down: typescript-eslint (wants TypeScript below 6.1), dependency-cruiser (does not know TypeScript 7.0 and says "no violations" having read 0 files), ast-grep (56 MB for what a line in `rules.test.ts` does), knip as a
+dependency (its finds were exports used in one file; worth `npx knip` before a big clear-out), the Trail of Bits skills (CC BY-SA would come along) and the PR Review Toolkit (parts for other projects); the audit skill asks the same questions. Look at the first two again only if
+oxlint lets something through.

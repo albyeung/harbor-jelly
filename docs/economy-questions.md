@@ -1,7 +1,10 @@
-# For the economic investigation
+# Open questions about the economy
 
-What came up while the checks were built (2026-12-26) and was left as it is on purpose. Nothing here has been decided. The laws that hold whatever is
-decided (where money moves, that a price is what the button said) are in `docs/invariants.md`; no test holds any number named below.
+What came up while the checks were built (2026-12-26) and was left as it is on purpose. **Nothing here has been decided: it is the user's to decide, and nothing is changed in passing.** It is about today's game, whose economy the planner is to replace
+(`.claude/rules/planner.md`). The laws that hold whatever is decided (where money moves, that a price is what the button said) are in `docs/invariants.md`. Of the numbers named below tests hold only those of time away (eight hours, half pace).
+
+**The research** (26 to 28 December 2026: three audits, a mended forecast, longer-lasting prices, the company over many ports) is on the branch `economy-research`; begin there with economy-research.md in docs. Each stage has its marks, results and failures, with commits
+and seeds. None of its prices, its forecast or its advice is in the game. Its games and frozen commits are not to be changed.
 
 ## Wages
 
@@ -23,16 +26,29 @@ decided (where money moves, that a price is what the button said) are in `docs/i
 
 ## Progression and stability
 
-7. **God mode** makes prices free but still takes wages, voyages and what decisions cost, while `CLAUDE.md` says real balances are untouched.
-8. **Time away** is paid by `Port.rate`, for eight hours at most, at half the pace (71% with all homes). It ignores wages raised since and whether the yard would have filled up.
+7. **God mode** makes prices free but still takes wages, voyages, fines and what decisions cost, while a comment at `Game.god` says real balances are untouched.
+8. **Time away** is paid by `Port.rate`, for eight hours at most, at half the pace (at Málaga up to 71%, with all homes). It ignores wages raised since and whether the yard would have filled up.
 9. **A yard behind too slow a gate fills up, and the port all but stops:** at Jelly Sound with two berths more and no gate upgrades from $1,300 to $130 a minute, after some 45
    minutes in which nothing seems wrong. In sight and out of it alike. Is that a lesson or a trap?
-10. **Rush jobs** lose their risk once a port is fast (measured in `CLAUDE.md`).
-11. **What a hidden port makes** is nearly right on the whole and far off at some (`docs/performance.md`, "Ports that earn otherwise out of sight"). Any figure for income over
+10. **Rush jobs** lose their risk once a port is fast (measured: `docs/game-design.md`).
+11. **What a hidden port makes** is nearly right on the whole and far off at some (`docs/invariants.md`, section 2). Any figure for income over
     days rests on it: measure at ports in sight, or bear those in mind.
 
 ## To measure with
 
 - `npm run bench:accuracy` for the last point, `test/world.ts` for playing whole companies without a window, `HARBOR_DEEP` for many made-up ones.
-- The earlier economy audit describes commit `27e1276`, from before the crews were taken out and before the faults mended on `verification`. Its figures
-  for crews no longer apply, and the others have not been measured again.
+- `test/playtest/` for whole days as different people would play them, once its players are up to date (`docs/verification.md`, "Playing whole days").
+- **The earlier audit,** `docs/history/economy-audit-27e1276.html`, describes the game at `27e1276`, before the crews were taken out, the speed steps raised and the faults of 26 December mended. Its figures have not been measured again. What the code at
+  `27ef1d5` says of its nine findings, read and not measured:
+
+  | Finding | Now |
+  |---|---|
+  | 1. An overloaded port does not recover by itself | not known; the queue still holds five |
+  | 2. The cap on time away cuts nights to under half | the cap still leaves bonuses out (`Game.absence`) |
+  | 3. Short visits run out of permits | time away still earns none |
+  | 4. "Room for another line" does not check the next line | mended in `6760b8d` |
+  | 5. A line's card reads too low after opening | mended for the cards. The "berths busy" share in the advice still starts at nothing |
+  | 6. The advice never mentions goods, town, yards or ships | still so, on purpose. The figure for crews no longer applies |
+  | 7. Cancelling and signing again brings a ship at once | still possible (`Terminal.arrivals`) |
+  | 8. Unanswered pay demands add up without limit | still so (question 1) |
+  | 9. The second speed ladder repays slowly at first | prices unchanged, each step now gives more; not known |

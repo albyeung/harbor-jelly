@@ -1,7 +1,7 @@
 # What must always be true, and what only happens to be
 
-Four kinds of statement about the game, kept apart on purpose. The first kind is law, and a test that breaks one has found a fault. The others can be
-changed by whoever has a reason. What the code does today is no proof that it is meant: where nobody has decided, it says so at the end.
+Laws come first, and a test that breaks one has found a fault. Approximations and balance can be changed by whoever has a reason. What the code does today is no
+proof that it is meant: where nobody has decided, section 5 says so. Read this before changing a rule of the game.
 
 ## 1. Laws
 
@@ -9,17 +9,17 @@ changed by whoever has a reason. What the code does today is no proof that it is
 |---|---|---|
 | M1 | Money moves only through `Game.earn`, `pay`, `spend` and the few beside them in `game.ts`. Every dollar in a purse can be accounted for | `rules`, `books`, `play` |
 | M2 | A decision costs what its button said, once, at the port it was made at. What cannot be had costs nothing and changes nothing. Buying never puts a port in debt | `books` |
-| M3 | One port's cash never reaches another. The company has its share of what is taken in, and a cost falls on the port alone | `books` |
+| M3 | One port's cash never reaches another. The company has its share of what is taken in, and a cost falls on the port alone. One way round it is open (section 5) | `books` |
 | M4 | A box, a stake, a stage of a hull is paid for once, whoever is looking and however often the game is closed | `play`, `save`, `quiet` |
-| M5 | Nothing is paid by what has been earned so far, and time away never pays more than a full quay could make | `books`, `sim` |
+| M5 | Nothing is paid by what has been earned so far (no test holds this half), and time away never pays more than a full quay could make | `books`, `sim` |
 | C1 | No box is made or lost between ship, yard and gate, beyond what is on a hook or on wheels at that moment | `play`, `sim` |
-| T1 | Every second is played once: at any number of pictures, at any speed, in sight and out of it | `ledger`, `play`, `show` |
-| T2 | What is due at a port (wages, strikes, storms, typhoons, rush jobs, ships asking) is neither put off nor brought on by looking away, coming back, closing or opening | `play`, `save`, `quiet` |
-| T4 | The hour, the tide, the weather and the wait for the next decision go on where they stood when the game is opened again. A decision it was closed on comes up again at its price, with the time it had left. None of them moves on while the game is closed: time away is paid for, not played, as in the computer's sleep | `save` |
+| T1 | Every second is played once: at any number of pictures, at any speed, in sight and out of it. Time behind the loading screen does not count, and a machine too slow to keep up loses what it is more than two minutes behind, and whatever it is behind with Speed above 1 | `ledger`, `play`, `show` |
+| T2 | What is due at a port (wages, strikes, storms, typhoons, rush jobs, ships asking) is neither put off nor brought on by looking away, coming back, closing or opening. While the game is closed it goes by | `play`, `save`, `quiet` |
 | T3 | Nothing that happens hangs on what is drawn | `show`, `play` |
+| T4 | The hour, the tide, the weather and the wait for the next decision go on where they stood when the game is opened again. A decision it was closed on comes up again at its price, with the time it had left. None of them moves on while the game is closed: time away is paid for, not played, as in the computer's sleep | `save` |
 | R1 | The same seed and the same moves come to the same, to the last cent | `play`, `rules` |
 | S1 | A company comes out of its save as it went in | `books`, `play` |
-| S2 | A save is never thrown away. One that cannot be read, or that holds something impossible, is put aside whole where nothing is ever written over it. The last good one takes its place, and the player is told. With no room to put it aside nothing is saved at all | `save`, `rules` |
+| S2 | A save is never thrown away. One that cannot be read, or that holds something impossible, is put aside whole where nothing is ever written over it. The last good one takes its place, and the player is told (one gap: `docs/verification.md`, "When a save cannot be read"). With no room to put it aside nothing is saved at all | `save`, `rules` |
 | S3 | Nothing impossible is saved over something good: with a number that is none anywhere in the company, the last good save stays and the player is told | `save` |
 | P1 | Machines stand where the counts say: cranes, gangs and blocks add up, each in a place that is open and may have it | `sound` in `books` and `play` |
 | P2 | Nothing goes past its most or below its least, and nothing saved is `NaN` | `sound` |
@@ -45,28 +45,39 @@ The new game (`npm run planner`, `src/sim/company.ts`) has laws of its own:
 
 ## 2. Approximations, and how far off they may be
 
-A port out of sight lives by averages, because the user decided so (`CLAUDE.md`, Layout). Measured on 2026-12-26 at ports made up by chance,
-the 99 of 160 that six ships or more left in the half hour that was counted, every box at its average worth:
+A port out of sight lives by averages (`src/sim/outlook.ts`), because the user decided so, and they are to be laws worked out from speeds and distances, not a curve through measurements. Measured on 2026-12-26 at ports made up by chance: the 99 of
+160 that six ships or more left in the half hour that was counted, every box at its average worth. A fifth means 0.8 to 1.25 times.
 
-| | Promise | Measured |
+| | Promise (`forecast.test.ts`, `quiet.test.ts`) | Measured |
 |---|---|---|
 | Boxes a second, against half an hour of the port itself | nine ports in ten within a fifth, none past 0.6 to 1.6 times | 97 of 99 within a fifth; 0.69 to 1.23 |
 | Money a second | seven in ten within a fifth, none past 0.25 to 1.6 times | 84 of 99; 0.29 to 1.44 |
-| Chosen ordinary ports | 0.8 to 1.25 times | `quiet.test.ts` |
+| Chosen ordinary ports | 0.8 to 1.25 times | |
 | Payday out of sight | within a second of the minute | |
 
-- Too much is worse than too little: it would make looking away the better way to play. So the upper end is the stricter one.
-- The most undersold are ports with rather too many ships. The averages have the queue full all the time; the real one comes and goes, and some
-  ships still leave in time.
-- Not in the averages at all: berths kept for a line, first call on tractors (`docs/performance.md`).
-- A port opens on a likely picture, not on the ships that were there when the game was closed. So for the
-  ships of its lines closing and opening comes out even on average, not to the box. The player's own ships and rush jobs are exact.
+- **Too much is worse than too little:** it would make looking away the better way to play. So the upper end is the stricter one.
+- **Boxes are nearly right almost everywhere. It is the money that is off,** and so mostly who leaves in time: near the limit a little more or less waiting tips every ship of a line one way.
+- The most undersold are ports with rather too many ships (down to 0.29). The averages have the queue full all the time; the real one comes and goes. What makes 1.44 at Amber and 1.35 at Rotterdam has not been looked into.
+- **Not in the averages at all: berths kept for a line (`Port.homes`) and first call on tractors (`Port.first`).** A port arranged by hand rests at what it would bring in left alone. Arranging one raised takings in sight by over half, so that much may be missing.
+  To mend it, `outlook.ts` has to deal lines out to berths and tractors to cranes, be compared with ports really run, and the two come off the list in `test/rules.test.ts`. That changes what players earn, so it is a change to the game.
+- **Nor is the extra time that heavy wares take** (marble, bells: `HEFTY`, in `terminal.ts` alone). Out of sight they pay in full and slow no crane, so there looking away pays. Nobody has measured how much. This breaks law P3, and no test notices: the ports made up for `forecast` have no wares.
+- A port opens on a likely picture, not on the ships that were there when the game was closed. So for the ships of its lines closing and opening comes out even on average, not to the box. The player's own ships and rush jobs are exact.
+- The other yards' ships wait offshore and find it full like the rest. Until 2026-12-26 the averages left that out, and a crowded port with docks made up to 2.6 times too much out of sight.
 - Fruit that was waiting to be paid for as a ship left is lost if the game is closed on her.
+- Bonuses are paid as ships leave in sight, and evenly out of sight. Whoever switched to a port for every departure could have the average besides. Switching every 45 seconds for half an hour gave 7% more and every 20 seconds 5% less, which is chance; nobody has tried it on purpose.
 
-## 3. Balance: anybody may change it
+**Left as it is on purpose (2026-12-26): no calibration for now.** To work on it, change `outlook.ts`, run `npm run bench:accuracy` before and after, and look at its `typical` ports first (as chance made them up); `hard` alone (those furthest off) is easily bent to fit. The same code gives the same numbers to
+the last digit. `BENCH_KEEP=bench/accuracy.json` writes the new ones down as those to beat. Results at the 71 frozen ports: `docs/history/performance-2026-12.md`.
 
-Every price, fee, speed, share and chance; `COMPANY_SHARE`, `PAYDAY`, `AWAY_CAP`, the ladders, the wares. No test in `books`, `play` or `sound` names one
-of these numbers: they ask the game for the price and check that it is what was paid. Tests in `sim` and `city` that do hold a balance say so in their names.
+How long each job takes is worked out (`rates.ts`) from what the machines run by (`motion.ts`). Only how things get in each other's way is measured: the twelve numbers of `FIT`, fitted on 2026-12-26 (`27e1276`) to 142 ordinary ports, of which half come within 5% and
+134 within 20%. Of 59 lopsided ports not used for the fitting, 55 come within 20% and the worst is 28% off.
+
+## 3. Balance: no law
+
+It may be changed for a reason, as a change of its own and never in passing. What section 5 and `docs/economy-questions.md` name waits for the user.
+
+Every price, fee, speed, share and chance; `COMPANY_SHARE`, `PAYDAY`, `AWAY_CAP`, the ladders, the wares. Tests in `books`, `play` and `sound` ask the game for a price and check that it is what was paid. The one exception is time
+away: `books`, `sim` and `playtest` name its eight hours, its half pace and the 160 boxes of a full quay. Other tests that hold a balance (`sim`, `city`) say so in their names.
 
 ## 4. Speed: a target, never a pass or a fail
 
@@ -74,9 +85,11 @@ In `docs/performance.md`. A test may hold that something is not worked out again
 
 ## 5. Not decided
 
-What the game does today where it is not plain that it is meant. No test holds any of these. Ask before relying on one, and move it up when it is settled.
+What the game does today where it is not plain that it is meant. No test holds any of these, unless it says so. Ask before relying on one, and move it up when it is settled.
 
-What touches the economy (pay raises without end, ports in debt, god mode and running costs) is in `docs/economy-questions.md`, for the economic
-investigation. Nothing there is to be changed before that has come to its conclusions.
+What touches the economy (pay raises without end, ports in debt, god mode and running costs) is in `docs/economy-questions.md`. Nothing there is to be changed before the user has decided.
 
-- **A strike or a storm goes by while the game is closed, but not while the computer sleeps with the game open,** though both are otherwise treated alike.
+- **What is due at a port goes by while the game is closed, but not while the computer sleeps with the game open,** though both are otherwise treated alike: strikes, storms, typhoons, a slowed gate, the wait for rush jobs and for ships asking (`Port.resume`). `save` holds the first half.
+- **A ship can carry cash from one port to another, against M3.** She is paid for at the port that builds her, and selling her pays `RESALE` of her price to her home port, which the player can change (`Game.setTrade`, `Game.sell`). The made-up games never change a home, so `books` does not see it.
+- **What a late rush job costs.** The code takes the stake, and also reliability, stamps and the run of ships on time (`Terminal.release`, `Port.judge`). A comment in `terminal.ts` and a test's name say the stake is all that is at risk.
+- **Shanghai "is deep enough for any ship from the first day",** the game tells the player. That was true until three bigger ships came (`0412f80`): they need dredging there as elsewhere.
