@@ -1,12 +1,11 @@
 // The buildings on the land side as far as the port's points have built them, all joined into one model, and whatever was just added on its way up out of the ground.
 import * as THREE from 'three/webgpu'
-import { BLOCK, QUAY_TOP, discard, fuse } from '../kit'
+import { BLOCK, QUAY_TOP, cyl, discard, fuse, sprung } from '../kit'
 import { gleam } from '../gleam'
 import { LIQUID } from '../models/cargo'
 import { PARTS_BUILT, SHOWN, TANKS, TANK_SPOTS, footing, piece } from '../models/parts'
 import { GOODS } from '../sim/balance/goods'
 import { GROUND_Y } from '../sim/layout'
-import { cyl } from '../kit'
 import { trim } from '../trim'
 
 const RISE = 0.7
@@ -58,7 +57,7 @@ export class Grounds {
     if (!this.rising.length) return
     for (const one of this.rising) {
       one.t = Math.min(RISE, one.t + dt)
-      const k = Math.max(0, one.t / RISE), size = k < 1 ? Math.max(0.02, 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2) : 1
+      const size = sprung(Math.max(0, one.t / RISE))
       one.object.scale.y = size
       one.object.position.y = GROUND_Y * (1 - size)
     }

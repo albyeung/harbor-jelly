@@ -1,5 +1,5 @@
 // The twenty-five goods. Numbers somebody chose, and nothing else. A ship carries one kind in and one kind out.
-import { PARTS } from './parts'
+import { PART_KEYS, type PartKey } from './parts'
 
 export interface Good {
   id: string
@@ -11,10 +11,9 @@ export interface Good {
   unit: [many: number, name: string] // What a big ship's load comes to.
   need: number[] // Points of each part for one big ship an hour, one way. Customs only looks at what comes in, packers only at what goes out.
 }
-type Needs = Partial<Record<'quay' | 'yard' | 'tanks' | 'sheds' | 'cold' | 'guards' | 'fire' | 'packers' | 'customs' | 'trains' | 'gate', number>>
-const KEYS = ['tugs', 'quay', 'yard', 'tanks', 'sheds', 'cold', 'guards', 'fire', 'packers', 'customs', 'trains', 'gate']
+type Needs = Partial<Record<Exclude<PartKey, 'tugs'>, number>>
 const good = (id: string, name: string, ship: number, price: number, stay: number, depth: number, unit: Good['unit'], needs: Needs): Good =>
-  ({ id, name, ship, price, stay, depth, unit, need: PARTS.map((_, part) => needs[KEYS[part] as keyof Needs] ?? 0) })
+  ({ id, name, ship, price, stay, depth, unit, need: PART_KEYS.map((key) => (key === 'tugs' ? 0 : needs[key] ?? 0)) })
 
 // A save counts goods by their place in this list, so a new one goes at the end.
 export const GOODS: Good[] = [

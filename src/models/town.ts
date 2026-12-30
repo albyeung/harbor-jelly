@@ -1,8 +1,8 @@
 import { trim } from '../trim'
 import * as THREE from 'three/webgpu'
 import {
-  BLOCK, QUAY_TOP, TERMINAL_X1, TOWN_BACK, TOWN_FRONT, TOWN_Z0,
-  ball, bar, bulb, chip, cone, cyl, fuse, glow, hull, mat, pane, prism, rand, rbox, slab, discard,
+  BLOCK, QUAY_TOP, TERMINAL_X1, TOWN_BACK, TOWN_FRONT, TOWN_Z0, ball, bar, bulb, chip, cone, cyl, discard, fuse, glow,
+  hull, mat, pane, prism, rand, rbox, slab, sprung,
 } from '../kit'
 import { Beam, gleam } from '../gleam'
 import { mill } from './mill'
@@ -127,8 +127,7 @@ export class Town {
       return
     }
     rising.t = Math.min(RISE, rising.t + dt)
-    const k = rising.t / RISE
-    const s = k < 1 ? Math.max(0.02, 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2) : 1
+    const s = sprung(rising.t / RISE)
     rising.object.scale.y = s
     rising.object.position.y = QUAY_TOP * (1 - s)
   }

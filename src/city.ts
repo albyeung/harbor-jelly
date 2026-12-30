@@ -4,7 +4,7 @@ import { trim } from './trim'
 import * as THREE from 'three/webgpu'
 import { CLOSE, ICONS, LOCK, NEXT } from './icons'
 import { gleam } from './gleam'
-import { TOWN_BACK, TOWN_FRONT, discard, fuse } from './kit'
+import { TOWN_BACK, TOWN_FRONT, discard, fuse, sprung } from './kit'
 import { EXTRAS } from './malaga/extras'
 import { CATALOG, SHEET, build, designOf, designsOf, type KindId, type Paint } from './malaga/catalog'
 import type { Stray } from './folk'
@@ -534,8 +534,7 @@ class City {
       }
       else if (holder.rise < 1) {
         holder.rise = Math.min(1, holder.rise + dt / 0.6)
-        const k = holder.rise - 1
-        holder.root.scale.y = Math.max(0.02, 1 + 2.70158 * k ** 3 + 1.70158 * k ** 2)
+        holder.root.scale.y = sprung(holder.rise)
       } else if (item.kind === 'homes' || item.kind === 'cafes' || item.kind === 'gardens') {
         // The houses in front of a sight step down while it is being looked at.
         const covers = !this.moving && (kind === 'sights' || kind === 'homes' || kind === 'cafes' || kind === 'gardens') && item !== this.item && spotOf(item)[2] > atZ + 0.4 && Math.abs(spotOf(item)[0] - atX) < (kind === 'sights' ? 1 : 0.5)

@@ -1,5 +1,6 @@
 // The news: what can happen in the world, in a part of it, and at one port. Numbers somebody chose, and nothing else.
-export const PART_KEYS = ['tugs', 'quay', 'yard', 'tanks', 'sheds', 'cold', 'guards', 'fire', 'packers', 'customs', 'trains', 'gate'] as const
+import type { PartKey } from './parts'
+
 export const SHIP_KEYS = ['tanker', 'bulk', 'reefer', 'container', 'courier', 'cars', 'heavy'] as const
 
 export interface Story {
@@ -8,7 +9,7 @@ export interface Story {
   out?: Record<string, number> // And as they go out.
   deep?: Record<string, number> // So many times the buyers for a good, so its price falls more slowly.
   deepAll?: number // The same for every good.
-  need?: Partial<Record<(typeof PART_KEYS)[number], number>> // How much more of a part each ship takes.
+  need?: Partial<Record<PartKey, number>> // How much more of a part each ship takes.
   big?: Partial<Record<(typeof SHIP_KEYS)[number], number>> // How much more a kind of ship carries.
   gas?: number
   run?: number // How much one perfect ship counts.

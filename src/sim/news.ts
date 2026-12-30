@@ -1,9 +1,10 @@
 // Which stories run at a given hour. A story is dealt like a card, so all of them come round before one comes again, and it lasts some whole news days.
 // Everything follows from the seed and the hour, so nothing of it has to be saved.
 import { GOODS } from './balance/goods'
-import { FIRST_NEWS, HERE, NEWS_EVERY, PART_KEYS, REGION, SHIP_KEYS, WORLD, type Stories, type Story } from './balance/news'
+import { FIRST_NEWS, HERE, NEWS_EVERY, REGION, SHIP_KEYS, WORLD, type Stories, type Story } from './balance/news'
 import { CALM, type News } from './port'
 import { seeded } from './random'
+import { PART_KEYS } from './balance/parts'
 
 export interface Running { story: Story, ends: number, next: Story }
 export type Teller = (hour: number) => Running

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { BLOCK, BOX, LAND_Z0, QUAY_TOP, TERMINAL_X0, TERMINAL_X1, discard, rbox } from '../kit'
+import { BLOCK, BOX, LAND_Z0, QUAY_TOP, TERMINAL_X0, TERMINAL_X1, discard, rbox, sprung } from '../kit'
 import { DRIVES, GANTRIES } from '../models/cranes'
 import { BOOTHS, RIGS, TRACTORS, signalMast } from '../models/vehicles'
 import { C } from '../style'
@@ -999,7 +999,7 @@ export class Terminal {
       const pop = this.pops[i]
       pop.t += dt
       const k = Math.min(1, pop.t / POP_TIME)
-      const s = k < 1 ? Math.max(0.02, 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2) : 1
+      const s = sprung(k)
       pop.object.scale.y = s
       pop.object.position.y = GROUND_Y + (pop.base - GROUND_Y) * s
       if (k >= 1) this.pops.splice(i, 1)

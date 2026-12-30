@@ -1,11 +1,10 @@
 // A port nobody has touched for two days runs itself, simply, and worse than a player would. Once a day it puts a new point where ships were turned away or goods were
 // lost, or else where the port is fullest. It sends for fewer ships if any went wrong and for more if there is room everywhere, and with every tenth point it adds a
 // kind of ship. It never changes what it trades already, and does not read the news.
-import { GOODS } from './balance/goods'
-import { CARE } from './balance/parts'
+import { total } from './balance/parts'
 import type { Place } from './balance/world'
 import { CARRIES, earns, takings } from './plan'
-import { busy, can, kindOf, takes, type Line, type Log, type News } from './port'
+import { busy, can, kindOf, losses, takes, type Line, type Log, type News } from './port'
 
 export const SELF_AFTER = 48, SELF_EVERY = 24
 const ROOM_LEFT = 0.8 // How full it lets a port get before it stops sending for more.
@@ -13,7 +12,6 @@ const ROOM_LEFT = 0.8 // How full it lets a port get before it stops sending for
 export interface Did { parts: number[], ships: number, kinds: number[] }
 export const nothing = (): Did => ({ parts: [], ships: 0, kinds: [] })
 
-const total = (points: number[]) => points.reduce((a, b) => a + b, 0)
 // The part that let the port down since the last look, or -1.
 export function worst(log: Log): number {
   let part = -1, most = 0.05 * log.calls
@@ -23,14 +21,7 @@ export function worst(log: Log): number {
     part = k
   })
   if (part >= 0) return part
-  let share = 0.02
-  log.lost.forEach((loads, good) => {
-    const lost = loads / Math.max(1, log.in[good] + log.out[good])
-    if (lost <= share) return
-    share = lost
-    part = CARE.filter((one) => GOODS[good].need[one]).reduce((a, b) => log.short[b] > log.short[a] ? b : a)
-  })
-  return part
+  return losses(log)[0]?.part ?? -1
 }
 // One look at the port. `log`: what went on since the last one. `spare`: whether there is a point to place. Lines are in big ships an hour.
 export function look(place: Place, news: News, points: number[], lines: Line[], log: Log, spare: boolean, did: Did): void {

@@ -1,7 +1,7 @@
 // The words and figures of the planner. Money comes in thousands of dollars.
 import { GOODS } from '../sim/balance/goods'
-import { PART_KEYS, SHIP_KEYS, type Story } from '../sim/balance/news'
-import { PARTS } from '../sim/balance/parts'
+import { SHIP_KEYS, type Story } from '../sim/balance/news'
+import { PARTS, PART_KEYS } from '../sim/balance/parts'
 import { SHIPS } from '../sim/balance/ships'
 
 const figure = (value: number) => value.toFixed(value < 9.995 ? 2 : value < 99.95 ? 1 : 0)

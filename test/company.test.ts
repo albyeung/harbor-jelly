@@ -350,7 +350,7 @@ test('what the player is told on coming back is what went on', () => {
   const report = company.report()!
   expect(report.hours).toBeCloseTo(50, 1)
   expect(report.made).toBeCloseTo(company.made - made, 6)
-  expect(report.calls).toBe(company.port.log.calls - calls)
+  expect(report.log.calls).toBe(company.port.log.calls - calls)
   // At 30 hours the first news day came, and another two days later is still to come.
   expect(report.began.length).toBeGreaterThan(0)
   for (const { ago } of report.began) expect(ago).toBe(30)

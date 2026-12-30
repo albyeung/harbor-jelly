@@ -4,11 +4,11 @@
 import { GOODS, goodOf } from './balance/goods'
 import { FIRST_POINTS, MOST_POINTS, OPENING, PURSE, SHARE, VOUCHERS, VOUCHER_HOURS, VOUCHER_PAYS, pointPrice, sizeOf, voucherPrice } from './balance/growth'
 import type { Story } from './balance/news'
-import { PARTS } from './balance/parts'
+import { PARTS, total } from './balance/parts'
 import { MALAGA, type Place } from './balance/world'
 import { news, tellers, type Running } from './news'
 import { CARRIES, deal, earns, missing, takings } from './plan'
-import { CALM, HOUR, adopt, can, gasOf, hands, kindOf, loadOf, multiplier, newLog, newPort, pays, regrow, since, step, takes, trade, welcome, type Fate, type Line, type Log, type News, type PortState } from './port'
+import { CALM, HOUR, adopt, fullness, gasOf, hands, kindOf, loadOf, multiplier, newLog, newPort, pays, regrow, since, step, takes, trade, welcome, type Fate, type Line, type Log, type News, type PortState } from './port'
 import { fits } from './saved'
 import { SELF_AFTER, SELF_EVERY, look, nothing, type Did } from './self'
 import { STINTS, newStint, note, shipsOf, type Stint } from './stint'
@@ -24,11 +24,10 @@ export const FLEETS = 12 // The most fleets one port can keep apart.
 
 export interface Voucher { good: number, at: number } // -1: not used yet. `at`: the hour it was last moved.
 export interface Gone { kind: number, fate: Fate, part: number, good: number }
-export interface Report { hours: number, made: number, calls: number, perfect: number, gone: number, log: Log, did: Did | null, began: { story: Story, ago: number }[] }
+export interface Report { hours: number, made: number, log: Log, did: Did | null, began: { story: Story, ago: number }[] }
 interface Seen { hour: number, made: number, log: Log }
 
 const copy = <T>(what: T): T => structuredClone(what)
-const total = (points: number[]) => points.reduce((a, b) => a + b, 0)
 
 export class Company {
   money = 0
@@ -125,9 +124,7 @@ export class Company {
       })
       this.earn((port.cash - before) * this.size)
       if (stint.from < 0 && (come || port.queue.some(ours) || port.berth.some(ours))) stint.from = this.beats
-      if (stint.from >= 0) points.forEach((own, part) => {
-        if (own) stint.full[part] += (port.log.use[part] - used[part]) * this.place.need[part] * days.need[part] / can(own) * BEATS * this.size
-      })
+      if (stint.from >= 0) used.forEach((use, part) => { stint.full[part] += fullness(port.log.use[part] - use, part, points, this.place, days) * BEATS * this.size })
       while (this.lately.length && this.lately[0][0] < this.beats - this.window) this.lately.shift()
     }
     this.beats++
@@ -416,9 +413,9 @@ export class Company {
   // ---- since the player last looked
 
   // `null` if that was only a moment ago.
-  report(least = 0.5): Report | null {
+  report(): Report | null {
     const hours = this.beats / HOUR_BEATS - this.seen.hour
-    if (hours < least) return null
+    if (hours < 0.5) return null
     const log = since(this.port.log, this.seen.log), began: Report['began'] = []
     this.tellers.forEach((tell) => {
       const now = tell(this.hour)
@@ -426,7 +423,7 @@ export class Company {
       while (tell(from).ends <= this.hour) from = tell(from).ends
       if (from > this.seen.hour) began.push({ story: now.story, ago: this.hour - from })
     })
-    return { hours, made: this.made - this.seen.made, calls: log.calls, perfect: log.perfect, gone: log.gone, log, did: this.did, began }
+    return { hours, made: this.made - this.seen.made, log, did: this.did, began }
   }
   looked(): void { this.seen = { hour: this.beats / HOUR_BEATS, made: this.made, log: copy(this.port.log) } }
 

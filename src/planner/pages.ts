@@ -1,12 +1,12 @@
 // What stands on the planner's pages, as markup. Everything here is asked of the company and nothing is worked out twice; `patch` puts it on the page.
 import { GOODS } from '../sim/balance/goods'
-import { MOST_POINTS, SHARE, SIZES, VOUCHERS, VOUCHER_PAYS } from '../sim/balance/growth'
-import { PART_KEYS, SHIP_KEYS, type Story } from '../sim/balance/news'
-import { CARE, CUSTOMS, PACKERS, PARTS } from '../sim/balance/parts'
+import { MOST_POINTS, SHARE, SIZES, VOUCHERS, VOUCHER_PAYS, sizeOf } from '../sim/balance/growth'
+import { SHIP_KEYS, type Story } from '../sim/balance/news'
+import { CUSTOMS, PACKERS, PARTS, PART_KEYS } from '../sim/balance/parts'
 import { SHIPS } from '../sim/balance/ships'
 import { FLEETS, type Company, type Report } from '../sim/company'
 import { CARRIES, missing } from '../sim/plan'
-import { kindOf } from '../sim/port'
+import { kindOf, losses } from '../sim/port'
 import { failed, shipsOf, type Draft, type Stint } from '../sim/stint'
 import { gas, good as goodPicture, part as partPicture, ship } from './pictures'
 import { FOR, ILL, LACK, LOST, NAME, WELL, able, arrow, count, each, good, goodName, howMany, list, money, percent, share, shipName, shipNames, span, tell, work } from './words'
@@ -84,7 +84,7 @@ function choices(c: Company, k: number, which: 0 | 1): string {
   return `<div class="tray" id="tray"><p>${WAY[which]} on your ${shipNames(kind)}.</p><div>${CARRIES[kind].map(option).join('')}${line[1 - which] >= 0 ? option(-1) : ''}</div></div>`
 }
 function lines(c: Company, { open }: View): string {
-  const size = SIZES.filter(({ from }) => c.points >= from).at(-1)!
+  const size = sizeOf(c.points)
   return `<section id="lines" class="plate${c.lines.length > 4 ? ' tight' : ''}"><div class="line head"><span data-tip="size" tabindex="0">${size.name} ships <i class="i">i</i></span><span>An hour</span><span>Comes in</span><span>Goes out</span><span>Gas</span><span>Makes an hour</span><span></span></div>${c.lines.map((line, k) => {
     const kind = kindOf(line), was = c.trades(line, c.stint.plan.lines), { ways, gas: burns, net } = c.earns(k), key = WAYS.find((which) => open === `way:${k}:${which}`)
     return `<div class="line" id="l${k}"><span class="who" data-tip="ship:${kind}" tabindex="0">${ship(kind)}<b>${SHIPS[kind].name}</b></span>${
@@ -126,9 +126,8 @@ function points(c: Company): string {
 // What was wrong with the ships that were not perfect, most first.
 function faults(report: Report): string[] {
   const { log } = report, said: string[] = [], turned = log.turned.map((ships, part) => [ships, part]).filter(([ships]) => ships > 0).sort((a, b) => b[0] - a[0])
-  if (report.gone) said.push(good(false, `${count(report.gone, 'ship')} turned away: ${turned.filter(([ships]) => ships >= report.gone * 0.15).slice(0, 2).map(([, part]) => LACK[part]).join(', ')}.`))
-  log.lost.map((loads, one) => [loads / Math.max(1, log.in[one] + log.out[one]), one]).filter(([share]) => share > 0.02).sort((a, b) => b[0] - a[0]).slice(0, 2).forEach(([share, one]) => {
-    const part = CARE.filter((care) => GOODS[one].need[care]).reduce((a, b) => log.short[b] > log.short[a] ? b : a)
+  if (log.gone) said.push(good(false, `${count(log.gone, 'ship')} turned away: ${turned.filter(([ships]) => ships >= log.gone * 0.15).slice(0, 2).map(([, part]) => LACK[part]).join(', ')}.`))
+  losses(log).slice(0, 2).forEach(({ good: one, share, part }) => {
     said.push(good(false, `${Math.round(share * 100)}% of the ${goodName(one)} ${part === 6 ? 'got stolen' : part === 8 ? 'broke' : LOST[part]}: ${LACK[part]}.`))
   })
   const late = log.late - log.gone
@@ -136,7 +135,7 @@ function faults(report: Report): string[] {
   return said
 }
 export function away(c: Company, report: Report): string {
-  const { did } = report, said = [good(report.perfect === report.calls, `${report.perfect === report.calls ? 'All' : `${report.perfect} of`} ${count(report.calls, 'ship')} ${report.calls === 1 ? 'was' : 'were'} perfect.`), ...faults(report)]
+  const { did, log } = report, said = [good(log.perfect === log.calls, `${log.perfect === log.calls ? 'All' : `${log.perfect} of`} ${count(log.calls, 'ship')} ${log.calls === 1 ? 'was' : 'were'} perfect.`), ...faults(report)]
   if (did) {
     const done = [did.parts.length ? `put ${count(did.parts.length, 'new point')} into ${list([...new Set(did.parts)].map((part) => NAME[part]))}` : '', did.kinds.length ? `added ${list(did.kinds.map(shipNames))}` : '', did.ships ? `sent for ${did.ships > 0 ? 'more' : 'fewer'} ships` : ''].filter(Boolean)
     said.push(`<b>${c.place.name} ran itself${done.length ? `: it ${list(done)}` : ' and changed nothing'}.</b>`)

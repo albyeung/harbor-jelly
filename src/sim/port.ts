@@ -490,7 +490,7 @@ export function step(state: PortState, place: Place, news: News, watch?: Watch):
   for (let part = 2; part < CUSTOMS; part++) log.use[part] += use[part]
   // How full each part is, over the last half an hour or so of a grown port and the last few minutes of a small one.
   for (let part = 0; part < H; part++) {
-    const full = points[part] ? (log.use[part] - was[part]) * place.need[part] * news.need[part] / can(points[part]) : 0
+    const full = fullness(log.use[part] - was[part], part, points, place, news)
     state.meter[part] += (full - state.meter[part]) / 84
   }
   log.steps++
@@ -498,6 +498,13 @@ export function step(state: PortState, place: Place, news: News, watch?: Watch):
   settle(state)
 }
 
+// How full so much work makes a part, as a share of all it can do in a step. One that has no points is never full.
+export const fullness = (use: number, part: number, points: number[], place: Place, news: News): number => points[part] ? use * place.need[part] * news.need[part] / can(points[part]) : 0
 // How much of each part was in use, as a share of all it can do, from what went on.
 export const busy = (log: Log, points: number[], place: Place, news: News): number[] =>
-  log.use.map((use, part) => points[part] ? use / Math.max(1, log.steps) * place.need[part] * news.need[part] / can(points[part]) : 0)
+  log.use.map((use, part) => fullness(use / Math.max(1, log.steps), part, points, place, news))
+// The goods of which more than a fiftieth was lost, most first, each with the part that was shortest of those that look after it.
+export const losses = (log: Log): { good: number, share: number, part: number }[] => log.lost
+  .map((loads, good) => ({ good, share: loads / Math.max(1, log.in[good] + log.out[good]) }))
+  .filter(({ share }) => share > 0.02).sort((a, b) => b.share - a.share)
+  .map((loss) => ({ ...loss, part: CARE.filter((part) => GOODS[loss.good].need[part]).reduce((a, b) => log.short[b] > log.short[a] ? b : a) }))

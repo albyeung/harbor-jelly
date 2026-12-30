@@ -615,6 +615,11 @@ export function rand(seed: number): () => number {
   }
 }
 
+// How tall something new is as it springs up, from nothing at 0 to its full height at 1, with a little more on the way.
+export function sprung(t: number): number {
+  return t < 1 ? Math.max(0.02, 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2) : 1
+}
+
 export function smooth(t: number): number {
   const c = Math.min(1, Math.max(0, t))
   return c * c * (3 - 2 * c)
