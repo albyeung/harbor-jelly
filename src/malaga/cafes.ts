@@ -1,9 +1,13 @@
-import { ball, bar, bulb, chip, cone, cyl, hull, prism, rbox } from '../kit'
+import * as THREE from 'three/webgpu'
+import { ball, bar, bulb, chip, cone, cyl, hull, prism, rand, rbox } from '../kit'
 import { C } from '../style'
-import type { Design } from './homes'
 import {
-  arch, at, awning, azulejos, balcony, band, barrel, body, climber, disc, dome, door, farolillo, group, hip, lamplight, palm, parasol, person, pot, string, table, tiles, win, windows,
-  type Model, type Paint,
+  TAU, arcade, around, balustrade, bead, bit, column, cornice, cupola, curve, feather, flag, gable, glassy, hedge, inset, lathe, made, pierced,
+  plate, rail, scroll, sheet, statue, steps, trimmed, tube, urn, type P2, type P3,
+} from './fine'
+import {
+  arch, at, awning, azulejos, balcony, band, barrel, body, climber, disc, dome, door, farolillo, group, hip, lamplight, palm, parasol, person,
+  pot, string, table, tiles, win, windows, type Design, type Model, type Paint,
 } from './parts'
 
 const D = 0.15
@@ -162,36 +166,145 @@ export const CAFES: Design[] = [
     },
   },
   {
-    id: 'azotea', name: 'Rooftop bar', from: 5, note: 'Three floors up, with a pool and the port lights below.', paint: paint(C.white, C.timber, C.violet),
+    id: 'azotea', name: 'Rooftop bar', from: 5, note: 'A rounded corner house with three terraces, a pool on the edge and the port lights below.', paint: paint(C.white, C.timber, C.violet),
     build: (p) => {
-      const g = body({ w: 0.2, h: 0.21, d: D, flat: true }, box(0.2, 0.2, p.wall), windows(4, 3, 0.15, 0.045, 0.058, F, 0.026, 0.04, { frame: p.trim }), chip(0.214, 0.008, D + 0.014, p.trim, 0, 0.203, 0), chip(0.074, 0.006, 0.05, C.teal, -0.056, 0.209, 0.03), chip(0.21, 0.02, 0.002, C.paleBlue, 0, 0.218, F + 0.005))
-      g.add(parasol(0.03, 0.03, p.roof, C.white, 0.207), parasol(0.08, 0.035, p.roof, C.white, 0.207), table(0.03, 0.03, C.white, p.roof, 0.207), table(0.08, 0.035, C.white, p.roof, 0.207), rbox(0.09, 0.026, 0.024, p.trim, 0.04, 0.222, -0.04, 0.004), person(0.03, -0.055, C.iron, 0.207), person(-0.08, -0.02, C.coral, 0.207), palm(0.07, -0.02, -0.05, 0.207, 6))
-      for (const x of [-0.098, 0.098]) g.add(cyl(0.002, 0.002, 0.075, C.iron, x, 0.243, F, 6), cyl(0.002, 0.002, 0.075, C.iron, x, 0.243, -F, 6))
-      return g.add(string([-0.098, 0.279, F], [0.098, 0.279, F], 9, [C.lampWarm], 0.004), string([-0.098, 0.279, -F], [0.098, 0.279, F], 9, [C.lampAmber], 0.004)) as Model
-    },
-  },
-  {
-    id: 'muelle', name: 'Glass quay restaurant', from: 5, note: 'White sails over a glass box, like the ones on Muelle Uno.', paint: paint(C.white, C.steel, C.signalBlue),
-    build: (p) => {
-      const g = body({ w: 0.22, h: 0.13, d: D, flat: true }, chip(0.24, 0.008, 0.21, C.timber, 0, 0.004, 0.02), rbox(0.19, 0.07, 0.1, C.glass, 0, 0.043, -0.02, 0.004), chip(0.2, 0.006, 0.11, p.trim, 0, 0.081, -0.02))
-      for (let k = 0; k < 6; k++) g.add(chip(0.003, 0.07, 0.003, p.trim, (k / 5 - 0.5) * 0.188, 0.043, 0.031), lamplight(0.012, 0.012, 0.004, C.lampWarm, (k / 5 - 0.5) * 0.15, 0.05, 0.031, 0.9))
-      for (const [x, s] of [[-0.062, 1], [0.012, 1.25], [0.082, 0.95]] as const) {
-        const sail = prism([[-0.042 * s, 0], [0.042 * s, 0.014], [-0.012 * s, 0.075 * s]], 0.004, p.wall, 0.001)
-        sail.rotation.set(-0.35, 0.3, 0)
-        g.add(at(group(sail), x, 0.088, 0.02), cyl(0.002, 0.003, 0.09 * s, p.trim, x - 0.012 * s, 0.084 + 0.045 * s, -0.01, 6))
+      const g = body({ w: 0.25, h: 0.27, d: 0.15, flat: true })
+      const shape = (w: number, d: number, x: number, r = 0.044): P2[] => {
+        const out: P2[] = [[x - w / 2, -d / 2], [x + w / 2, -d / 2], [x + w / 2, d / 2 - r]]
+        for (let k = 1; k < 12; k++) out.push([x + w / 2 - r + Math.cos((k / 12) * 1.5708) * r, d / 2 - r + Math.sin((k / 12) * 1.5708) * r])
+        out.push([x + w / 2 - r, d / 2])
+        for (let k = 1; k < 10; k++) out.push([x + w / 2 - r - (k / 10) * (w - r), d / 2])
+        return [...out, [x - w / 2, d / 2]]
       }
-      for (let k = 0; k < 4; k++) g.add(table(-0.084 + k * 0.056, 0.085, C.white, p.roof, 0.008))
-      return g.add(person(-0.055, 0.075, C.white, 0.008), person(0.06, 0.1, C.berry, 0.008)) as Model
+      const faced = (w: number, d: number, x: number, y: number, h: number, floors: number) => {
+        const wall = shape(w, d, x)
+        g.add(plate(wall, h, p.wall, y, 0.001))
+        const face = wall.slice(3)
+        for (let f = 0; f < floors; f++) {
+          const m = y + (h / floors) * (f + 0.5)
+          g.add(around(face, (k) => (k % 2 ? group(glassy(0.0098, (h / floors) * 0.6, 0.004, 0, m, 0, 0, (k + f) % 3 === 0), bit(0.0118, 0.0018, 0.005, p.trim, 0, m + (h / floors) * 0.32, 0), bit(0.0118, 0.0018, 0.005, p.trim, 0, m - (h / floors) * 0.32, 0)) : bit(0.0032, h / floors, 0.007, p.trim, 0, m, 0))))
+          g.add(plate(shape(w + 0.007, d + 0.007, x), 0.0036, p.wall, y + (h / floors) * (f + 1) - 0.002, 0.001))
+        }
+        g.add(rail(shape(w - 0.002, d - 0.002, x), y + h, 0.012, C.paleBlue, true, 1, 0.0008), plate(shape(w - 0.006, d - 0.006, x), 0.0018, C.timber, y + h + 0.0006, 0))
+      }
+      faced(0.22, 0.14, 0, 0.05, 0.088, 2)
+      faced(0.15, 0.112, -0.034, 0.139, 0.044, 1)
+      faced(0.082, 0.084, -0.066, 0.184, 0.034, 1)
+      // Shops under arches, and the way up.
+      g.add(plate(shape(0.21, 0.13, 0), 0.05, C.timberDark, 0, 0), at(arcade(5, 0.036, 0.05, p.wall, { back: C.glass, trim: p.trim, columns: C.cream, depth: 0.008 }), -0.02, 0, 0.069), at(arcade(2, 0.036, 0.05, p.wall, { back: C.glass, trim: p.trim, depth: 0.008 }), 0.108, 0, 0.002, Math.PI / 2), column(0.05, 0.0035, C.cream, 0.099, 0, 0.056))
+      for (const x of [-0.092, -0.056, -0.02, 0.016, 0.052]) g.add(bulb(0.0026, C.lampWarm, x, 0.046, 0.078), pot(x + 0.018, 0.086, C.coral, 0.6))
+      // First terrace: a pool that runs over its edge, sunbeds, a bar.
+      const t1 = 0.14
+      g.add(plate(curve([[0.05, 0.012], [0.082, 0.006], [0.1, 0.024], [0.092, 0.048], [0.066, 0.06], [0.05, 0.046]], 36), 0.006, p.wall, t1), plate(curve([[0.054, 0.016], [0.081, 0.01], [0.097, 0.026], [0.089, 0.046], [0.066, 0.056], [0.054, 0.044]], 36), 0.0036, C.waterBody, t1 + 0.004), person(0.074, 0.03, C.coral, t1 - 0.012), chip(0.018, 0.003, 0.008, p.roof, 0.026, t1 + 0.008, 0.06), chip(0.018, 0.003, 0.008, p.roof, 0.0, t1 + 0.008, 0.06), parasol(0.013, 0.057, p.roof, C.white, t1, 0.62), feather(0.055, 0.094, -0.03, t1, 7))
+      // Second terrace: tables under a pergola with a vine.
+      const t2 = 0.185
+      for (const x of [-0.018, 0.034]) for (const z of [-0.036, 0.044]) g.add(bar([x, t2, z], [x, t2 + 0.036, z], 0.0016, p.trim, 6))
+      for (let k = 0; k < 10; k++) g.add(bit(0.0024, 0.003, 0.092, p.trim, -0.022 + k * 0.0066, t2 + 0.038, 0.004))
+      const random = rand(6)
+      for (let k = 0; k < 44; k++) g.add(bead(0.003 + random() * 0.0024, [C.leaf, C.weed, C.berry, C.leafLight][k % 4], -0.024 + random() * 0.064, t2 + 0.0405 + random() * 0.002, -0.036 + random() * 0.084))
+      g.add(at(table(0, 0, C.white, p.roof), 0.008, t2, 0.024, 0, 0.7), at(table(0, 0, C.white, p.roof), 0.008, t2, -0.012, 0, 0.7), person(0.03, 0.012, C.white, t2), farolillo(-0.005, t2 + 0.029, 0.034, C.lampAmber, 0.0045), farolillo(0.022, t2 + 0.029, 0.034, C.lampRed, 0.0045))
+      // The top: the bar itself, its shelves lit from behind, and the sign.
+      const t3 = 0.219
+      g.add(rbox(0.05, 0.012, 0.012, C.timberDark, -0.068, t3 + 0.006, 0.012, 0.002), bit(0.052, 0.0016, 0.014, C.white, -0.068, t3 + 0.0125, 0.012), rbox(0.056, 0.032, 0.006, p.trim, -0.068, t3 + 0.016, -0.026, 0.001), lamplight(0.05, 0.022, 0.002, C.lampAmber, -0.068, t3 + 0.017, -0.0225, 0.8), person(-0.074, -0.008, C.white, t3), person(-0.052, 0.028, p.roof, t3), sheet((u, v) => [-0.068 + (u - 0.5) * 0.078, t3 + 0.044 + Math.sin(u * Math.PI) * 0.006, -0.008 + (v - 0.5) * 0.056], 10, 1, p.roof))
+      for (let k = 0; k < 13; k++) g.add(lathe([[0.0011, 0], [0.0011, 0.004], [0.0005, 0.0065]], [C.green, C.signalRed, C.white, C.orange][k % 4], -0.091 + k * 0.0038, t3 + 0.008 + (k % 2) * 0.0095, -0.02, 5))
+      for (const x of [-0.104, -0.032]) g.add(bar([x, t3, -0.03], [x, t3 + 0.044, -0.03], 0.0014, C.iron, 5), bar([x, t3, 0.016], [x, t3 + 0.044, 0.016], 0.0014, C.iron, 5))
+      for (let k = 0; k < 7; k++) g.add(lamplight(0.0068, k % 3 ? 0.0085 : 0.0105, 0.0024, k % 2 ? C.lampRed : C.lampWarm, -0.095 + k * 0.0095, t3 + 0.056, 0.02, 1.2))
+      g.add(bit(0.068, 0.0012, 0.0012, C.iron, -0.067, t3 + 0.049, 0.019), string([-0.03, t3 + 0.04, 0.03], [0.104, t1 + 0.052, 0.05], 13, [C.lampWarm], 0.0025, 0.016), bar([0.104, t1, 0.03], [0.104, t1 + 0.052, 0.05], 0.0012, C.iron, 5))
+      return g.add(person(0.02, 0.096, C.violet), person(-0.07, 0.098, C.signalYellow), at(table(0, 0, C.white, p.roof), -0.036, 0, 0.1, 0, 0.85), at(table(0, 0, C.white, p.roof), 0.064, 0, 0.098, 0, 0.85)) as Model
     },
   },
   {
-    id: 'balneario', name: 'Seaside baths', from: 5, note: 'An arcade by the sea, after the Baños del Carmen.', paint: paint(C.white, C.teal, C.roofTerracotta),
+    id: 'muelle', name: 'Glass quay restaurant', from: 5, note: 'White sails stretched from masts over a glass hall, like the ones on Muelle Uno.', paint: paint(C.white, C.steel, C.signalBlue),
     build: (p) => {
-      const g = body({ w: 0.24, h: 0.15, d: D, flat: false }, box(0.24, 0.1, p.wall, 0, 0, -0.03, 0.09), at(tiles(0.236, 0.09, 0.03, p.roof, 0), 0, 0.1, -0.03), box(0.066, 0.15, p.wall, 0, 0, -0.005, 0.09), hip(0.086, 0.106, 0.034, p.roof, 0.15, 0.05, 0, -0.005), dome(0.012, p.trim, 0, 0.184, -0.005), chip(0.25, 0.008, 0.19, C.stone, 0, 0.004, 0.02))
-      for (const x of [-0.1, -0.067, 0.067, 0.1]) g.add(arch(0.03, 0.07, C.cream, x, 0.008, 0.016, 0.006), arch(0.023, 0.063, C.tealDeep, x, 0.008, 0.018, 0.007))
-      g.add(arch(0.046, 0.092, p.trim, 0, 0.008, 0.04, 0.006), arch(0.036, 0.084, C.glass, 0, 0.008, 0.042, 0.007), disc(0.012, 0.006, p.trim, 0, 0.13, 0.041), disc(0.008, 0.008, C.white, 0, 0.13, 0.041))
-      for (const x of [-0.1, -0.058, 0.058, 0.1]) g.add(parasol(x, 0.085, x < 0 ? p.trim : C.coral, C.white, 0.008, 0.9), table(x, 0.085, C.white, p.trim, 0.008))
-      return g.add(palm(0.15, -0.118, 0.045, 0.008), palm(0.13, 0.12, 0.05, 0.008, 8), person(0.01, 0.09, C.signalYellow, 0.008)) as Model
+      const g = body({ w: 0.27, h: 0.17, d: 0.15, flat: true })
+      // A deck of boards on piles, with a glass rail and steps to the water.
+      g.add(bit(0.26, 0.006, 0.19, C.timberDark, 0, 0.007, 0.012))
+      for (let k = 0; k < 30; k++) g.add(bit(0.0076, 0.0022, 0.19, k % 4 ? C.timber : C.brick, -0.1257 + k * 0.00867, 0.0108, 0.012))
+      for (let k = 0; k < 7; k++) g.add(lathe([[0.004, 0], [0.004, 0.008]], C.iron, -0.12 + k * 0.04, 0, 0.1, 7))
+      const line: P2[] = [[-0.128, -0.03], [-0.128, 0.106], [-0.03, 0.106]]
+      for (const [a, b] of [[line[0], line[1]], [line[1], line[2]], [[0.03, 0.106], [0.128, 0.106]], [[0.128, 0.106], [0.128, -0.03]]] as P2[][]) for (let k = 0; k <= 6; k++) {
+        const [x, z] = [a[0] + ((b[0] - a[0]) * k) / 6, a[1] + ((b[1] - a[1]) * k) / 6]
+        g.add(bit(0.0015, 0.016, 0.0015, p.trim, x, 0.02, z))
+        if (k < 6) g.add(at(bit(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6 - 0.003, 0.0105, 0.001, C.paleBlue), x + (b[0] - a[0]) / 12, 0.0195, z + (b[1] - a[1]) / 12, a[0] === b[0] ? Math.PI / 2 : 0))
+      }
+      g.add(steps(0.052, 3, 0.0035, 0.007, C.timber, 0, 0, 0.104))
+      // The hall: curved in plan, slim mullions, tables lit inside, a planted roof.
+      const hall = curve([[-0.108, -0.066], [0, -0.072], [0.108, -0.066], [0.112, -0.01], [0.06, 0.018], [0, 0.026], [-0.06, 0.018], [-0.112, -0.01]], 60)
+      g.add(plate(inset(hall, 0.006), 0.062, C.timberDark, 0.012, 0), around(hall, (k) => group(glassy(0.0082, 0.052, 0.002, 0, 0.04, 0, 0, k % 3 === 0), bit(0.0014, 0.062, 0.0036, p.trim, 0.0052, 0.043, 0), bit(0.0095, 0.0014, 0.0034, p.trim, 0, 0.048, 0))), plate(hall.map(([x, z]): P2 => [x * 1.05, z * 1.09 + 0.003]), 0.0062, p.wall, 0.074), plate(inset(hall, 0.005), 0.002, C.grass, 0.0795, 0))
+      for (let k = 0; k < 7; k++) g.add(lathe([[0, 0], [0.0048, 0], [0.0018, 0.006], [0, 0.007]], C.lampAmber, -0.078 + k * 0.026, 0.058, 0.0235 - Math.abs(k - 3) * 0.0032, 8), lamplight(0.012, 0.009, 0.0014, C.lampWarm, -0.078 + k * 0.026, 0.05, 0.0215 - Math.abs(k - 3) * 0.0034, 0.9))
+      // Three sails: each a sheet pulled tight between two high corners and two low ones.
+      const sail = (x: number, w: number, d: number, low: number, high: number, turn: number, color: string) => {
+        const corner: P3[] = [[-w / 2, high, -d * 0.4], [w / 2, low, -d * 0.52], [w / 2 + 0.008, high * 0.86, d * 0.5], [-w / 2 - 0.006, low, d * 0.56]]
+        const at4 = (u: number, v: number): P3 => {
+          const [a, b, c, e] = corner
+          const pull = 0.13 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)
+          const side = (q: number) => 0.16 * Math.sin(Math.PI * q)
+          const us = u + (0.5 - u) * side(v)
+          const vs = v + (0.5 - v) * side(u)
+          return [0, 1, 2].map((i) => (a[i] * (1 - us) + b[i] * us) * (1 - vs) + (e[i] * (1 - us) + c[i] * us) * vs - (i === 1 ? pull * 0.04 : 0)) as P3
+        }
+        const s = group(sheet(at4, 14, 14, color))
+        for (const edge of [(t: number) => at4(t, 0), (t: number) => at4(1, t), (t: number) => at4(t, 1), (t: number) => at4(0, t)]) s.add(tube([...Array(9)].map((_, k) => edge(k / 8)), 0.0013, p.trim, 16, 5))
+        for (const k of [0, 2]) {
+          const [cx, cy, cz] = corner[k]
+          s.add(bar([cx * 0.96, 0, cz], [cx * 1.12, cy + 0.03, cz * 1.05], 0.0024, C.white, 7), bar([cx * 1.12, cy + 0.03, cz * 1.05], [cx, cy, cz], 0.0008, C.iron, 4), bead(0.0032, p.roof, cx * 1.12, cy + 0.032, cz * 1.05), bar([cx * 1.12, cy + 0.03, cz * 1.05], [cx * 1.5, 0, cz * 1.2], 0.0007, C.iron, 4))
+        }
+        for (let k = 1; k < 5; k++) s.add(tube([...Array(7)].map((_, j): P3 => {
+          const [a, b, c] = at4(k / 5, j / 6)
+          return [a, b + 0.0006, c]
+        }), 0.0006, C.gullGrey, 12, 4))
+        g.add(at(s, x, 0.012, 0.044, turn))
+      }
+      sail(-0.078, 0.086, 0.094, 0.062, 0.118, 0.12, p.wall)
+      sail(0.004, 0.092, 0.098, 0.078, 0.146, -0.04, p.wall)
+      sail(0.084, 0.082, 0.094, 0.06, 0.122, -0.14, p.wall)
+      // Dinner outside.
+      for (const [x, z] of [[-0.098, 0.052], [-0.054, 0.066], [0.052, 0.066], [0.098, 0.05], [-0.082, 0.088], [0.08, 0.088]]) g.add(at(table(0, 0, C.white, p.roof), x, 0.012, z, 0.3, 0.85))
+      return g.add(person(-0.03, 0.06, C.iron, 0.012), person(0.03, 0.084, C.berry, 0.012), person(-0.066, 0.07, C.white, 0.012), person(0.112, 0.068, C.signalYellow, 0.012), pot(-0.034, 0.1, C.white, 0.9, 0.012), pot(0.034, 0.1, C.white, 0.9, 0.012), at(hedge(0.07, 0.007, 0.012, 0, 0, 0), 0, 0.081, -0.046), feather(0.11, -0.12, -0.036, 0.01, 5), feather(0.095, 0.12, -0.04, 0.01, 8)) as Model
+    },
+  },
+  {
+    id: 'balneario', name: 'Seaside baths', from: 5, note: 'Domed pavilions, a pergola of white columns and striped cabins, after the Baños del Carmen.', paint: paint(C.white, C.teal, C.roofTerracotta),
+    build: (p) => {
+      const g = body({ w: 0.29, h: 0.2, d: 0.15, flat: false })
+      g.add(rbox(0.29, 0.009, 0.2, C.stone, 0, 0.0045, 0.012, 0.002))
+      for (let i = 0; i < 17; i++) for (let j = 0; j < 5; j++) g.add(bit(0.0156, 0.0012, 0.0156, (i + j) % 2 ? C.white : p.trim, (i - 8) * 0.0166, 0.0095, 0.03 + j * 0.0166))
+      const Y = 0.009
+      // Two long wings behind arcades, under real tiles.
+      for (const s of [-1, 1]) {
+        g.add(rbox(0.086, 0.062, 0.06, p.wall, s * 0.082, Y + 0.031, -0.044, 0.002), at(arcade(4, 0.0205, 0.056, p.wall, { back: C.tealDeep, columns: C.white, trim: p.trim, depth: 0.007 }), s * 0.081, Y, -0.006), bit(0.092, 0.0035, 0.022, p.wall, s * 0.081, Y + 0.058, -0.008), at(gable(0.086, 0.068, 0.022, 0, p.roof, C.roofTile, 0.006), s * 0.082, Y + 0.0615, -0.042))
+        for (let k = 0; k < 4; k++) g.add(door(0.0105, 0.034, s * 0.081 + (k - 1.5) * 0.0205, -0.0135, k % 2 ? p.trim : C.coral, C.white))
+        // A round pavilion at each end.
+        const x = s * 0.128
+        g.add(lathe([[0.024, 0], [0.024, 0.004]], C.white, x, Y, 0.012, 20), cupola(0.0205, p.trim, C.white, x, Y + 0.056, 0.012, { tall: 0.92, ribs: 8 }), lathe([[0.02, 0], [0.0245, 0.002], [0.0245, 0.006], [0.021, 0.008]], C.white, x, Y + 0.049, 0.012, 24))
+        for (let k = 0; k < 8; k++) g.add(column(0.046, 0.0021, C.white, x + Math.cos((k / 8) * TAU) * 0.0195, Y + 0.004, 0.012 + Math.sin((k / 8) * TAU) * 0.0195, 7))
+        g.add(statue(0.026, C.gullGrey, x, Y + 0.004, 0.012))
+      }
+      // The main hall: a great arch with a fan of glass, a clock, a dome with a lantern.
+      g.add(rbox(0.076, 0.094, 0.078, p.wall, 0, Y + 0.047, -0.032, 0.002), at(pierced(0.078, 0.096, 0.008, p.wall, [{ x: 0, y: 0, w: 0.042, h: 0.074 }]), 0, Y, 0.01), bit(0.05, 0.08, 0.002, C.glass, 0, Y + 0.04, 0.005), trimmed({ x: 0, y: Y, w: 0.042, h: 0.074 }, 0.0036, p.trim, 0.0145))
+      for (let k = 0; k <= 6; k++) {
+        const a = (k / 6) * Math.PI
+        g.add(bar([Math.cos(a) * 0.006, Y + 0.053 + Math.sin(a) * 0.006, 0.0085], [Math.cos(a) * 0.0205, Y + 0.053 + Math.sin(a) * 0.0205, 0.0085], 0.0009, C.white, 5))
+      }
+      g.add(tube([...Array(9)].map((_, k): P3 => [Math.cos((k / 8) * Math.PI) * 0.0125, Y + 0.053 + Math.sin((k / 8) * Math.PI) * 0.0125, 0.0088]), 0.0009, C.white, 16, 5), bit(0.042, 0.0022, 0.003, C.white, 0, Y + 0.052, 0.0088), door(0.024, 0.046, 0, 0.0075, p.trim, C.white))
+      for (const s of [-1, 1]) g.add(column(0.088, 0.0036, C.white, s * 0.0285, Y, 0.017), column(0.088, 0.0036, C.white, s * 0.0365, Y, 0.017), urn(0.013, p.trim, s * 0.034, Y + 0.106, 0.008), scroll(0.0068, p.trim, s * 0.025, Y + 0.113, 0.0125, s, 0.0012))
+      g.add(at(cornice(0.078, 0.08, 0, C.white), 0, Y + 0.093, -0.03), at(pierced(0, 0, 0.008, p.wall, [], [[-0.026, 0], [0.026, 0], [0.02, 0.012], [0.012, 0.015], [0.009, 0.024], [0, 0.028], [-0.009, 0.024], [-0.012, 0.015], [-0.02, 0.012]]), 0, Y + 0.103, 0.008), disc(0.0078, 0.003, C.white, 0, Y + 0.117, 0.013), at(made(new THREE.TorusGeometry(0.0082, 0.0012, 5, 18), p.trim), 0, Y + 0.117, 0.0142), bit(0.0009, 0.0056, 0.001, C.iron, 0, Y + 0.1195, 0.0152), bit(0.0046, 0.0009, 0.001, C.iron, 0.002, Y + 0.117, 0.0152), cupola(0.029, p.trim, C.white, 0, Y + 0.103, -0.034, { tall: 0.95, drum: 0.018, wall: p.wall, ribs: 12 }))
+      // The pergola by the water, and a row of striped cabins.
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 4; k++) g.add(column(0.036, 0.0024, C.white, s * (0.044 + k * 0.026), Y, 0.044, 8), column(0.036, 0.0024, C.white, s * (0.044 + k * 0.026), Y, 0.07, 8))
+        g.add(bit(0.086, 0.003, 0.004, C.white, s * 0.083, Y + 0.0375, 0.044), bit(0.086, 0.003, 0.004, C.white, s * 0.083, Y + 0.0375, 0.07))
+        for (let k = 0; k < 12; k++) g.add(bit(0.0026, 0.003, 0.038, C.timber, s * (0.044 + k * 0.0072), Y + 0.0405, 0.057))
+        const random = rand(s + 4)
+        for (let k = 0; k < 26; k++) g.add(bead(0.0028 + random() * 0.002, [C.leaf, C.berry, C.weed, C.coral][k % 4], s * (0.044 + random() * 0.08), Y + 0.0425, 0.042 + random() * 0.03))
+        for (const x of [0.057, 0.1]) g.add(at(table(0, 0, C.white, p.trim), s * x, Y, 0.057, 0, 0.8))
+        for (let k = 0; k < 3; k++) {
+          const x = s * (0.096 + k * 0.0175)
+          for (let j = 0; j < 5; j++) g.add(bit(0.003, 0.026, 0.014, j % 2 ? C.white : [C.coral, p.trim, C.signalYellow][k], x + (j - 2) * 0.003, Y + 0.013, 0.094))
+          g.add(lathe([[0.0115, 0], [0, 0.011]], [C.coral, p.trim, C.signalYellow][k], x, Y + 0.026, 0.094, 4), bead(0.0016, C.ochre, x, Y + 0.0375, 0.094))
+        }
+      }
+      g.add(balustrade(0.056, -0.05, Y, 0.108, C.white, 0, 0.012), balustrade(0.056, 0.05, Y, 0.108, C.white, 0, 0.012), steps(0.036, 3, 0.003, 0.006, C.white, 0, 0, 0.11), flag(-0.034, Y + 0.12, -0.034, 0.05, 0.02, C.signalRed, C.signalYellow), flag(0.034, Y + 0.12, -0.034, 0.05, 0.02, C.white, C.green))
+      return g.add(feather(0.12, -0.142, -0.03, 0, 4), feather(0.13, 0.144, -0.03, 0, 9), person(0.012, 0.06, C.signalYellow, Y), person(-0.02, 0.09, C.coral, Y), person(0.03, 0.094, p.trim, Y)) as Model
     },
   },
 ]

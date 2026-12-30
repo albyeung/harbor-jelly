@@ -3,10 +3,9 @@ import * as THREE from 'three/webgpu'
 import { attribute, transformNormalToView, uniform } from 'three/tsl'
 import { PAINT, fuse, rbox } from '../kit'
 import { C } from '../style'
-import type { Design } from './homes'
-import { bead, bit, column, curve, detail, figure, lathe, made, pierced, sheet, tube, type P2, type P3 } from './fine'
+import { bead, bit, column, curve, figure, lathe, made, pierced, sheet, tube, type P2, type P3 } from './fine'
 import { bent } from '../models/people'
-import { at, body, group, type Model, type Paint } from './parts'
+import { at, body, detail, group, type Design, type Model, type Paint } from './parts'
 import { Soft, type Lump } from './soft'
 
 const pair = (make: (side: number) => Lump): Lump[] => [make(-1), make(1)]

@@ -168,13 +168,11 @@ export function submerge(group: THREE.Group): THREE.Group {
 export const ring = (sides: number, r: number, turn = 0): Point[] =>
   Array.from({ length: sides }, (_, k) => [Math.cos(turn + (k / sides) * Math.PI * 2) * r, Math.sin(turn + (k / sides) * Math.PI * 2) * r])
 // A star of so many points, its hollows at a share of its reach. Eight points with hollows at 0.765 are two squares crossed.
-export const star = (x: number, y: number, r: number, points = 8, hollow = 0.765, turn = 0, squash = 1): Point[] =>
+export const star = (x: number, y: number, r: number, points = 8, hollow = 0.765, turn = 0): Point[] =>
   Array.from({ length: points * 2 }, (_, k) => {
     const reach = k % 2 ? r * hollow : r
     const angle = turn + (k / (points * 2)) * Math.PI * 2
-    return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * squash]
+    return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach]
   })
-export const move = (points: Point[], x: number, y: number, size = 1, turn = 0): Point[] =>
-  points.map(([a, b]) => [x + (a * Math.cos(turn) - b * Math.sin(turn)) * size, y + (a * Math.sin(turn) + b * Math.cos(turn)) * size])
-export const cut = (points: Point[]): THREE.BufferGeometry =>
-  new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))))
+export const move = (points: Point[], x: number, y: number, size = 1): Point[] =>
+  points.map(([a, b]) => [x + a * size, y + b * size])

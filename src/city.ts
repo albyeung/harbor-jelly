@@ -6,8 +6,7 @@ import { CLOSE, ICONS, LOCK, NEXT } from './icons'
 import { gleam } from './gleam'
 import { TOWN_BACK, TOWN_FRONT, discard, fuse } from './kit'
 import { EXTRAS } from './malaga/extras'
-import { CATALOG, build, designOf, type KindId, type Paint } from './malaga/catalog'
-import { LAMPS } from './malaga/streets'
+import { CATALOG, SHEET, build, designOf, designsOf, type KindId, type Paint } from './malaga/catalog'
 import type { Stray } from './folk'
 import { stroller } from './malaga/cats'
 import { SITE } from './models/town'
@@ -16,8 +15,7 @@ import {
   CITY_RANKS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing, type CityState, type LevelKind, type SightId, type Thing,
 } from './sim/city'
 import type { Game, Port, Price } from './sim/game'
-import { detail } from './malaga/fine'
-import { folk } from './malaga/parts'
+import { detail } from './malaga/parts'
 import { C } from './style'
 import type { Look } from './ui'
 
@@ -95,13 +93,11 @@ const swatches = (kind: KindId, part: keyof Paint): string[] => {
   return part === 'wall' ? (kind === 'lamps' ? TRIMS : WALLS) : part === 'trim' ? TRIMS : ROOFS
 }
 
-const COLS = 12
-const ORDER = CATALOG.flatMap(({ id, designs }) => designs.map((design) => `${id}/${design.id}`))
-const ROWS = Math.ceil(ORDER.length / COLS)
 // A design's portrait, cut from the one sheet that holds them all.
 const portrait = (kind: KindId, id: string): string => {
-  const n = ORDER.indexOf(`${kind}/${id}`)
-  return `<i class="shot${kind === 'lamps' ? ' dusk' : ''}" style="background-position: ${((n % COLS) / (COLS - 1)) * 100}% ${(Math.floor(n / COLS) / (ROWS - 1)) * 100}%"></i>`
+  const { cols, rows, order } = SHEET
+  const n = order.findIndex((one) => one.kind === kind && one.design.id === id)
+  return `<i class="shot${kind === 'lamps' ? ' dusk' : ''}" style="background-position: ${((n % cols) / (cols - 1)) * 100}% ${(Math.floor(n / cols) / (rows - 1)) * 100}%"></i>`
 }
 const brief = (n: number) => (n >= 1e6 ? `$${Math.round(n / 1e5) / 10}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}K` : `$${Math.round(n).toLocaleString()}`)
 const sight = (id: string) => SIGHTS.find((one) => one.id === id)!
@@ -199,7 +195,7 @@ class City {
     const level = this.city.levels[kind]
     const start = this.items.filter((one) => one.kind === kind).length
     for (let n = start; n < this.count(kind); n++) {
-      const designs = CATALOG.find(({ id }) => id === kind)!.designs.filter(({ from }) => from === level)
+      const designs = designsOf(kind).filter(({ from }) => from === level)
       const style = !start && level > 1 ? DRESSED[kind][n] : designs[n % designs.length].id
       const { from } = designOf(kind, style)
       last = thing(kind, n, from <= level ? style : designs[n % designs.length].id)
@@ -270,13 +266,13 @@ class City {
       make: () => {
         let done = this.models.get(key)
         if (!done) {
-          detail.light = folk.plain = !near
-          folk.size = Math.min(1, (kind === 'sights' ? 1.6 : SCALE[kind]) / scaleOf(kind, style))
+          detail.light = !near
+          detail.people = Math.min(1, (kind === 'sights' ? 1.6 : SCALE[kind]) / scaleOf(kind, style))
           try {
             done = this.raise(kind, style, full, extras, stage)
           } finally {
-            detail.light = folk.plain = false
-            folk.size = 1
+            detail.light = false
+            detail.people = 1
           }
           this.models.set(key, done)
         }
@@ -298,7 +294,7 @@ class City {
     }
     if (kind === 'lamps') {
       const g = new THREE.Group()
-      const lamp = LAMPS.find(({ id }) => id === style)!
+      const lamp = designOf('lamps', style)
       const at = (k: number) => (POSTS[k] - PLOTS.lamps[0][0]) / SCALE.lamps
       for (const k of POSTS.keys()) {
         const post = lamp.build(paint)
@@ -789,7 +785,7 @@ class City {
   // Everything in a folder that could be bought now.
   private offers(folder: FolderId): string[] {
     const { game, port } = this
-    if (folder === 'cats') return CATALOG.find(({ id }) => id === 'cats')!.designs.filter(({ id }) => game.canAdopt(port, id)).map(({ id }) => id)
+    if (folder === 'cats') return designsOf('cats').filter(({ id }) => game.canAdopt(port, id)).map(({ id }) => id)
     if (folder === 'sights') return SIGHTS.filter(({ id }) => game.canRaise(port, id)).map(({ id }) => `${id}${port.boost(id)}`)
     return FOLDERS.find(({ id }) => id === folder)!.kinds.filter((kind) => game.canLevel(port, kind as LevelKind)).map((kind) => `${kind}${this.city.levels[kind as LevelKind]}`)
   }
@@ -860,7 +856,7 @@ class City {
   private levelCards(kind: LevelKind): string {
     const { max, one } = LEVELS[kind]
     const level = this.city.levels[kind]
-    const { designs } = CATALOG.find(({ id }) => id === kind)!
+    const designs = designsOf(kind)
     const coming = designs.filter(({ from }) => from === level + 1)
     const more = level < PLOTS[kind].length ? ` and builds another ${one}` : ''
     const up = level >= max ? '' : `
@@ -876,7 +872,7 @@ class City {
     return `<button class="card own" data-city="item=${i}">${portrait(item.kind, item.style)}<b class="name">${name}</b><span class="dress">Change</span></button>`
   }
   private sightCards(): string {
-    const { designs } = CATALOG.find(({ id }) => id === 'sights')!
+    const designs = designsOf('sights')
     return designs.map(({ id, name }) => {
       const { boost, waits: rank } = sight(id)
       const i = this.items.findIndex((one) => one.kind === 'sights' && one.style === id)
@@ -892,7 +888,7 @@ class City {
     }).join('')
   }
   private catCards(): string {
-    return CATALOG.find(({ id }) => id === 'cats')!.designs.map(({ id, name, note }) => {
+    return designsOf('cats').map(({ id, name, note }) => {
       const i = this.items.findIndex((one) => one.kind === 'cats' && one.style === id)
       return `<article class="card cat" data-try="say" data-words="<b>${name}</b> ${note}">
         ${portrait('cats', id)}<b class="name">${name}</b>
@@ -923,7 +919,7 @@ class City {
       stage < SIGHT_STAGES ? `<button class="btn buy" data-city="raise=${item.style}" ${this.costs(this.game.sightPrice(this.port, item.style as SightId))} data-try="say" data-words="${stage === 1 ? `<b>Restored</b> <em>${sight(item.style).boost[1]}</em>` : '<b>Full glory</b> People, lights and flags. The last thing you finish here.'}"><span class="tag">${words} <i class="coin"></i><b></b></span></button>` : ''}</div>`
   }
   private styleHtml(item: Thing): string {
-    const { designs } = CATALOG.find(({ id }) => id === item.kind)!
+    const designs = designsOf(item.kind)
     const level = this.city.levels[item.kind as LevelKind]
     return `<div class="styles">${designs.map((design) => {
       const open = this.open(item.kind, design)

@@ -49,7 +49,7 @@ Nearly all the game takes of a computer goes into its pictures. Doing without is
 
 - One long block (`BLOCK` in `kit.ts`): the goods yard in the west, the terminal between `TERMINAL_X0` and `TERMINAL_X1`, the town in the east. The land ends at the back in one straight line, `LAND_Z0`. A town's own measures lie `TOWN_BACK` further back than the world's, and saved places (`Thing.at`) are in them.
 - Designs in `models/town.ts`, `models/goods.ts` and `src/malaga/` are drawn smaller and enlarged as they are set down (`GROWN`; `SCALE`, `SIGHT_SCALE` and `SIZES` in `city.ts`). No home at Málaga may be wider than 0.62 nor a boat longer than 1.1, which is what the plots hold. Check anything new against a box on a truck.
-- At Málaga only the thing looked at gets its full model and the rest a light one (`detail` in `malaga/fine.ts`). `finer*.ts` hold the redrawn designs, which take the first drafts' place in `catalog.ts`. Measure with `town=8` after adding one.
+- At Málaga only the thing looked at gets its full model and the rest a light one (`detail` in `malaga/parts.ts`). Every kind of thing has one file with all its designs in it, listed in `catalog.ts`. Measure with `town=8` after adding one.
 - A port gets an art of its own (`src/malaga/art/`) through `artOf`. Ships, cranes, vehicles, boxes and road markings stay the same everywhere.
 - The far land grows, shrinks and goes along with the port (`Sky.follow`), each row at its own pace. Only the sky and what hangs in it stay put. The far shore (`shore.ts`) fills the whole-port view to its lower edge.
 - Clouds and weather keep to the game's time and race when it does. Fireworks and the lighthouse go only some way with it (`hurry`), or they would flash.

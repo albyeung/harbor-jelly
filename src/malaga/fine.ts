@@ -2,13 +2,12 @@
 import * as THREE from 'three/webgpu'
 import { mat, pane, rand } from '../kit'
 import { C } from '../style'
-import { at, group, type Model } from './parts'
+import { at, detail, group, type Model } from './parts'
 
 export type P3 = [number, number, number]
 export type P2 = [number, number]
-const TAU = Math.PI * 2
-// From across the harbour most of this is smaller than a pixel. `light` makes the same shapes from far fewer triangles.
-export const detail = { light: false }
+export const TAU = Math.PI * 2
+// From across the harbour most of this is smaller than a pixel. `detail.light` makes the same shapes from far fewer triangles.
 const few = (n: number, least: number, share = 0.55): number => (detail.light ? Math.max(least, Math.round(n * share)) : n)
 export const made = (geo: THREE.BufferGeometry, color: string): THREE.Mesh => {
   const mesh = new THREE.Mesh(geo, mat(color))
@@ -96,8 +95,10 @@ export const column = (h: number, r: number, color: string, x: number, y: number
   lathe([[0, 0], [r * 1.7, 0], [r * 1.7, r * 0.7], [r * 1.25, r * 1.2], [r, r * 1.6], [r * 0.86, h - r * 2.4], [r * 1.1, h - r * 2.2], [r * 0.95, h - r * 1.9], [r * 1.6, h - r * 0.6], [r * 1.6, h - r * 0.5]], color, 0, 0, 0, sides),
   bit(r * 3.5, r * 0.6, r * 3.5, color, 0, h - r * 0.3, 0),
 ), x, y, z)
-export function arcade(n: number, pitch: number, h: number, color: string, o: { kind?: Hole; back?: string; columns?: string; trim?: string; depth?: number; open?: number; top?: number } = {}): Model {
-  const { depth = 0.012, open = 0.72, top = 0.16 } = o
+export function arcade(n: number, pitch: number, h: number, color: string, o: { kind?: Hole; back?: string; columns?: string; trim?: string; depth?: number } = {}): Model {
+  const { depth = 0.012 } = o
+  // How much of each bay is open, and how much wall is left over the arches.
+  const [open, top] = [0.72, 0.16]
   const gaps: Gap[] = [...Array(n)].map((_, k) => ({ x: (k - (n - 1) / 2) * pitch, w: pitch * open, h: h * (1 - top), kind: o.kind ?? 'round' }))
   const g = group(pierced(n * pitch + pitch * 0.24, h, depth, color, gaps))
   if (o.back) g.add(bit(n * pitch, h * 0.97, 0.003, o.back, 0, h * 0.485, -depth / 2 - 0.003))
@@ -220,12 +221,12 @@ const bar3 = (r: number, h: number, color: string): THREE.Mesh => lathe([[r, 0],
 // The umbrella pine of the Mediterranean.
 export const pine = (h: number, x: number, z: number, y = 0, seed = 4): Model => at(group(tube([[0, 0, 0], [h * 0.05, h * 0.4, 0], [0, h * 0.78, 0]], h * 0.03, C.timber, 8, 6), crown(h * 0.36, 0, h * 0.84, 0, [C.moss, C.weed, C.leaf], seed, 30, 0.42, 0.3)), x, y, z)
 // A palm with feathered leaves.
-export function feather(h: number, x: number, z: number, y = 0, seed = 3, bark: string = C.timber): Model {
+export function feather(h: number, x: number, z: number, y = 0, seed = 3): Model {
   const random = rand(seed)
   const g = group()
   const bend = (random() - 0.5) * h * 0.14
   const top: P3 = [bend, h, 0]
-  g.add(tube([[0, 0, 0], [bend * 0.15, h * 0.4, 0], [bend * 0.6, h * 0.75, 0], top], h * 0.026, bark, 14, 7))
+  g.add(tube([[0, 0, 0], [bend * 0.15, h * 0.4, 0], [bend * 0.6, h * 0.75, 0], top], h * 0.026, C.timber, 14, 7))
   for (let k = 1; k < 13; k++) {
     const t = k / 13
     g.add(at(made(new THREE.TorusGeometry(h * 0.027, h * 0.0045, 4, 9).rotateX(Math.PI / 2), C.timberDark), bend * t * t, h * t, 0))
@@ -276,9 +277,9 @@ export function blooms(points: P2[], y: number, colors: string[], r = 0.0034): M
   return g
 }
 // ------------------------------------------------------------------ people's things
-export function flag(x: number, y: number, z: number, h: number, w: number, color: string, stripe?: string, pole: string = C.white): Model {
+export function flag(x: number, y: number, z: number, h: number, w: number, color: string, stripe?: string): Model {
   const cloth = (from: number, to: number, c: string) => sheet((u, v) => [u * w, h - 0.002 - (from + (to - from) * v) * w * 0.62, Math.sin(u * 6) * w * 0.09 * u], 8, 1, c)
-  const g = group(lathe([[0.0013, 0], [0.0009, h]], pole, 0, 0, 0, 5), bead(0.0021, C.ochre, 0, h + 0.001, 0))
+  const g = group(lathe([[0.0013, 0], [0.0009, h]], C.white, 0, 0, 0, 5), bead(0.0021, C.ochre, 0, h + 0.001, 0))
   if (stripe) g.add(cloth(0, 0.28, color), cloth(0.28, 0.72, stripe), cloth(0.72, 1, color))
   else g.add(cloth(0, 1, color))
   return at(g, x, y, z)
@@ -292,10 +293,10 @@ export const statue = (h: number, color: string, x: number, y: number, z: number
   lathe([[0, 0], [h * 0.2, 0], [h * 0.17, h * 0.3], [h * 0.11, h * 0.5], [h * 0.17, h * 0.72], [h * 0.06, h * 0.82], [0, h * 0.82]], color, 0, 0, 0, 8), bead(h * 0.09, color, 0, h * 0.9, 0),
   tube([[h * 0.13, h * 0.7, 0], [h * 0.24, h * 0.62, h * 0.06], [h * 0.18, h * 0.82, h * 0.12]], h * 0.035, color, 6, 5), tube([[-h * 0.13, h * 0.7, 0], [-h * 0.2, h * 0.5, h * 0.06], [-h * 0.1, h * 0.44, h * 0.12]], h * 0.035, color, 6, 5),
 ), x, y, z)
-export function steps(w: number, n: number, rise: number, deep: number, color: string, x: number, y: number, z: number, turn = 0): Model {
+export function steps(w: number, n: number, rise: number, deep: number, color: string, x: number, y: number, z: number): Model {
   const g = group()
   for (let k = 0; k < n; k++) g.add(bit(w, rise * (n - k), deep, color, 0, (rise * (n - k)) / 2, k * deep))
-  return at(g, x, y, z, turn)
+  return at(g, x, y, z)
 }
 // A dome with ribs, on a drum with windows, under a little lantern.
 export function cupola(r: number, color: string, rib: string, x: number, y: number, z: number, o: { tall?: number; drum?: number; wall?: string; ribs?: number } = {}): Model {
@@ -352,3 +353,21 @@ export function lanternOf(h: number, metal: string, gold: string, light: (x: num
   }
   return g
 }
+// Upright slats, panes or posts that follow a curved wall.
+export const around = (line: P2[], make: (k: number) => THREE.Object3D): Model => {
+  const g = group()
+  for (let k = 0; k < line.length; k++) {
+    const [a, b] = [line[(k + line.length - 1) % line.length], line[(k + 1) % line.length]]
+    g.add(at(group(make(k)), line[k][0], 0, line[k][1], Math.atan2(-(b[1] - a[1]), b[0] - a[0])))
+  }
+  return g
+}
+export const spin = <T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0): T => {
+  o.rotation.set(x, y, z)
+  return o
+}
+export const hoop = (r: number, thick: number, color: string, x: number, y: number, z: number, flat = false, n = 24): THREE.Mesh => at(made(flat ? new THREE.TorusGeometry(r, thick, 5, n).rotateX(Math.PI / 2) : new THREE.TorusGeometry(r, thick, 5, n), color), x, y, z)
+// The eight-pointed star of Andalusian tiles.
+export const star = (s: number, h: number, color: string, x: number, y: number, z: number): Model => at(group(tile(s, h, s, color), tile(s, h, s, color, 0, 0, 0, Math.PI / 4)), x, y, z)
+// The greens of a leafy tree.
+export const GREENS = [C.weed, C.leaf, C.leafLight]

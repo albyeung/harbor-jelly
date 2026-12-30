@@ -1,7 +1,7 @@
 // Little things to add on top of a design, fitted to whatever size it is.
 import { ball, bar, chip, cyl, rand, rbox } from '../kit'
 import { C } from '../style'
-import { at, awning, azulejos, barrel, climber, farolillo, fruitTree, group, palm, parasol, person, pot, string, table, type Model, type Size } from './parts'
+import { at, azulejos, barrel, climber, farolillo, fruitTree, group, parasol, person, pot, string, table, type Model, type Size } from './parts'
 import type { KindId } from './catalog'
 
 export interface Extra { id: string; name: string; from: number; add: (s: Size) => Model }
@@ -69,4 +69,3 @@ export function dress(kind: KindId, model: Model, ids: string[]): void {
     if (extra) model.add(extra.add(model.userData.size as Size))
   }
 }
-void [awning, palm]

@@ -1,6 +1,6 @@
 // The pieces that the Málaga designs are put together from. Everything stands on y = 0 and faces +z.
 import * as THREE from 'three/webgpu'
-import { ball, bar, bulb, chip, cone, cyl, glow, mat, pane, prism, rand, rbox, torus } from '../kit'
+import { ball, bar, bulb, chip, cone, cyl, glow, pane, prism, rand, rbox, torus } from '../kit'
 import { figure, outfit } from '../models/people'
 import { C } from '../style'
 
@@ -8,6 +8,13 @@ export interface Paint { wall: string; trim: string; roof: string }
 export interface Size { w: number; h: number; d: number; flat: boolean }
 export type Model = THREE.Group
 type Part = THREE.Object3D
+// `from` is the level that opens it. Only a sight has stages: built, restored, and in its full glory. `span` hangs something from one
+// lamp post to the next.
+export interface Design {
+  id: string; name: string; from: number; note: string; paint: Paint
+  build: (p: Paint, stage?: number) => Model
+  span?: (p: Paint, from: [number, number, number], to: [number, number, number]) => Model
+}
 
 export function body(size: Size, ...parts: Part[]): Model {
   const g = new THREE.Group()
@@ -63,9 +70,9 @@ export function win(w: number, h: number, x: number, y: number, z: number, o: Wi
   return g
 }
 // Rows of the same window.
-export function windows(cols: number, floors: number, width: number, y0: number, rise: number, z: number, w: number, h: number, o: Win = {}, skip: (c: number, f: number) => boolean = () => false): Model {
+export function windows(cols: number, floors: number, width: number, y0: number, rise: number, z: number, w: number, h: number, o: Win = {}): Model {
   const g = group()
-  for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) if (!skip(c, f)) g.add(win(w, h, cols < 2 ? 0 : (c / (cols - 1) - 0.5) * width, y0 + f * rise, z, o))
+  for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) g.add(win(w, h, cols < 2 ? 0 : (c / (cols - 1) - 0.5) * width, y0 + f * rise, z, o))
   return g
 }
 export function door(w: number, h: number, x: number, z: number, color: string, frame: string = C.cream, kind: 'plain' | 'round' | 'moor' = 'plain'): Model {
@@ -80,7 +87,8 @@ export function balcony(w: number, x: number, y: number, z: number, color: strin
   return g
 }
 // The glazed box balcony of Andalusia.
-export function cierro(w: number, h: number, x: number, y: number, z: number, color: string, deep = 0.028): Model {
+export function cierro(w: number, h: number, x: number, y: number, z: number, color: string): Model {
+  const deep = 0.028
   const g = group(
     rbox(w, h, deep, color, x, y + h / 2, z + deep / 2, 0.004), chip(w + 0.01, 0.006, deep + 0.008, color, x, y + h, z + deep / 2),
     chip(w + 0.008, 0.007, deep + 0.006, C.cream, x, y, z + deep / 2),
@@ -90,7 +98,8 @@ export function cierro(w: number, h: number, x: number, y: number, z: number, co
   return g
 }
 // Barrel tiles: a ridge along the street, or a hipped roof. The ribs are what makes them read as Spanish.
-export function tiles(w: number, d: number, rise: number, color: string, y: number, over = 0.014): Model {
+export function tiles(w: number, d: number, rise: number, color: string, y: number): Model {
+  const over = 0.014
   const roof = prism([[-d / 2 - over, 0], [0, rise], [d / 2 + over, 0]], w + over * 1.4, color, 0.005)
   roof.rotation.y = Math.PI / 2
   const g = group(roof)
@@ -110,7 +119,6 @@ export function hip(w: number, d: number, rise: number, color: string, y: number
   mesh.position.set(x, y + rise / 2, z)
   return mesh
 }
-export const pyramid = (side: number, rise: number, color: string, x: number, y: number, z: number): THREE.Mesh => hip(side, side, rise, color, y, 0.02, x, z)
 export function dome(r: number, color: string, x: number, y: number, z: number, tall = 0.85): Model {
   const g = group(ball(r, color, 0, 0, 0), cyl(0.002, 0.003, r * 0.5, C.ochre, 0, r * tall + r * 0.2, 0, 6), ball(r * 0.12, C.ochre, 0, r * tall + r * 0.45, 0))
   g.children[0].scale.y = tall
@@ -171,12 +179,11 @@ export function fruitTree(r: number, fruit: string, x = 0, z = 0, y = 0): Model 
   }
   return at(g, x, y, z)
 }
-export const cypress = (h: number, x = 0, z = 0, y = 0): Model => at(group(cyl(0.004, 0.005, h * 0.14, C.timber, 0, h * 0.07, 0, 6), at(ball(1, C.moss), 0, h * 0.56, 0).translateY(0)), x, y, z)
-export function fixCypress(g: Model, h: number): Model {
-  g.children[1].scale.set(h * 0.13, h * 0.46, h * 0.13)
-  return g
+export function spire(h: number, x = 0, z = 0, y = 0): Model {
+  const crown = ball(1, C.moss, 0, h * 0.56, 0)
+  crown.scale.set(h * 0.13, h * 0.46, h * 0.13)
+  return at(group(cyl(0.004, 0.005, h * 0.14, C.timber, 0, h * 0.07, 0, 6), crown), x, y, z)
 }
-export const spire = (h: number, x = 0, z = 0, y = 0): Model => fixCypress(cypress(h, x, z, y), h)
 export function climber(w: number, h: number, x: number, z: number, bloom: string = C.berry, seed = 5, y = 0): Model {
   const random = rand(seed)
   const g = group()
@@ -188,14 +195,15 @@ export function climber(w: number, h: number, x: number, z: number, bloom: strin
   g.add(bar([0, 0, 0], [0.004, h * 0.6, 0], 0.003, C.timber, 5))
   return at(g, x, y, z)
 }
-// How big people are drawn in the design being made: smaller in one that will be enlarged more than the rest.
-export const folk = { size: 1, plain: false }
+// How the design being made is to be drawn: `light` for one that is only seen from afar, and how big the people in it are, who are
+// smaller in one that will be enlarged more than the rest.
+export const detail = { light: false, people: 1 }
 export function person(x: number, z: number, color: string, y = 0): Model {
   // Who it is follows from where they stand, so that the same corner always has the same people.
   const chance = rand(1 + (Math.abs(Math.round(x * 7919 + z * 104729)) % 9973))
-  const one = group(figure({ ...outfit(chance), top: color }, 0.046, (chance() - 0.5) * 0.9, folk.plain))
+  const one = group(figure({ ...outfit(chance), top: color }, 0.046, (chance() - 0.5) * 0.9, detail.light))
   one.rotation.y = (chance() - 0.5) * 2.8
-  one.scale.setScalar(folk.size)
+  one.scale.setScalar(detail.people)
   return at(group(one), x, y, z)
 }
 export function table(x: number, z: number, cloth: string = C.white, seats: string = C.signalBlue, y = 0): Model {
@@ -226,12 +234,12 @@ export function azulejos(w: number, h: number, x: number, y: number, z: number, 
   }
   return g
 }
-export function string(from: [number, number, number], to: [number, number, number], n: number, colors: string[], r = 0.0045, sag = 0.02, bright = 1.3): Model {
+export function string(from: [number, number, number], to: [number, number, number], n: number, colors: string[], r = 0.0045, sag = 0.02): Model {
   const g = group()
   const point = (t: number): [number, number, number] => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * sag, from[2] + (to[2] - from[2]) * t]
   for (let k = 0; k < n; k++) {
     const p = point((k + 0.5) / n)
-    g.add(bulb(r, colors[k % colors.length], p[0], p[1] - r, p[2], bright))
+    g.add(bulb(r, colors[k % colors.length], p[0], p[1] - r, p[2], 1.3))
     g.add(bar(point(k / n), point((k + 1) / n), 0.001, C.iron, 4))
   }
   return g
@@ -256,12 +264,5 @@ export const ring = (r: number, thick: number, color: string, x: number, y: numb
 export function lamplight(w: number, h: number, d: number, color: string, x: number, y: number, z: number, bright = 1.2): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow(color, bright))
   mesh.position.set(x, y, z)
-  return mesh
-}
-// A hill that ends at the ground.
-export function mound(color: string, x: number, z: number): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(color))
-  mesh.position.set(x, 0, z)
-  mesh.castShadow = mesh.receiveShadow = true
   return mesh
 }
