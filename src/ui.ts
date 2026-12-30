@@ -1407,9 +1407,9 @@ export class UI {
       this.put(el('.cap', chip), 'Typhoon')
       this.put(el('b', chip), terminal.typhoon ? 'Overhead' : signal !== null ? clock(signal) : 'None')
     } else {
-      warn = terminal.rush
+      warn = terminal.rushHour
       this.put(el('.cap', chip), 'Road')
-      this.put(el('b', chip), terminal.rush ? 'Rush hour' : 'Clear')
+      this.put(el('b', chip), terminal.rushHour ? 'Rush hour' : 'Clear')
     }
     chip.classList.toggle('warn', warn)
     return true
@@ -1483,7 +1483,7 @@ export class UI {
     })
 
     const halt = el('#halt')
-    halt.hidden = !terminal.held
+    halt.hidden = !terminal.stopped
     halt.title = halt.hidden ? '' : terminal.diagnosis().text
 
     const waiting = terminal.waiting
@@ -1690,7 +1690,7 @@ export class UI {
     const folder = this.at[section!]
     const cranes = 1 + levels.crane
     switch (`${section}/${folder}`) {
-      case 'build/berths': return terminal.diagnosis().act === 'wait' && !terminal.held ? terminal.diagnosis().text
+      case 'build/berths': return terminal.diagnosis().act === 'wait' && !terminal.stopped ? terminal.diagnosis().text
         : `${1 + levels.berth} of ${BERTH_X.length} berths open, deep enough for ${deepest(levels.dredge).name} ships.`
       case 'build/cranes': return `${plural(cranes, 'quay crane')} unloading ships.`
       case 'build/tractors': return `${plural(1 + levels.carrier, 'tractor')} for ${plural(cranes, 'crane')}.`

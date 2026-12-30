@@ -18,7 +18,7 @@ import { APRON_Z, BAY_Z, BERTH_X, GATE_STOP_X, GATE_X, GROUND_Y, LANE_EAST, LANE
 import { ROLL } from '../sim/motion'
 import { HOUR, berthsOf, kindOf, type Call, type Fate } from '../sim/port'
 import { Tug, type Station } from '../sim/tug'
-import { BAY_PITCH, Carrier, Truck, Vehicle, overlapping, type Spot } from '../sim/vehicles'
+import { Carrier, STAND_PITCH, Truck, Vehicle, overlapping, type Spot } from '../sim/vehicles'
 import { blockCenter } from '../sim/yard'
 import { C } from '../style'
 import type { Water } from '../water'
@@ -491,17 +491,17 @@ export class Stage {
     this.onRoad.push(vehicle)
   }
   private taken(spot: Spot, by: Vehicle | null): boolean {
-    for (const [vehicle, spots] of this.claims) if (vehicle !== by && spots.some((one) => one.place === spot.place && Math.abs(one.x - spot.x) < BAY_PITCH - 1e-6)) return true
+    for (const [vehicle, spots] of this.claims) if (vehicle !== by && spots.some((one) => one.place === spot.place && Math.abs(one.x - spot.x) < STAND_PITCH - 1e-6)) return true
     const z = spot.place === 'bay' ? BAY_Z : APRON_Z
-    return this.onRoad.some((one) => one !== by && one.group.visible && Math.abs(one.z - z) < 0.05 && Math.abs(one.x - spot.x) < BAY_PITCH - 1e-6)
+    return this.onRoad.some((one) => one !== by && one.group.visible && Math.abs(one.z - z) < 0.05 && Math.abs(one.x - spot.x) < STAND_PITCH - 1e-6)
   }
   // Whether a vehicle could pull in beside a stack.
   private open(by: Vehicle | null): (slot: Slot) => boolean { return (slot) => !this.taken({ x: slot.x, place: 'bay' }, by) }
   private parking(x: number, by: Vehicle | null, clearOf = Infinity): number {
-    const working = (at: number) => Math.abs(at - clearOf) < BAY_PITCH || this.cranes.some((crane) => [crane.task?.x, crane.wants].some((one) => one != null && Math.abs(one - at) < BAY_PITCH))
+    const working = (at: number) => Math.abs(at - clearOf) < STAND_PITCH || this.cranes.some((crane) => [crane.task?.x, crane.wants].some((one) => one != null && Math.abs(one - at) < STAND_PITCH))
     const west = BERTH_X[berthsOf(this.points[QUAY]) - 1] - 1.4, east = BERTH_X[0] + 3.6, from = Math.min(east, Math.max(west, x))
     for (const spare of [true, false]) for (let k = 0; k < 200; k++) {
-      const at = from + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (spare ? BAY_PITCH : BAY_PITCH / 4)
+      const at = from + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (spare ? STAND_PITCH : STAND_PITCH / 4)
       if (at >= west && at <= east && !(spare && working(at)) && !this.taken({ x: at, place: 'quay' }, by)) return at
     }
     return from
@@ -521,7 +521,7 @@ export class Stage {
       if (far < near) [best, near] = [carrier, far]
     }
     if (!best || !this.taken({ x, place: 'quay' }, best)) return best
-    for (const other of this.resting) if (other !== best && other.idle && Math.abs(this.claims.get(other)![0].x - x) < BAY_PITCH) this.park(other, x)
+    for (const other of this.resting) if (other !== best && other.idle && Math.abs(this.claims.get(other)![0].x - x) < STAND_PITCH) this.park(other, x)
     return null
   }
   private assign(carrier: Carrier, x: number, stackX: number): void {

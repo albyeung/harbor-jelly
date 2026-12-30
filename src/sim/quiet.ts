@@ -51,7 +51,7 @@ export class Quiet {
   private stock: number
   private owing = 0
   // The player's own ships that are in, the call each is making and when she is done.
-  private inPort = new Map<number, { call: Call; done: number }>()
+  private inPort = new Map<number, { call: Call; until: number }>()
   // A permit has been earned.
   onPermit: () => void = () => {}
 
@@ -128,7 +128,7 @@ export class Quiet {
     for (const kind of ['prompt', 'late', 'diverted'] as const) {
       for (carry[kind] += view[kind] * dt; carry[kind] >= 1; carry[kind]--) this.judged(kind)
     }
-    this.fit(dt)
+    this.build(dt)
     this.fleet()
     if (this.log) this.follow(this.log, dt)
   }
@@ -141,7 +141,7 @@ export class Quiet {
   }
 
   // Ships being built for the player are worked on whether or not anyone looks.
-  private fit(dt: number): void {
+  private build(dt: number): void {
     for (const { berth, speed } of this.view.yards) {
       const keel = this.port.keels[berth]
       if (!keel) continue
@@ -160,8 +160,8 @@ export class Quiet {
       const visit = this.inPort.get(vessel.id)
       if (!visit) {
         const call = game.hail(vessel, port)
-        this.inPort.set(vessel.id, { call, done: game.time + view.queue * view.turn + this.stay(call) })
-      } else if (game.time >= visit.done) {
+        this.inPort.set(vessel.id, { call, until: game.time + view.queue * view.turn + this.stay(call) })
+      } else if (game.time >= visit.until) {
         this.inPort.delete(vessel.id)
         this.freight(visit.call, 1)
         this.leave(visit.call)

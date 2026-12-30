@@ -284,13 +284,13 @@ export class Crane<S extends Hull = Ship> {
     this.held = meshes
   }
 
-  update(dt: number, cranes: Crane<S>[], index: number, held: boolean): void {
+  update(dt: number, cranes: Crane<S>[], index: number, stopped: boolean): void {
     this.dt = dt
     this.neighbours = [cranes[index - 1] ?? null, cranes[index + 1] ?? null]
     this.waitingForCarrier = false
     const lift = this.boomUp && !this.task && this.tz <= 0 ? LUFF.angle : 0
     this.lift += Math.sign(lift - this.lift) * Math.min(Math.abs(lift - this.lift), LUFF.speed * dt)
-    if (held) return
+    if (stopped) return
     if (this.task) {
       if (this.steps[this.index]()) this.index++
       if (this.index >= this.steps.length) this.task = null

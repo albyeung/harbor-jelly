@@ -24,7 +24,7 @@ const HALF = 0.15
 const WIDE = 0.043
 const GAP = 0.03
 // Two vehicles need their places at least this far apart.
-export const BAY_PITCH = 2 * HALF + GAP + 0.02
+export const STAND_PITCH = 2 * HALF + GAP + 0.02
 // How long a vehicle has to wait to move across lanes before traffic gives way to it.
 const COURTESY = 0.3
 // A vehicle that has not moved for this long, behind one that has not either, is in a knot that will not

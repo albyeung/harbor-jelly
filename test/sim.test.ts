@@ -999,16 +999,16 @@ test('at Los Angeles the hands cost more, the trucks keep to the road, and impor
   // than through the same stretch of the afternoon before.
   const hour = 60
   la.run(4 * hour)
-  expect(la.terminal.rush).toBe(false)
+  expect(la.terminal.rushHour).toBe(false)
   const trucks = () => la.port.stats.trucks
   let mark = trucks()
   la.run(2 * hour)
   const afternoon = trucks() - mark
   la.run(16.2 * hour)
-  expect(la.terminal.rush).toBe(true)
+  expect(la.terminal.rushHour).toBe(true)
   mark = trucks()
   la.run(2 * hour)
-  expect(la.terminal.rush).toBe(true)
+  expect(la.terminal.rushHour).toBe(true)
   expect(trucks() - mark).toBeLessThan(afternoon * 0.6)
 
   // The same port without the long wait for trucks keeps fewer boxes on the ground.
