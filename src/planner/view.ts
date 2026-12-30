@@ -1,56 +1,47 @@
 // The live port in the strip: Málaga as the original game has it, sea, sky, town and all, with the ships and the land side of `stage.ts` in it. This is only a picture. What happens in the port is
 // for `sim/port.ts` to say, four times a second and drawn or not (`main.ts`); here it is drawn, as often as `pace.ts` says and never while nobody can see it.
 import * as THREE from 'three/webgpu'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { city } from '../city'
 import { Crowd, STAND_IN } from '../crowd'
 import { Folk } from '../folk'
 import { Fx } from '../fx'
 import { SMALL } from '../gleam'
 import { buildHarbor, countryOf, type Harbor } from '../harbor'
-import { BLOCK, TERMINAL_X0, TERMINAL_X1 } from '../kit'
+import { ARROWS, BACK, Lens, REACH, ZOOM, pinched } from '../lens'
 import { Life } from '../life'
 import type { Loading } from '../loading'
 import { artOf } from '../malaga/art'
 import '../matte'
 import { cargoMesh } from '../models/cargo'
-import { ribs } from '../models/crate'
 import { SIGNS, lots, partAt } from '../models/parts'
-import { townLevel, townSteps } from '../models/town'
 import { trader } from '../models/traders'
 import { pictures, type Power } from '../pace'
-import { ahead, paints } from '../ready'
-import { movers, walkingCat } from '../rehearsal'
+import { prepare } from '../ready'
+import { rehearse } from '../rehearsal'
 import { BANK } from '../seabed'
 import { Shading, type Eye } from '../shading'
 import { Sharpness } from '../sharpness'
 import { GOODS } from '../sim/balance/goods'
 import { SHIPS } from '../sim/balance/ships'
-import { CATS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing } from '../sim/city'
+import { LEVELS, LEVEL_KINDS, furnish } from '../sim/city'
 import { hourAt } from '../sim/clock'
 import { BEAT, type Company } from '../sim/company'
 import { Game } from '../sim/game'
-import { GROUND_Y, ROAD } from '../sim/layout'
+import { GROUND_Y } from '../sim/layout'
 import type { Fate } from '../sim/port'
-import { YARD_SIZE, blockCenter } from '../sim/yard'
 import { Sky, WEATHERS, forecast, type WeatherName } from '../sky'
 import { unsettle } from '../steady'
-import { C, LIGHT } from '../style'
+import { C } from '../style'
 import { Water } from '../water'
 import { Stage } from './stage'
 import type { Trader } from './trader'
 
-const VIEW = { width: 15, margin: 0.4, height: 2.3, most: 2.7, fov: 12, pitch: 0.42, y: 0.16, z: -0.08, up: 0.45, x: -3.4, strip: 420 }
-const BACK = 1 / (2 * Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)))
-const WEST = BLOCK.x0 - VIEW.margin, FULL = BLOCK.x1 - BLOCK.x0 + VIEW.margin * 2
-const ZOOM = { step: 1.5, most: 4 }
-const REACH = { low: -2.42, high: 3.1 } // The lowest and the highest that any view goes. The whole port just fills it.
+// Where along the quay the view opens, and the height of the picture from which it takes in more.
+const VIEW = { x: -3.4, strip: 420 }
 const LOW = { tall: 1.16, up: 0.1 } // How much more the picture takes in under the planner, and how much lower it looks.
 const DEPTH = 3 // How deep the channel looks. Málaga's is deep from the start.
 // The light way: how many pixels to a point of the page at most, how much smaller the picture of the shadows is each way, and how many milliseconds one serves.
 const LIGHTER = { pixels: 2, shadow: 0.5, stale: 110 }
-const PATIENCE = 90_000 // Milliseconds the loading screen waits for paint at most.
-const clamp = (x: number, from: number, to: number) => Math.min(Math.max(from, to), Math.max(from, x))
 
 // Dollars from which a ship's money is written in gold, and written large.
 const CELEBRATED = { windfall: 250_000, huge: 1_000_000 }
@@ -85,8 +76,7 @@ export const drawable = async (webgl: boolean): Promise<boolean> =>
 export class View {
   readonly stage: Stage
   readonly fx: Fx
-  private readonly scene = new THREE.Scene()
-  private readonly camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.3, 400)
+  private readonly lens: Lens
   private readonly sharpness: Sharpness
   private readonly sky: Sky
   private readonly shading: Shading
@@ -97,13 +87,9 @@ export class View {
   private readonly crowds: Crowd[]
   private readonly art = artOf('malaga')
   private readonly raycaster = new THREE.Raycaster()
-  private readonly eye: Eye = { x: VIEW.x, up: VIEW.up, tall: VIEW.height }
-  private readonly at = { x: VIEW.x, up: VIEW.up }
   // Under the planner the picture is low and wide: it takes in a little more, and most of that is water.
   low = false
-  private near = 0
   private wide = false
-  private moving = false
   private broken = false // Whether the picture under way has not come to its end.
   // Every finger or button that is down on the port, and where.
   private readonly fingers = new Map<number, { x: number; y: number }>()
@@ -113,8 +99,6 @@ export class View {
   private waited = 0
   private touched = performance.now()
   private last = performance.now()
-  private time = 0
-  private ripple = 0
   private fresh = true
   private shadowed = 0
   private of!: Company
@@ -123,32 +107,20 @@ export class View {
   // `canvas` is laid out by the page; the picture is as large as it is.
   static async open(canvas: HTMLCanvasElement, layers: { fx: HTMLElement; spent: HTMLElement; status: HTMLElement; purse: () => HTMLElement }, company: Company, hooks: Hooks, loading: Loading): Promise<View> {
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: hooks.webgl })
-    renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFShadowMap
-    renderer.toneMapping = THREE.NeutralToneMapping
-    await renderer.init()
+    const scene = await prepare(renderer)
     renderer.onDeviceLost = () => hooks.onLost()
-    const view = await new View(renderer, canvas, layers, hooks).build(company, loading)
+    const view = await new View(renderer, scene, canvas, layers, hooks).build(company, loading)
     await view.prime(loading)
     view.begin()
     return view
   }
-  private constructor(private readonly renderer: THREE.WebGPURenderer, private readonly canvas: HTMLCanvasElement, layers: { fx: HTMLElement; spent: HTMLElement; status: HTMLElement; purse: () => HTMLElement }, private readonly hooks: Hooks) {
-    const { scene, camera } = this, { query } = hooks
+  private constructor(private readonly renderer: THREE.WebGPURenderer, private readonly scene: THREE.Scene, private readonly canvas: HTMLCanvasElement, layers: { fx: HTMLElement; spent: HTMLElement; status: HTMLElement; purse: () => HTMLElement }, private readonly hooks: Hooks) {
+    const { query } = hooks
+    this.lens = new Lens(renderer, () => this.size, 1, VIEW.strip)
+    const { camera, at } = this.lens
     this.sharpness = new Sharpness(renderer, () => this.resize(), query.has('sharp') ? Number(query.get('sharp')) : null, hooks.light ? LIGHTER.pixels : undefined)
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
-    scene.environmentIntensity = LIGHT.environmentIntensity
-    // The shader that makes smaller copies of a picture (a ship's name) is one the library waits for: it is had first.
-    const small = document.createElement('canvas')
-    small.width = small.height = 4
-    small.getContext('2d')!.fillRect(0, 0, 4, 4)
-    const texture = new THREE.CanvasTexture(small)
-    texture.colorSpace = THREE.SRGBColorSpace
-    renderer.initTexture(texture)
-    ahead(renderer)
     this.sky = new Sky(scene, camera)
     if (hooks.light) this.sky.sun.shadow.mapSize.multiplyScalar(LIGHTER.shadow)
-    scene.matrixWorldAutoUpdate = false
     this.shading = new Shading(renderer, scene, camera, BACK)
     this.water = new Water(this.art?.water)
     this.life = new Life(this.art)
@@ -157,9 +129,9 @@ export class View {
     this.fx = new Fx(camera, layers.fx, layers.spent, layers.status, layers.purse, canvas, CELEBRATED)
     this.raycaster.layers.enable(STAND_IN)
     this.raycaster.layers.enable(SMALL)
-    if (query.has('zoom')) this.near = Math.log(Number(query.get('zoom'))) / Math.log(ZOOM.step)
-    if (query.has('x')) this.at.x = Number(query.get('x'))
-    if (query.has('up')) this.at.up += Number(query.get('up'))
+    if (query.has('zoom')) this.lens.near = Math.log(Number(query.get('zoom'))) / Math.log(ZOOM.step)
+    at.x = Number(query.get('x') ?? VIEW.x)
+    if (query.has('up')) at.up += Number(query.get('up'))
     this.wide = query.has('wide')
   }
 
@@ -172,8 +144,7 @@ export class View {
     game.active = malaga
     if (town) {
       for (const kind of LEVEL_KINDS) town.levels[kind] = Math.min(LEVELS[kind].max, 8)
-      SIGHTS.forEach(({ id }, k) => town.things.push(thing('sights', k, id, SIGHT_STAGES)))
-      CATS.forEach((id, k) => town.things.push(thing('cats', k, id)))
+      furnish(town)
     }
     city.start(game, { reveal: () => {}, bought: () => {} } as unknown as Parameters<typeof city.start>[1])
     await loading.next('Laying out the land round Málaga', 0.1)
@@ -193,53 +164,18 @@ export class View {
     }
     return this
   }
-  // Draws one picture with everything in it, in view or not and about already or not, so that all of it is on the chip and every kind of paint is mixed before anyone waits for it.
   private async prime(loading: Loading): Promise<void> {
-    const extras = new THREE.ClippingGroup()
-    extras.enabled = false
+    const { scene, folk, crowds, stage } = this, extras: THREE.Object3D[] = []
     for (const kind of SHIPS.keys()) {
       if (kind % 2 === 0) await loading.next('Calling in the ships', 0.62 + 0.01 * kind)
-      extras.add(trader(kind, 1, GOODS.findIndex((good) => good.ship === kind), 0, 'NERJA').body)
+      extras.push(trader(kind, 1, GOODS.findIndex((good) => good.ship === kind), 0, 'NERJA').body)
     }
-    for (let good = 0; good < GOODS.length; good++) extras.add(cargoMesh(good))
-    extras.add(walkingCat())
+    for (let good = 0; good < GOODS.length; good++) extras.push(cargoMesh(good))
     await loading.next('Mixing the paint', 0.72)
     this.scenery(0)
-    const until = performance.now() + PATIENCE
-    for (let round = 0, asked = -1; round < 5 && asked !== paints.asked && performance.now() < until; round++) {
-      asked = paints.asked
-      this.drawAll(extras)
-      while (paints.owing && performance.now() < until) {
-        const mixed = paints.asked - paints.owing
-        await loading.next(`Mixing the paint, ${mixed} of ${paints.asked}`, 0.72 + (0.26 * mixed) / paints.asked)
-        if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }))
-      }
-      await loading.next(loading.words, 0.7)
-    }
+    await rehearse(loading, { scene, folk, crowds, busy: [stage.group, stage.roadside], extras, draw: () => this.draw(true) })
     this.scenery(0)
     this.draw()
-  }
-  private drawAll(extras: THREE.Object3D): void {
-    const [hidden, culled]: THREE.Object3D[][] = [[], []], { scene, stage } = this
-    scene.add(extras)
-    this.folk.rehearse()
-    const walkOns = [stage.group, stage.roadside].map((group) => {
-      const some = movers()
-      group.add(some)
-      return some
-    })
-    scene.updateMatrixWorld()
-    for (const crowd of this.crowds) crowd.update(0, Infinity)
-    scene.traverse((object) => {
-      if (!object.visible) hidden.push(object)
-      if (object.frustumCulled) culled.push(object)
-    })
-    for (const object of hidden) object.visible = true
-    for (const object of culled) object.frustumCulled = false
-    this.draw(true)
-    for (const object of hidden) object.visible = false
-    for (const object of culled) object.frustumCulled = true
-    for (const object of [extras, ...walkOns]) object.removeFromParent()
   }
 
   // ---------------------------------------------------------------- what the port says
@@ -256,26 +192,9 @@ export class View {
 
   // ---------------------------------------------------------------- the camera
 
-  // What the close view takes in: a very wide window sees more than the nominal width, and a narrow one less, or everything in it would be tiny.
-  private get close(): number { return Math.max(VIEW.height, Math.min(VIEW.width / this.camera.aspect, VIEW.most * Math.max(1, this.size.height / VIEW.strip))) }
-  private get full(): number { return Math.max(FULL / this.camera.aspect, VIEW.height) }
-  private get furthest(): number { return Math.min(0, Math.log(this.close / this.full) / Math.log(ZOOM.step)) }
   private goal(): Eye {
-    const out = this.furthest
-    this.near = this.wide ? out : clamp(this.near, out, ZOOM.most)
-    const tall = this.close / ZOOM.step ** this.near, half = (tall * this.camera.aspect) / 2
-    this.at.x = half * 2 >= FULL - 1e-6 ? WEST + FULL / 2 : clamp(this.at.x, WEST + half, WEST + FULL - half)
-    this.at.up = tall >= REACH.high - REACH.low ? REACH.low + tall / 2 : clamp(this.at.up, REACH.low + tall / 2, REACH.high - tall / 2)
-    return { x: this.at.x, up: this.low ? Math.max(this.at.up - LOW.up, REACH.low + (tall * LOW.tall) / 2) : this.at.up, tall: tall * (this.low ? LOW.tall : 1) }
-  }
-  private aim(): void {
-    const { camera, eye } = this, { width, height } = this.size
-    camera.aspect = width / height
-    const distance = eye.tall * BACK, [sin, cos] = [Math.sin(VIEW.pitch), Math.cos(VIEW.pitch)], [y, z] = [VIEW.y + eye.up * cos, VIEW.z - eye.up * sin]
-    camera.position.set(eye.x, y + sin * distance, z + cos * distance)
-    camera.lookAt(eye.x, y, z)
-    camera.updateProjectionMatrix()
-    ribs(eye.tall / (height * this.renderer.getPixelRatio()))
+    const own = this.lens.own(this.wide)
+    return this.low ? { x: own.x, up: Math.max(own.up - LOW.up, REACH.low + (own.tall * LOW.tall) / 2), tall: own.tall * LOW.tall } : own
   }
   private get size(): { width: number; height: number } { return { width: Math.max(1, this.canvas.clientWidth), height: Math.max(1, this.canvas.clientHeight) } }
   resize(): void {
@@ -283,34 +202,28 @@ export class View {
     this.sharpness.apply()
     this.renderer.setSize(width, height, false)
     unsettle()
-    this.camera.aspect = width / height
+    this.lens.camera.aspect = width / height
     this.approach(1)
   }
   private approach(share: number): void {
-    const { eye } = this, to = this.goal()
-    this.moving = this.fingers.size > 0 || Math.abs(to.x - eye.x) + Math.abs(to.up - eye.up) > eye.tall * 0.002 || Math.abs(to.tall / eye.tall - 1) > 0.002
-    for (const key of ['x', 'up', 'tall'] as const) eye[key] += (to[key] - eye[key]) * share
-    this.aim()
-    this.sky?.follow(eye)
+    this.lens.approach(this.goal(), share, this.fingers.size > 0)
+    this.sky?.follow(this.lens.eye)
   }
   slide(right: number, up: number): void {
-    this.at.x += right * this.eye.tall
-    this.at.up += up * this.eye.tall
+    const { at, eye } = this.lens
+    at.x += right * eye.tall
+    at.up += up * eye.tall
   }
   // Nearer or further by so many steps, keeping what lies under this point of the picture where it is.
   zoom(steps: number, x = this.size.width / 2, y = this.size.height / 2): void {
-    const before = this.goal(), { width, height } = this.size
-    this.wide = false
-    this.near = clamp(this.near + steps, this.furthest, ZOOM.most)
-    this.wide = this.near <= this.furthest + 0.01
-    const gained = before.tall - this.goal().tall
-    this.at.x += (x / width - 0.5) * this.camera.aspect * gained
-    this.at.up += (0.5 - y / height) * gained
+    const before = this.goal().tall
+    this.wide = this.lens.step(steps)
+    this.lens.keep(this.lens.at, before - this.goal().tall, x, y)
   }
-  zooms(by: number): boolean { return by > 0 ? this.near < ZOOM.most : !this.wide }
+  zooms(by: number): boolean { return by > 0 ? this.lens.near < ZOOM.most : !this.wide }
   // Where a point of the world is on the page.
   spot(at: THREE.Vector3): { x: number; y: number; within: boolean } {
-    const p = at.clone().project(this.camera), box = this.canvas.getBoundingClientRect()
+    const p = at.clone().project(this.lens.camera), box = this.canvas.getBoundingClientRect()
     return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height, within: Math.abs(p.x) < 1 && Math.abs(p.y) < 1.02 }
   }
   // The colour of the sky at the upper edge of the picture.
@@ -322,7 +235,7 @@ export class View {
 
   private under(x: number, y: number): Target | null {
     const box = this.canvas.getBoundingClientRect()
-    this.raycaster.setFromCamera(new THREE.Vector2(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1), this.camera)
+    this.raycaster.setFromCamera(new THREE.Vector2(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1), this.lens.camera)
     const { stage } = this, [hit] = this.raycaster.intersectObjects([stage.fleet, stage.group, stage.grounds.group, this.harbor.group], true).filter(({ object }) => object.visible)
     if (!hit) return null
     const ship = stage.ships.find(({ group }) => {
@@ -366,17 +279,16 @@ export class View {
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (event) => { this.fingers.delete(event.pointerId) })
     canvas.addEventListener('click', (event) => { if (this.dragged < 6) this.hooks.onPick(this.under(event.clientX, event.clientY), event.clientX, event.clientY) })
     canvas.addEventListener('wheel', (event) => {
-      // Two fingers move the view whichever way they go. A pinch, which comes as a wheel turned with Control held, zooms.
       event.preventDefault()
-      const box = canvas.getBoundingClientRect(), { height } = this.size
-      if (event.ctrlKey || event.metaKey) this.zoom(-event.deltaY * (Math.abs(event.deltaY) < 50 ? 0.02 : 0.005), event.clientX - box.left, event.clientY - box.top)
+      const box = canvas.getBoundingClientRect(), { height } = this.size, steps = pinched(event)
+      if (steps !== null) this.zoom(steps, event.clientX - box.left, event.clientY - box.top)
       else this.slide(event.deltaX / height, -event.deltaY / height)
     }, { passive: false })
     new ResizeObserver(() => this.resize()).observe(canvas)
   }
   key(key: string): boolean {
-    const [right, up] = ({ ArrowLeft: [-0.6, 0], ArrowRight: [0.6, 0], ArrowUp: [0, 0.2], ArrowDown: [0, -0.2] } as Record<string, [number, number]>)[key] ?? [0, 0]
-    if (right || up) this.slide(right, up)
+    const way = ARROWS[key]
+    if (way) this.slide(...way)
     else if (key === '+' || key === '=') this.zoom(1)
     else if (key === '-') this.zoom(-1)
     else return false
@@ -396,8 +308,8 @@ export class View {
     void this.renderer.setAnimationLoop((now) => this.frame(now))
   }
   private frame(now: number): void {
-    const elapsed = (now - this.last) / 1000, fixed = Number(this.hooks.query.get('pictures'))
-    const rate = this.moving ? 60 : fixed || pictures({ moving: false, touched: (now - this.touched) / 1000 }, this.hooks.power())
+    const elapsed = (now - this.last) / 1000, { moving } = this.lens
+    const rate = (!moving && Number(this.hooks.query.get('pictures'))) || pictures({ moving, touched: (now - this.touched) / 1000 }, this.hooks.power())
     if (elapsed < 1 / rate - 0.002 || document.hidden) return
     this.last = now
     // The last picture broke off with an error. That has been told by now, and what is on the stage only acts out the numbers: it is put in order from them, or the same would
@@ -423,9 +335,9 @@ export class View {
     this.hooks.onPoint(target, this.pointer.x, this.pointer.y)
   }
   private draw(all = false): void {
-    const { scene, camera, eye, sky } = this
+    const { scene, sky, lens } = this, { camera, eye } = lens
     scene.updateMatrixWorld()
-    if (!all) for (const crowd of this.crowds) crowd.update(eye.x, (eye.tall * camera.aspect) / 2)
+    if (!all) for (const crowd of this.crowds) crowd.update(eye.x, lens.span / 2)
     if (this.hooks.light || this.hooks.query.has('flat')) {
       const now = performance.now()
       if (all || now - this.shadowed > LIGHTER.stale) {
@@ -437,60 +349,27 @@ export class View {
     this.shading.draw(eye, sky.sun, { all, racing: false, strained: this.sharpness.strained })
   }
   private scenery(dt: number): void {
-    const { eye, camera, water, harbor, stage, sky, art } = this, { query } = this.hooks, { town } = harbor
-    this.time += dt
+    const { lens, water, harbor, stage, sky, art } = this, { query } = this.hooks
     const played = (this.of.beats * BEAT) / 1000
     const weather = (query.get('weather') as WeatherName | null) ?? forecast(played, 'sunbelt', 0), hour = query.has('hour') ? Number(query.get('hour')) % 24 : hourAt(played)
-    const span = eye.tall * camera.aspect
-    sky.update(dt, hour, WEATHERS[weather], { x: eye.x, span, tall: eye.tall }, water, 'sunbelt', art, this.fresh)
+    const view = { x: lens.eye.x, span: lens.span, tall: lens.eye.tall }
+    sky.update(dt, hour, WEATHERS[weather], view, water, 'sunbelt', art, this.fresh)
     this.fresh = false
-    const storm = sky.weather.gloom > 0.5
-    if (this.time > this.ripple) {
-      this.ripple = this.time + (storm ? 0.08 : 0.5 + Math.random() * 1.5)
-      water.disturb(BLOCK.x0 + 0.5 + Math.random() * (BLOCK.x1 - BLOCK.x0 - 1), 0.1 + Math.random() * 0.95, (Math.random() - 0.5) * (storm ? 0.05 : 0.02), 0.2)
-    }
+    water.stir(dt, sky.weather.gloom > 0.5)
     water.update(dt)
     stage.update(dt)
     stage.draw(dt)
     water.dredge(DEPTH)
     harbor.dredge(DEPTH)
-    harbor.far.visible = this.overlooks(BANK.shore, 0.4)
+    harbor.far.visible = lens.overlooks(BANK.shore, 0.4)
     this.life.update(dt, sky.night)
-    town.update(dt)
     city.update(dt, (x, z) => water.height(x, z))
-    const { blocks } = stage.stacks, state = city.state && stage.grounds.state, wet = weather === 'rain' || weather === 'storm', half = span / 2 + 0.6
+    harbor.update(dt, water, city.has('farola') ? city.lantern : null)
+    const { blocks } = stage.stacks, state = city.state && stage.grounds.state
     this.folk.update(dt, {
-      state: state && `${blocks}|${city.state}|${state}`, roots: [harbor.group, stage.grounds.group, city.group],
-      lie: {
-        level: (x, z) => (x > TERMINAL_X1 ? townLevel(true, x, z) : z < BLOCK.z0 ? 0.34 : GROUND_Y),
-        road: (x, z) => (x > TERMINAL_X1 ? z > ROAD.z0 && z < ROAD.z1 : x > TERMINAL_X0 && z > -0.86 && z < -0.24),
-        taken: (x, z) => z < -0.8 && z > -1.54 && blocks.some((block) => Math.abs(blockCenter(block) - x) < YARD_SIZE.x / 2 + 0.03),
-        steps: townSteps(true),
-      },
-      skip: (object) => object === harbor.far || !!object.userData.cat || object.userData.item?.kind === 'cats' || object.userData.item?.kind === 'boats',
+      state: state && `${blocks}|${city.state}|${state}`, roots: [harbor.group, stage.grounds.group, city.group], far: harbor.far, blocks, own: true,
       terminal: { roadClear: (x0, x1, seconds) => stage.roadClear(x0, x1, seconds), worked: [], yard: { blocks: [], slotPos: () => new THREE.Vector3(), colX: () => 0, height: () => 0, wanted: () => false } },
-      strays: city.strays, crowd: Math.round(city.draw * (1 - sky.night * 0.65) * (wet ? 0.3 : 1)), from: eye.x - half, to: eye.x + half,
+      strays: city.strays, draw: city.draw, night: sky.night, wet: weather === 'rain' || weather === 'storm', view,
     })
-    // The plain lighthouse makes way for the town's own.
-    if (town.light) {
-      const own = city.has('farola')
-      town.light.visible = town.lamp.visible = !own
-      town.beam.group.position.copy(own ? city.lantern : town.lamp.position)
-    }
-    town.beam.update(dt)
-    town.lamp.rotation.y += dt * 0.9
-    for (const spinner of town.spinners) spinner.object.rotation.z += dt * spinner.speed
-    for (const { object, x, z: at, span: long } of [...harbor.floaters, ...town.floaters]) {
-      const z = at + (object.parent?.position.z ?? 0)
-      object.position.set(x, water.height(x, z), at)
-      object.rotation.z = Math.atan2(water.height(x + long, z) - water.height(x - long, z), long * 2)
-    }
-  }
-  private readonly edge = new THREE.Vector3()
-  // Whether the lower edge of the picture takes in what stands so high at such a depth.
-  private overlooks(z: number, high: number): boolean {
-    const { edge, camera } = this
-    edge.set(0, -1, 0.5).unproject(camera).sub(camera.position)
-    return camera.position.z + (edge.z * (high - camera.position.y)) / edge.y > z
   }
 }

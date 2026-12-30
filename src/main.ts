@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { Fx, WINDFALL } from './fx'
 import { buildHarbor, countryOf, type Harbor } from './harbor'
 import { Loading } from './loading'
-import { fleetOf, movers, walkingCat } from './rehearsal'
+import { fleetOf, rehearse } from './rehearsal'
 import { artOf, type Art } from './malaga/art'
-import { BLOCK, TERMINAL_X0, TERMINAL_X1, discard } from './kit'
+import { discard } from './kit'
+import { ARROWS, BACK, FULL, Lens, WEST, ZOOM, clamp, level, pinched } from './lens'
 import { Life } from './life'
 import { Events } from './sim/events'
 import { WARES, type WareId } from './sim/wares'
@@ -21,24 +21,20 @@ import { Crowd, STAND_IN } from './crowd'
 import { Sharpness } from './sharpness'
 import { SMALL } from './gleam'
 import { BANK } from './seabed'
-import { ribs } from './models/crate'
-import { Shading } from './shading'
+import { Shading, type Eye } from './shading'
 import { unsettle } from './steady'
-import { LIGHT } from './style'
 import { PANEL, UI, type Look } from './ui'
 import { forgetShores } from './shore'
 import { Water } from './water'
 import { city } from './city'
 import { Folk, type Stray } from './folk'
 import { stroller } from './malaga/cats'
-import { CAT_SIZE, townLevel, townSteps } from './models/town'
-import { GROUND_Y, ROAD } from './sim/layout'
+import { CAT_SIZE } from './models/town'
 import { random } from './sim/random'
 import { Ledger } from './sim/ledger'
-import { YARD_SIZE, blockCenter } from './sim/yard'
-import { CATS, LEVELS, LEVEL_KINDS, SIGHTS, SIGHT_STAGES, thing } from './sim/city'
+import { LEVELS, LEVEL_KINDS, furnish } from './sim/city'
 import './matte'
-import { ahead, owed as brewing, paints } from './ready'
+import { owed as brewing, paints, prepare } from './ready'
 import { pictures, type Power } from './pace'
 
 const FRAME = 1 / 30
@@ -51,13 +47,6 @@ const SAVE_GAP = 2000
 // How far the game may be behind the clock and still catch up in full sight, coins and all. Further behind it does so as it does unseen, for
 // this many milliseconds of each picture.
 const BEHIND = { steps: 12, budget: 20 }
-// The view the game opens on. From there the player drags it anywhere and zooms from one worker to the whole port. While the
-// panel is open the camera goes to whatever the open folder is about.
-const VIEW = { width: 15, margin: 0.4, height: 2.3, fov: 12, pitch: 0.42, y: 0.16, z: -0.08, up: 0.45 }
-// How far back from what it looks at the camera stands, for each unit of height it takes in.
-const BACK = 1 / (2 * Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)))
-const WEST = BLOCK.x0 - VIEW.margin
-const FULL_WIDTH = BLOCK.x1 - BLOCK.x0 + VIEW.margin * 2
 const WIPE_HALF = 300
 // How many ports keep their scenery: the one on screen and the last one visited.
 const DRESSED = 2
@@ -74,11 +63,6 @@ const fixed = Number(params.get('pictures'))
 const desk = (window as { desk?: { power: () => Power } }).desk
 const given = params.get('power')?.split(',')
 const power = (): Power => given ? { battery: given.includes('battery'), away: given.includes('away') } : desk?.power() ?? { battery: false, away: false }
-// ?zoom=<n> brings the close view n times nearer, for looking at models.
-const zoom = Number(params.get('zoom') ?? 1)
-VIEW.width /= zoom
-VIEW.height /= zoom
-
 // Everything below that says `await loading.next` is done while the loading screen is up, and is what takes the time.
 const loading = new Loading()
 await loading.next('Waking up the harbour', 0.03)
@@ -90,62 +74,30 @@ const renderer = new THREE.WebGPURenderer({
 })
 // ?sharp=<share> holds the sharpness of the picture at that share of the screen's own.
 const sharpness = new Sharpness(renderer, () => resize(), params.has('sharp') ? Number(params.get('sharp')) : null)
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = THREE.PCFShadowMap
-renderer.toneMapping = THREE.NeutralToneMapping
 document.body.prepend(renderer.domElement)
-await renderer.init()
+const scene = await prepare(renderer)
 
-const scene = new THREE.Scene()
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
-scene.environmentIntensity = LIGHT.environmentIntensity
-// The shader that makes smaller copies of a picture (a ship's name, a number on the quay) is one the library waits for: it is had first.
-{
-  const small = document.createElement('canvas')
-  small.width = small.height = 4
-  small.getContext('2d')!.fillRect(0, 0, 4, 4)
-  const texture = new THREE.CanvasTexture(small)
-  texture.colorSpace = THREE.SRGBColorSpace
-  renderer.initTexture(texture)
-}
-ahead(renderer)
-
-const camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.3, 400)
-// Where the player has taken the view: along the quay, and up or down the picture, both in world units. Nothing else ever moves it.
-// Then how far they have dragged away from where an open folder looks.
-const view = { x: 0, up: VIEW.up }
+// From the view the game opens on the player drags it anywhere and zooms from one worker to the whole port. While the panel is open the camera goes to
+// whatever the open folder is about. ?zoom=<n> brings the close view n times nearer, for looking at models.
+const lens = new Lens(renderer, () => ({ width: window.innerWidth, height: window.innerHeight }), Number(params.get('zoom') ?? 1))
+const { camera, eye } = lens
+// How far the player has dragged away from where an open folder looks, and how many steps they have zoomed in on it. Both start afresh with each folder.
 const pan = { x: 0, up: 0 }
-let looking = ''
-// How many steps the player has zoomed in, or out if it is below nothing: on their own view, which goes out as far as the whole
-// port, and on what an open folder looks at. The latter starts afresh with each folder.
-const ZOOM = { step: 1.5, most: 4, out: 2 }
-let near = 0
 let nearer = 0
-// Where the camera is now: the middle of the picture, how far it is moved up, and the height it takes in.
-const cam = { x: 0, up: VIEW.up, tall: VIEW.height }
-// The lowest and the highest that any view reaches. The whole port just fills it.
-const REACH = { low: -2.42, high: 3.1 }
-// What the close view really shows: a very wide window sees more than the nominal width, and a narrow one less, or
-// everything in it would be tiny.
-const closeHeight = () => Math.max(VIEW.height, Math.min(VIEW.width / camera.aspect, 2.7 / zoom))
-const fullHeight = () => Math.max(FULL_WIDTH / camera.aspect, VIEW.height)
-// The furthest out the player's own view goes, in steps.
-const furthest = () => Math.min(0, Math.log(closeHeight() / fullHeight()) / Math.log(ZOOM.step))
-const clamp = (x: number, from: number, to: number) => Math.min(Math.max(from, to), Math.max(from, x))
-const level = (up: number, tall: number) => (tall >= REACH.high - REACH.low ? REACH.low + tall / 2 : clamp(up, REACH.low + tall / 2, REACH.high - tall / 2))
-interface Frame { x: number; up: number; tall: number }
+let looking = ''
+// How many steps out they may go from it.
+const OUT = 4
 // Where the camera belongs: at the open folder's subject, in the part of the strip that the panel leaves clear, or
 // else wherever the player has put it.
-function goal(look: Look | null): Frame {
-  const { aspect } = camera
+function goal(look: Look | null): Eye {
   if (look) {
     if (look.key !== looking) pan.x = pan.up = nearer = 0
     looking = look.key
-    const tall = Math.min(fullHeight(), look.tall / ZOOM.step ** nearer)
-    const wide = tall * aspect
+    const tall = Math.min(lens.full, look.tall / ZOOM.step ** nearer)
+    const wide = tall * camera.aspect
     const covered = (PANEL / window.innerWidth) * wide
     const from = WEST + wide / 2 - covered
-    const to = Math.max(from, WEST + FULL_WIDTH - wide / 2)
+    const to = Math.max(from, WEST + FULL - wide / 2)
     const at = look.x - covered / 2
     pan.x = clamp(pan.x, from - clamp(at, from, to), to - clamp(at, from, to))
     const up = -look.shift * look.tall
@@ -153,43 +105,19 @@ function goal(look: Look | null): Frame {
     return { x: clamp(at, from, to) + pan.x, up: up + pan.up, tall }
   }
   looking = ''
-  const out = furthest()
-  near = game.wide ? out : clamp(near, out, ZOOM.most)
-  const tall = closeHeight() / ZOOM.step ** near
-  const half = (tall * aspect) / 2
-  view.x = half * 2 >= FULL_WIDTH - 1e-6 ? WEST + FULL_WIDTH / 2 : clamp(view.x, WEST + half, WEST + FULL_WIDTH - half)
-  view.up = level(view.up, tall)
-  return { x: view.x, up: view.up, tall }
-}
-// The camera always looks the same way and is only ever moved: along the quay, up and down the picture, nearer and further off.
-function aim(): void {
-  camera.aspect = window.innerWidth / window.innerHeight
-  const distance = cam.tall * BACK
-  const [sin, cos] = [Math.sin(VIEW.pitch), Math.cos(VIEW.pitch)]
-  const [y, z] = [VIEW.y + cam.up * cos, VIEW.z - cam.up * sin]
-  camera.position.set(cam.x, y + sin * distance, z + cos * distance)
-  camera.lookAt(cam.x, y, z)
-  camera.updateProjectionMatrix()
-  ribs(cam.tall / (window.innerHeight * renderer.getPixelRatio()))
-}
-// Whether the lower edge of the picture takes in what stands so high at such a depth.
-const edge = new THREE.Vector3()
-function overlooks(z: number, high: number): boolean {
-  edge.set(0, -1, 0.5).unproject(camera).sub(camera.position)
-  return camera.position.z + (edge.z * (high - camera.position.y)) / edge.y > z
+  return lens.own(game.wide)
 }
 function resize(): void {
   // The strip may have been moved to another screen.
   sharpness.apply()
   renderer.setSize(window.innerWidth, window.innerHeight)
   unsettle()
-  aim()
+  lens.aim()
 }
 window.addEventListener('resize', resize)
 resize()
 
 const sky = new Sky(scene, camera)
-scene.matrixWorldAutoUpdate = false
 
 // Dev switches: ?fresh ignores the save, ?money=N, ?events for frequent events, ?speed=N, ?ff=seconds,
 // ?panel=build, ?levels=max, ?ports=2 owns every port, ?port=1 starts on the second one, ?wide shows the whole
@@ -248,15 +176,12 @@ if (params.has('town')) for (const { id, max } of TOWN) game.port.levels[id] = M
 if (params.has('town') && game.port.city) {
   const n = Number(params.get('town'))
   for (const kind of LEVEL_KINDS) game.port.city.levels[kind] = Math.max(1, Math.min(LEVELS[kind].max, n))
-  if (n >= 8) {
-    SIGHTS.forEach(({ id }, k) => game.port.city!.things.push(thing('sights', k, id, SIGHT_STAGES)))
-    CATS.forEach((id, k) => game.port.city!.things.push(thing('cats', k, id)))
-  }
+  if (n >= 8) furnish(game.port.city)
 }
 if (params.has('wide')) game.wide = true
-if (params.has('x')) view.x = Number(params.get('x'))
+if (params.has('x')) lens.at.x = Number(params.get('x'))
 // ?up=<n> looks that much further up the picture than usual, or down.
-if (params.has('up')) view.up += Number(params.get('up'))
+if (params.has('up')) lens.at.up += Number(params.get('up'))
 
 const fx = new Fx(camera, document.getElementById('fx')!, document.getElementById('spent')!, document.getElementById('hud')!, () => document.querySelector<HTMLElement>('#cash .coin')!)
 
@@ -422,8 +347,6 @@ const enqueue = (port: Port) => (call: Call) => (worldOf(port)?.terminal ?? quie
 const events = new Events(game, (at = game.port.def.id) => game.owned.filter(({ def }) => def.id === at).map((port) => ({ port, terminal: { enqueue: enqueue(port) } })), params.has('events'))
 if (game.awayNote) events.announce(game.awayNote)
 
-let time = 0
-let nextRipple = 0
 // ?hour=<0 to 24> and ?weather=<clear|fair|overcast|rain|mist|storm> hold the sky still, for looking at it.
 const fixedHour = params.has('hour') ? Number(params.get('hour')) % 24 : null
 const fixedWeather = params.get('weather') as WeatherName | null
@@ -486,32 +409,24 @@ function update(dt: number): void {
 
 // Everything round the port that is only there to be looked at. `played` is how much of the game's own time went by in it.
 function scenery(dt: number, played = dt): void {
-  time += dt
   const speed = dt > 0 ? played / dt : 1
   const here = worldOf(game.port)
   const harbor = here.harbor!
   // Days that pass in seconds would only flicker, so the sky is held at noon.
   const racing = game.speed >= 100
+  const view = { x: eye.x, span: lens.span, tall: eye.tall }
   // A storm is the game's doing. All other weather is only scenery, and each port has its own.
   // A typhoon on its way clouds over and brings rain ahead of it.
   const weather = here.terminal.storm ? 'storm' : here.terminal.signal !== null ? 'rain'
     : fixedWeather ?? (racing ? 'fair' : undefined) ?? forecast(game.time, here.port.def.look, game.ports.indexOf(here.port))
-  sky.update(dt, fixedHour ?? (racing ? 13 : hourAt(game.time)), WEATHERS[weather], {
-    x: cam.x, span: cam.tall * camera.aspect, tall: cam.tall,
-  }, here.water, here.port.def.look, here.art, skyOver !== here.port, speed)
+  sky.update(dt, fixedHour ?? (racing ? 13 : hourAt(game.time)), WEATHERS[weather], view, here.water, here.port.def.look, here.art, skyOver !== here.port, speed)
   skyOver = here.port
-  const storm = sky.weather.gloom > 0.5
-  if (time > nextRipple) {
-    nextRipple = time + (storm ? 0.08 : 0.5 + Math.random() * 1.5)
-    const size = storm ? 0.05 : 0.02
-    const x = BLOCK.x0 + 0.5 + Math.random() * (BLOCK.x1 - BLOCK.x0 - 1)
-    here.water.disturb(x, 0.1 + Math.random() * 0.95, (Math.random() - 0.5) * size, 0.2)
-  }
+  here.water.stir(dt, sky.weather.gloom > 0.5)
   here.water.update(dt)
   here.terminal.show(dt)
   here.water.dredge(here.terminal.depth)
   harbor.dredge(here.terminal.depth)
-  harbor.far.visible = overlooks(BANK.shore, 0.4)
+  harbor.far.visible = lens.overlooks(BANK.shore, 0.4)
   here.life.update(dt, sky.night)
   const { town } = harbor
   const steps = here.port.scenery
@@ -521,27 +436,20 @@ function scenery(dt: number, played = dt): void {
     const at = town.grow(steps, news.id)
     if (at) here.terminal.onBuilt(at)
   }
-  town.update(dt)
   city.update(dt, (x, z) => here.water.height(x, z))
-  mingle(dt, here, sky.night, weather)
-  // The plain lighthouse stands until the town has its own.
-  if (town.light) {
-    const own = city.has('farola')
-    town.light.visible = town.lamp.visible = !own
-    town.beam.group.position.copy(own ? city.lantern : town.lamp.position)
-  }
-  town.beam.update(dt * hurry(speed))
-  town.lamp.rotation.y += dt * 0.9
-  for (const spinner of town.spinners) spinner.object.rotation.z += dt * spinner.speed
-  for (const f of [...harbor.floaters, ...town.floaters]) {
-    // The town's boats are given in the town's own measures.
-    const z = f.z + (f.object.parent?.position.z ?? 0)
-    f.object.position.set(f.x, here.water.height(f.x, z), f.z)
-    f.object.rotation.z = Math.atan2(here.water.height(f.x + f.span, z) - here.water.height(f.x - f.span, z), f.span * 2)
-  }
+  harbor.update(dt, here.water, city.has('farola') ? city.lantern : null, dt * hurry(speed))
+  const own = here.port.city !== null
+  const { blocks } = here.terminal.yard
+  const state = own ? city.state : town.state
+  folk.update(dt, {
+    state: state && `${here.port.def.id}|${blocks}|${state}`, roots: own ? [harbor.group, city.group] : [harbor.group], far: harbor.far, blocks, own,
+    terminal: here.terminal, strays: own ? city.strays : town.cats.map(strayOf),
+    draw: own ? city.draw : 8 + Object.values(here.port.scenery).reduce((n, step) => n + step, 0) * 0.5,
+    night: sky.night, wet: weather === 'rain' || weather === 'storm', view,
+  })
 }
 
-// Lets people and cats out. The cats of a town drawn before Málaga's are parts of its steps.
+// The cats of a town drawn before Málaga's are parts of its steps.
 const strays = new WeakMap<THREE.Group, Stray>()
 function strayOf(root: THREE.Group): Stray {
   let one = strays.get(root)
@@ -559,31 +467,6 @@ function strayOf(root: THREE.Group): Stray {
   }
   return one
 }
-function mingle(dt: number, here: Working, night: number, weather: string): void {
-  const { town, group, far } = here.harbor!
-  const own = here.port.city !== null
-  const { blocks } = here.terminal.yard
-  const state = own ? city.state : town.state
-  const half = (cam.tall * camera.aspect) / 2 + 0.6
-  const wet = weather === 'rain' || weather === 'storm'
-  folk.update(dt, {
-    state: state && `${here.port.def.id}|${blocks}|${state}`,
-    roots: own ? [group, city.group] : [group],
-    lie: {
-      level: (x, z) => (x > TERMINAL_X1 ? townLevel(own, x, z) : z < BLOCK.z0 ? (here.art ? 0.34 : 0.3) : GROUND_Y),
-      road: (x, z) => (x > TERMINAL_X1 ? z > ROAD.z0 && z < ROAD.z1 : x > TERMINAL_X0 && z > -0.86 && z < -0.24),
-      taken: (x, z) => z < -0.8 && z > -1.54 && blocks.some((block) => Math.abs(blockCenter(block) - x) < YARD_SIZE.x / 2 + 0.03),
-      steps: townSteps(own),
-    },
-    skip: (object) => object === far || !!object.userData.cat || object.userData.item?.kind === 'cats' || object.userData.item?.kind === 'boats',
-    terminal: here.terminal,
-    strays: own ? city.strays : town.cats.map(strayOf),
-    // Fewer are about at night, and hardly anyone in the rain.
-    crowd: Math.round((own ? city.draw : 8 + Object.values(here.port.scenery).reduce((n, step) => n + step, 0) * 0.5) * (1 - night * 0.65) * (wet ? 0.3 : 1)),
-    from: cam.x - half, to: cam.x + half,
-  })
-}
-
 // Dragging the world takes the view along with it, whichever way. A press on the water also leaves a ripple.
 const raycaster = new THREE.Raycaster()
 raycaster.layers.enable(STAND_IN)
@@ -602,22 +485,16 @@ function splash(e: PointerEvent): void {
 }
 // Moves the view by these shares of the strip's height. The camera eases after it.
 function slide(right: number, up: number): void {
-  const at = ui.managing ? pan : view
-  at.x += right * cam.tall
-  at.up += up * cam.tall
+  const at = ui.managing ? pan : lens.at
+  at.x += right * eye.tall
+  at.up += up * eye.tall
 }
 // Zooms by so many steps, or parts of one, keeping what lies under this point of the window where it is.
 function zoomBy(steps: number, x = window.innerWidth / 2, y = window.innerHeight / 2): void {
-  const before = goal(ui.look)
-  if (ui.managing) nearer = clamp(nearer + steps, -ZOOM.out * 2, ZOOM.most)
-  else {
-    near = clamp(near + steps, furthest(), ZOOM.most)
-    game.wide = near <= furthest() + 0.01
-  }
-  const gained = before.tall - goal(ui.look).tall
-  const at = ui.managing ? pan : view
-  at.x += (x / window.innerWidth - 0.5) * camera.aspect * gained
-  at.up += (0.5 - y / window.innerHeight) * gained
+  const before = goal(ui.look).tall
+  if (ui.managing) nearer = clamp(nearer + steps, -OUT, ZOOM.most)
+  else game.wide = lens.step(steps)
+  lens.keep(ui.managing ? pan : lens.at, before - goal(ui.look).tall, x, y)
 }
 const canvas = renderer.domElement
 // The pointer's last position while it is held down on the world, and how far it has travelled since the press.
@@ -677,16 +554,16 @@ canvas.addEventListener('click', (e) => {
   else ui.dismiss()
 })
 canvas.addEventListener('wheel', (e) => {
-  // Two fingers move the view whichever way they go. A pinch, which comes as a wheel turned with Control held, zooms.
   e.preventDefault()
-  if (e.ctrlKey || e.metaKey) zoomBy(-e.deltaY * (Math.abs(e.deltaY) < 50 ? 0.02 : 0.005), e.clientX, e.clientY)
+  const steps = pinched(e)
+  if (steps !== null) zoomBy(steps, e.clientX, e.clientY)
   else slide(e.deltaX / window.innerHeight, -e.deltaY / window.innerHeight)
 }, { passive: false })
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || loading.open) return
   if (ui.key(e.key)) return
-  const [right, up] = ({ ArrowLeft: [-0.6, 0], ArrowRight: [0.6, 0], ArrowUp: [0, 0.2], ArrowDown: [0, -0.2] } as Record<string, [number, number]>)[e.key] ?? [0, 0]
-  if (right || up) slide(right, up)
+  const way = ARROWS[e.key]
+  if (way) slide(...way)
   if (e.key === '+' || e.key === '=') zoomBy(1)
   if (e.key === '-') zoomBy(-1)
 })
@@ -696,12 +573,12 @@ const shading = new Shading(renderer, scene, camera, BACK)
 function draw(all = false): void {
   // Once for the whole frame: the renderer would do it again for each of the pictures it takes.
   scene.updateMatrixWorld()
-  if (!all) for (const crowd of worldOf(game.port).crowds) crowd.update(cam.x, (cam.tall * camera.aspect) / 2)
+  if (!all) for (const crowd of worldOf(game.port).crowds) crowd.update(eye.x, lens.span / 2)
   if (params.has('flat')) {
     sky.sun.shadow.needsUpdate = true
     return void renderer.render(scene, camera)
   }
-  shading.draw(cam, sky.sun, { all, racing: game.speed > 1, strained: sharpness.strained })
+  shading.draw(eye, sky.sun, { all, racing: game.speed > 1, strained: sharpness.strained })
 }
 
 const fastForward = Number(params.get('ff') ?? 0)
@@ -759,8 +636,8 @@ function uncover(): void {
 
 // Whether there is anything left to zoom in (1) or out (-1). Out goes as far as the whole port.
 function zooms(by: number, managing: boolean): boolean {
-  if (managing) return by > 0 ? nearer < ZOOM.most : cam.tall < fullHeight() * 0.98 && nearer > -ZOOM.out * 2
-  return by > 0 ? near < ZOOM.most : !game.wide
+  if (managing) return by > 0 ? nearer < ZOOM.most : eye.tall < lens.full * 0.98 && nearer > -OUT
+  return by > 0 ? lens.near < ZOOM.most : !game.wide
 }
 
 const ui = new UI(game, events, fx, {
@@ -794,15 +671,10 @@ const ui = new UI(game, events, fx, {
 }, { open: params.get('panel'), hover: params.get('hover'), pick: params.get('pick'), alerts: !fresh })
 fx.enabled = true
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-// The view is being dragged or is on its way somewhere.
-let moving = false
 // Brings the camera this much of the way to where it belongs.
 function approach(share: number): void {
-  const to = goal(ui.look)
-  moving = held !== null || Math.abs(to.x - cam.x) + Math.abs(to.up - cam.up) > cam.tall * 0.002 || Math.abs(to.tall / cam.tall - 1) > 0.002
-  for (const key of ['x', 'up', 'tall'] as const) cam[key] += (to[key] - cam[key]) * share
-  aim()
-  sky.follow(cam)
+  lens.approach(goal(ui.look), share, held !== null)
+  sky.follow(eye)
 }
 approach(1)
 
@@ -865,64 +737,25 @@ function watch(): void {
 document.addEventListener('visibilitychange', watch)
 watch()
 
-// Draws one picture with everything in it, wherever it is and whether or not it is to be seen just now: the moon by day, the rain when
-// it is dry, the port next door. So all of it is on the chip, and every kind of paint is asked for, before anyone is waiting for it.
-// Once drawn, all that is needed of it is still there for the next one like it. What is not about yet has stand-ins.
-const extras = new THREE.ClippingGroup()
-extras.enabled = false
-function drawAll(): void {
-  const [hidden, culled]: THREE.Object3D[][] = [[], []]
-  const guests = lately.slice(1, DRESSED).filter(({ root }) => !root.parent)
-  scene.add(extras, ...guests.map(({ root }) => root))
-  folk.rehearse()
-  const about = [worldOf(game.port), ...guests]
-  const walkOns = [worldOf(game.port)].flatMap(({ terminal }) => [terminal.group, terminal.roadside].map((group) => {
-    const some = movers()
-    group.add(some)
-    return some
-  }))
-  // The crowds have to be made up before what is hidden is shown, or they would take that in.
-  scene.updateMatrixWorld()
-  for (const { crowds } of about) for (const crowd of crowds) crowd.update(0, Infinity)
-  scene.traverse((object) => {
-    if (!object.visible) hidden.push(object)
-    if (object.frustumCulled) culled.push(object)
-  })
-  for (const object of hidden) object.visible = true
-  for (const object of culled) object.frustumCulled = false
-  draw(true)
-  for (const object of hidden) object.visible = false
-  for (const object of culled) object.frustumCulled = true
-  for (const object of [extras, ...walkOns, ...guests.map(({ root }) => root)]) object.removeFromParent()
-}
-// How long the loading screen waits for paint at most. The game can do without: what is not there yet is left out for a while.
-const PATIENCE = 90000
 async function prime(): Promise<void> {
   for (let share = 0; share < 1;) {
     await loading.next('Putting up the town', 0.55 + 0.1 * share)
     share = city.hasten(120)
   }
   const fleet = lately.slice(0, DRESSED).flatMap(({ port }) => fleetOf(port))
+  const ships: THREE.Object3D[] = []
   for (const [k, make] of fleet.entries()) {
     if (k % 3 === 0) await loading.next('Calling in the ships', 0.65 + (0.07 * k) / fleet.length)
-    extras.add(make())
+    ships.push(make())
   }
-  extras.add(walkingCat())
   await loading.next('Mixing the paint', 0.72)
   scenery(0)
-  const until = performance.now() + PATIENCE
-  // What had no paint the first time is drawn the second, and may ask for more.
-  for (let round = 0, asked = -1; round < 5 && asked !== paints.asked && performance.now() < until; round++) {
-    asked = paints.asked
-    drawAll()
-    while (paints.owing && performance.now() < until) {
-      const mixed = paints.asked - paints.owing
-      await loading.next(`Mixing the paint, ${mixed} of ${paints.asked}`, 0.72 + (0.26 * mixed) / paints.asked)
-      // A window that nobody sees gets no pictures, and so no paint. The port works on meanwhile (`unseen`).
-      if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }))
-    }
-    await loading.next(loading.words, 0.7)
-  }
+  const here = worldOf(game.port)
+  const guests = lately.slice(1, DRESSED)
+  await rehearse(loading, {
+    scene, folk, crowds: [here, ...guests].flatMap(({ crowds }) => crowds), busy: [here.terminal.group, here.terminal.roadside],
+    extras: ships, guests: guests.map(({ root }) => root), draw: () => draw(true),
+  })
   scenery(0)
   draw()
 }
@@ -963,7 +796,8 @@ void renderer.setAnimationLoop((now) => {
   const elapsed = (now - last) / 1000
   // Asked again each time the screen is ready for one, so that a touch is answered at once.
   // Racing, the game is played on in the time between pictures, so there it keeps the usual number.
-  const rate = moving ? 60 : fixed || (game.speed > 1 ? 30 : pictures({ moving, touched: (now - touched) / 1000 }, power()))
+  const { moving } = lens
+  const rate = (!moving && (fixed || (game.speed > 1 && 30))) || pictures({ moving, touched: (now - touched) / 1000 }, power())
   if (elapsed < 1 / rate - 0.002 || document.hidden) return
   last = now
   const began = performance.now()

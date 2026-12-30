@@ -3,6 +3,8 @@
 // some sixty in one go, and on a busy computer the system took the graphics process for dead and killed it. Asked for this way they are
 // made side by side while the picture goes on, and a model is simply left out until its paint is there.
 import * as THREE from 'three/webgpu'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { LIGHT } from './style'
 
 interface Pipelines {
   getForRender: (drawn: unknown, promises?: Promise<void>[] | null) => unknown
@@ -52,9 +54,31 @@ let since = 0
 // How many are still on their way. Nothing is held up for them longer than `most` milliseconds: what is late comes when it comes.
 export const owed = (most: number): number => (performance.now() - since < most ? paints.owing : 0)
 
+// Gets a renderer ready to draw a port. Returns the scene to put it in, with the light that comes from all round.
+export async function prepare(renderer: THREE.WebGPURenderer): Promise<THREE.Scene> {
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.toneMapping = THREE.NeutralToneMapping
+  await renderer.init()
+  const scene = new THREE.Scene()
+  // Whoever draws finds out where everything stands, once for the whole picture.
+  scene.matrixWorldAutoUpdate = false
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = LIGHT.environmentIntensity
+  // The shader that makes smaller copies of a picture (a ship's name, a number on the quay) is one the library waits for: it is had first.
+  const small = document.createElement('canvas')
+  small.width = small.height = 4
+  small.getContext('2d')!.fillRect(0, 0, 4, 4)
+  const texture = new THREE.CanvasTexture(small)
+  texture.colorSpace = THREE.SRGBColorSpace
+  renderer.initTexture(texture)
+  ahead(renderer)
+  return scene
+}
+
 // From here on. A picture that is taken just once has to be waited for, so it is taken before this, or it stays empty. Nothing may be
 // waited for afterwards: it would stand in line behind all the rest, and the whole graphics process with it.
-export function ahead(renderer: THREE.Renderer): void {
+function ahead(renderer: THREE.Renderer): void {
   fewAtOnce((renderer as unknown as { backend: { device?: Device } }).backend.device)
   const pipelines = (renderer as unknown as { _pipelines: Pipelines })._pipelines
   // By itself three.js throws a paint away with the last thing that wears it, and has it made again for the next. There are some hundred

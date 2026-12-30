@@ -123,6 +123,15 @@ export class Water {
     }
   }
 
+  // A breath of wind now and then, and many in a storm.
+  private calmFor = 0
+  stir(dt: number, stormy: boolean): void {
+    if ((this.calmFor -= dt) >= 0) return
+    this.calmFor = stormy ? 0.08 : 0.5 + Math.random() * 1.5
+    const x = BLOCK.x0 + 0.5 + Math.random() * (BLOCK.x1 - BLOCK.x0 - 1)
+    this.disturb(x, 0.1 + Math.random() * 0.95, (Math.random() - 0.5) * (stormy ? 0.05 : 0.02), 0.2)
+  }
+
   height(x: number, z: number): number {
     const fi = Math.min(NX - 1.001, Math.max(0, (x - BLOCK.x0) / this.dx))
     const fj = Math.min(NZ - 1.001, Math.max(0, (z - QUAY_Z) / this.dz))

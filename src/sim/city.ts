@@ -90,4 +90,10 @@ export function carryOver(old: Partial<Record<TownId, number>>): CityState {
   return city
 }
 
+// Every sight there is, finished, and every cat, for looking at a whole town.
+export function furnish({ things }: CityState): void {
+  SIGHTS.forEach(({ id }, n) => things.push(thing('sights', n, id, SIGHT_STAGES)))
+  CATS.forEach((id, n) => things.push(thing('cats', n, id)))
+}
+
 export const thing = (kind: KindId, n: number, style: string, stage = 1): Thing => ({ kind, n, style, paint: {}, extras: [], stage })

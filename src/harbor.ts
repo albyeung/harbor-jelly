@@ -19,6 +19,7 @@ import { BANK, DIG } from './seabed'
 import { COAST, LENGTHS, car, coast, farShore } from './shore'
 import { terrace } from './terrace'
 import { C, FINISH } from './style'
+import type { Water } from './water'
 
 export type { Floater }
 
@@ -38,6 +39,9 @@ export interface Harbor {
   dredge: (level: number) => void
   // The land across the water.
   far: THREE.Group
+  // Moves on whatever goes by itself. Where the town has a lighthouse of its own the plain one makes way for it: `lantern` is where its light is.
+  // The beam sweeps round by `turn` seconds, for the hours may go faster than the picture.
+  update: (dt: number, water: Water, lantern: THREE.Vector3 | null, turn?: number) => void
 }
 
 const LENGTH = BLOCK.x1 - BLOCK.x0
@@ -425,5 +429,24 @@ export function buildHarbor(def: PortDef, land?: (still: THREE.Group, skin: Art[
     object.scale.setScalar(0.8)
     floaters.push({ object, x, z: BLOCK.z1 - 0.025, span: 0.04 })
   }
-  return { group, floaters, town, far, dredge: (level) => void (bottom.position.y = -level * DIG) }
+  return {
+    group, floaters, town, far,
+    dredge: (level) => void (bottom.position.y = -level * DIG),
+    update(dt, water, lantern, turn = dt) {
+      town.update(dt)
+      if (town.light) {
+        town.light.visible = town.lamp.visible = !lantern
+        town.beam.group.position.copy(lantern ?? town.lamp.position)
+      }
+      town.beam.update(turn)
+      town.lamp.rotation.y += dt * 0.9
+      for (const { object, speed } of town.spinners) object.rotation.z += dt * speed
+      for (const { object, x, z: at, span } of [...floaters, ...town.floaters]) {
+        // The town's boats are given in the town's own measures.
+        const z = at + (object.parent?.position.z ?? 0)
+        object.position.set(x, water.height(x, z), at)
+        object.rotation.z = Math.atan2(water.height(x + span, z) - water.height(x - span, z), span * 2)
+      }
+    },
+  }
 }

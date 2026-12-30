@@ -35,12 +35,12 @@ Nearly all the game takes of a computer goes into its pictures. Doing without is
 - What moves for the eye goes by the seconds it is given, in `Terminal.show`, `scenery()` in `main.ts` or the `update` of what owns it (`played` if it goes with the game's time). Never a fixed amount for each picture, and nothing new made while it runs. Where many do the same, move them on the graphics chip (`people.ts`).
 - People and cats (`folk.ts`) are scenery: nothing waits for them, no vehicle gives way to them, and their chance is `Math.random`.
 - `draw()` works out where everything stands once. Shadows and contact shading (`shading.ts`, used by both games) take turns and are kept for `STALE` milliseconds.
-- **The camera is the player's.** It slides and zooms and never turns, and nothing may pull it back or widen it by itself. While the panel is open it starts from where the open folder wants it (`UI.look`, `goal`).
+- **The camera is the player's.** It slides and zooms and never turns, and nothing may pull it back or widen it by itself. While the panel is open it starts from where the open folder wants it (`UI.look`, `goal`). Both games look through the same `Lens`.
 
 ## Opening, and going from port to port
 
-- Waiting belongs behind the loading screen, where each `await loading.next(…)` in `main.ts` is a piece of work, and `prime()` draws one picture with everything in it. What turns up only later in play needs its stand-in there.
-- After `ahead()` every shader comes late, six at a time, and a model is left out until its paint is there. A picture that is made once and kept (the room light) has to be made before it.
+- Waiting belongs behind the loading screen, where each `await loading.next(…)` in `main.ts` is a piece of work, and `rehearse` in `rehearsal.ts` draws one picture with everything in it. What turns up only later in play needs its stand-in there.
+- After `prepare` (`ready.ts`) every shader comes late, six at a time, and a model is left out until its paint is there. A picture that is made once and kept (the room light) has to be made in it, before `ahead`.
 - Only the port on screen and the last one visited have their scenery up: `World.harbor` is null for the rest. **Nothing the simulation needs may live in the scenery.**
 - The first start after a change to the shaders is slower than the rest. Judge speed on the second.
 - Sharpness follows the machine (`sharpness.ts`), and there is no setting for it. When the game gets much lighter or heavier give `KEPT` there a new name, or players keep what was judged before.

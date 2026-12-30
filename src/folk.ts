@@ -1,11 +1,13 @@
 // Who is about on the strip: people who walk round the town, and the cats, which go wherever they like. Nobody here is part of the
 // game: no box waits for them, and chance comes from `Math.random`, so that a seeded run of the simulation stays the same.
 import * as THREE from 'three/webgpu'
-import { TERMINAL_X1, TOWN_BACK, discard } from './kit'
+import { BLOCK, TERMINAL_X0, TERMINAL_X1, TOWN_BACK, discard } from './kit'
 import { Ground, type Lie, type Point } from './ground'
 import { CLOTHES, Troupe, outfit, type Dress } from './models/people'
+import { townLevel, townSteps } from './models/town'
+import { GROUND_Y, ROAD } from './sim/layout'
 import type { Ship } from './sim/ship'
-import type { StackRef } from './sim/yard'
+import { YARD_SIZE, blockCenter, type StackRef } from './sim/yard'
 
 // A cat as the town keeps it: `root` stands in the town's own measures, and holds the cat sitting up.
 export interface Stray {
@@ -69,6 +71,14 @@ export interface Workplace {
   readonly worked: Ship[]
   readonly yard: { blocks: number[]; slotPos: (ref: StackRef, tier: number) => THREE.Vector3; colX: (col: number) => number; height: (ref: StackRef) => number; wanted: (ref: StackRef) => boolean }
 }
+// Where they can go at a port.
+const lieOf = (own: boolean, blocks: number[]): Lie => ({
+  level: (x, z) => (x > TERMINAL_X1 ? townLevel(own, x, z) : z < BLOCK.z0 ? (own ? 0.34 : 0.3) : GROUND_Y),
+  road: (x, z) => (x > TERMINAL_X1 ? z > ROAD.z0 && z < ROAD.z1 : x > TERMINAL_X0 && z > -0.86 && z < -0.24),
+  taken: (x, z) => z < -0.8 && z > -1.54 && blocks.some((block) => Math.abs(blockCenter(block) - x) < YARD_SIZE.x / 2 + 0.03),
+  steps: townSteps(own),
+})
+
 export class Folk {
   readonly group = new THREE.Group()
   readonly ground = new Ground()
@@ -109,10 +119,14 @@ export class Folk {
   }
 
   // `state` changes with whatever stands on the ground; while it is '' the ground is being built on. `crowd` is how many people are out.
+  // `state` changes with the ground they walk on, which is read from the `roots`, without the land across the water (`far`) and the `blocks` of the yard.
+  // `own` if the town has designs of its own. It draws so many by day (`draw`), and fewer are about at `night` and hardly anyone when it is `wet`.
+  // Only those in view are drawn.
   update(dt: number, at: {
-    state: string; roots: THREE.Object3D[]; lie: Lie; skip: (object: THREE.Object3D) => boolean
-    terminal: Workplace; strays: Stray[]; crowd: number; from: number; to: number
+    state: string; roots: THREE.Object3D[]; far: THREE.Object3D; blocks: number[]; own: boolean
+    terminal: Workplace; strays: Stray[]; draw: number; night: number; wet: boolean; view: { x: number; span: number }
   }): void {
+    const [from, to] = [-1, 1].map((side) => at.view.x + side * (at.view.span / 2 + 0.6))
     dt = Math.min(dt, 0.1)
     this.terminal = at.terminal
     if (at.state !== this.wanted) {
@@ -123,10 +137,10 @@ export class Folk {
     if (at.state && at.state !== this.laidFor && this.settle > 0.8) {
       this.laidFor = at.state
       this.surveyed = false
-      this.ground.read(at.roots, at.lie, at.skip)
+      this.ground.read(at.roots, lieOf(at.own, at.blocks), (object) => object === at.far || !!object.userData.cat || ['cats', 'boats'].includes(object.userData.item?.kind))
     }
     this.ground.work(3)
-    if (!this.ground.ready) return this.show(at.from, at.to)
+    if (!this.ground.ready) return this.show(from, to)
     if (!this.surveyed) {
       this.surveyed = true
       const [x, z] = [TERMINAL_X1 + 2.2, -0.12]
@@ -134,7 +148,7 @@ export class Folk {
       this.ground.prowls = this.ground.survey(x, z, true, () => true)
     }
     this.thinking = false
-    const crowd = Math.min(at.crowd, Math.floor(this.ground.walks.length / 40), MOST * 3)
+    const crowd = Math.min(Math.round(at.draw * (1 - at.night * 0.65) * (at.wet ? 0.3 : 1)), Math.floor(this.ground.walks.length / 40), MOST * 3)
     while (this.walkers.filter(({ going }) => !going).length < crowd) this.walkers.push(this.arrive(this.walkers.length))
     let spare = this.walkers.filter(({ going }) => !going).length - crowd
     for (const one of this.walkers) if (spare > 0 && !one.going) {
@@ -143,7 +157,7 @@ export class Folk {
     }
     for (const one of this.walkers) this.walk(one, dt)
     this.walkers = this.walkers.filter(({ here, going }) => !going || here > 0)
-    this.show(at.from, at.to)
+    this.show(from, to)
 
     for (const root of this.prowlers.keys()) if (!at.strays.some((one) => one.root === root)) this.prowlers.delete(root)
     for (const stray of at.strays) this.prowl(stray, dt)
