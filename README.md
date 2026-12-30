@@ -61,13 +61,14 @@ Written in TypeScript with Three.js, Vite and Electron.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the game in a browser |
-| `npm test` | Runs the simulation tests, without a window |
+| `npm run check` | Types, lint and the quick tests: run it before every commit |
+| `npm test` | Runs every test, without a window |
 | `npm run build` | Checks types and builds into `dist/` |
 | `npm run shot` | Builds and saves a screenshot to `shot.png` |
 | `npm run portraits` | Redraws the card pictures for Málaga's town |
 | `npm run dist` | Packages the desktop app into `release/` (unsigned) |
 
-Switches in the URL query, or in `HARBOR_QUERY` for Electron, set up a situation to test. Include `fresh=1` to leave your own
+Switches in the URL query, or in `HARBOR_QUERY` for Electron, set up a situation to test ([all of them](docs/verification.md#looking-at-the-game)). Include `fresh=1` to leave your own
 save alone:
 
 ```sh
@@ -82,8 +83,14 @@ HARBOR_QUERY="fresh=1&port=malaga&levels=max&town=6" npm run shot
 | `src/models/` | What ships, cranes, vehicles and buildings look like |
 | `src/malaga/` | Málaga's town and art |
 | `src/main.ts`, `src/ui.ts` | The view and the interface |
+| `src/planner/` | A new game in the making, with a slower economy: `npm run planner` |
 | `electron/` | The desktop window |
-| `test/` | Simulation tests |
+| `test/`, `bench/` | Tests and playtests; measurements of speed and memory |
+| `remote/` | Sends long calculations to GitHub's machines |
+| `docs/` | The guides below, and past measurements in `docs/history/` |
 
-Before changing anything, read [CLAUDE.md](CLAUDE.md) for the design rules, the architecture and every test switch, and
-[STYLE.md](STYLE.md) for the visual style.
+Before changing anything, read [CLAUDE.md](CLAUDE.md): the rules that have no exceptions, how the code hangs together, and where each guide is. The ones you are most likely to want:
+
+- [What the game is meant to be](docs/game-design.md), and [what must always hold](docs/invariants.md)
+- [Tests, and every switch for setting up a situation](docs/verification.md)
+- [The visual style](STYLE.md)
