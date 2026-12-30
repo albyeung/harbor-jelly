@@ -5,8 +5,8 @@ import { MOST_POINTS, PURSE, SHARE, SIZES, pointPrice, sizeOf } from '../src/sim
 import { HERE, REGION, WORLD } from '../src/sim/balance/news'
 import { PARTS } from '../src/sim/balance/parts'
 import { SHIPS } from '../src/sim/balance/ships'
-import { BEAT, Company } from '../src/sim/company'
-import { deal } from '../src/sim/plan'
+import { BEAT, Company, FLEETS } from '../src/sim/company'
+import { CARRIES, deal } from '../src/sim/plan'
 import { CALM } from '../src/sim/port'
 import { seeded } from '../src/sim/random'
 
@@ -17,7 +17,7 @@ function fiddle(company: Company, roll: () => number): void {
   const any = (many: number) => Math.floor(roll() * many), line = any(company.lines.length)
   const moves = [
     () => company.buyPoint(), () => company.move(any(PARTS.length), 1), () => company.move(any(PARTS.length), -1), () => company.send(line, roll() < 0.6 ? 1 : -1),
-    () => company.carry(line, roll() < 0.5 ? 0 : 1, any(GOODS.length + 1) - 1), () => company.addKind(any(SHIPS.length)), () => company.dropKind(line), () => company.undo(),
+    () => company.carry(line, roll() < 0.5 ? 0 : 1, any(GOODS.length + 1) - 1), () => company.addFleet(any(SHIPS.length)), () => company.dropFleet(line), () => company.split(line), () => company.undo(),
     () => company.buyVoucher(), () => company.useVoucher(), () => company.moveVoucher(any(3), any(GOODS.length)), () => company.takeBack(any(3)), () => company.looked(),
   ]
   moves[any(moves.length)]()
@@ -74,7 +74,7 @@ test('whatever a player does, money is never made, lost or owed, and the plan ca
       expect(Math.abs(company.purse + company.money + spent - company.made - PURSE - begun)).toBeLessThan(1e-3 * (1 + company.made * 1e-6))
       expect(Math.min(company.purse, company.money, company.spare, ...company.placed, company.vouchers.spare)).toBeGreaterThanOrEqual(0)
       expect(company.points).toBeLessThanOrEqual(MOST_POINTS)
-      expect(new Set(company.lines.map(([a, b]) => GOODS[Math.max(a, b)].ship)).size).toBe(company.lines.length)
+      expect(company.lines.length).toBeLessThanOrEqual(FLEETS)
       for (const [comesIn, goesOut, ships] of company.lines) {
         expect(comesIn !== goesOut && ships >= 1 && Number.isInteger(ships)).toBe(true)
         if (comesIn >= 0 && goesOut >= 0) expect(GOODS[comesIn].ship).toBe(GOODS[goesOut].ship)
@@ -101,6 +101,51 @@ test('a game that is saved and opened again goes on exactly as it would have', (
   expect(JSON.stringify(again)).toBe(JSON.stringify(company))
   for (const one of [company, again]) one.advance(now + 80 * HOUR)
   expect(JSON.stringify(again)).toBe(JSON.stringify(company))
+})
+
+test('one kind of ship can come in several fleets, each with goods of its own', () => {
+  const company = new Company(6, 0), kind = 3
+  company.free = true
+  while (company.points < MOST_POINTS) company.buyPoint()
+  PARTS.forEach((_, part) => { while (company.placed[part] < 4 && company.spare) company.move(part, 1) })
+  while (company.lines.length > 1) company.dropFleet(0)
+  company.addFleet(kind)
+  company.dropFleet(0)
+  while (company.lines[0][2] < 6) company.send(0, 1)
+  const whole = company.lines[0].slice()
+  expect(company.split(0)).toBe(true)
+  // Half of them carry something else now, both ways, and no more ships come than before.
+  const [a, b] = company.lines
+  expect([a[2], b[2]]).toEqual([3, 3])
+  expect([a[0], a[1]]).toEqual([whole[0], whole[1]])
+  expect(new Set([a[0], a[1], b[0], b[1]]).size).toBe(4)
+  company.advance(24 * HOUR)
+  const { landed, sent } = company.port.log
+  for (const [comesIn, goesOut] of [a, b]) {
+    expect(landed[comesIn], GOODS[comesIn].name).toBeGreaterThan(40)
+    expect(sent[goesOut], GOODS[goesOut].name).toBeGreaterThan(40)
+  }
+})
+
+test('a good pays by all the ships that carry it: two fleets with the same goods make what one of both would', () => {
+  const one = new Company(6, 0), two = new Company(6, 0)
+  one.lines = [[CARRIES[3][0], CARRIES[3][1], 6]]
+  two.lines = [[CARRIES[3][0], CARRIES[3][1], 4], [CARRIES[3][0], CARRIES[3][1], 2]]
+  expect(two.expected).toBeCloseTo(one.expected, 9)
+  // Other goods for some of them are worth more than more of the same.
+  two.carry(1, 0, CARRIES[3][2])
+  expect(two.pays(0, CARRIES[3][0], two.trade(0, CARRIES[3][0]))).toBeGreaterThan(one.pays(0, CARRIES[3][0], one.trade(0, CARRIES[3][0])))
+})
+
+test('a save from before there were fleets goes on as it would have', () => {
+  const company = new Company(8, 0)
+  company.advance(9 * HOUR)
+  const old = JSON.parse(JSON.stringify(company)), kinds = SHIPS.map((_, kind) => old.port.plan.lines.findIndex(([a, b]: number[]) => GOODS[Math.max(a, b)].ship === kind))
+  old.version = 1
+  old.port.next = kinds.map((line) => (line < 0 ? -1 : company.port.next[line]))
+  const again = Company.read(JSON.stringify(old))
+  for (const one of [company, again]) one.advance(40 * HOUR)
+  expect(again.toJSON()).toEqual(company.toJSON())
 })
 
 test('a save with something wrong in it is not opened', () => {

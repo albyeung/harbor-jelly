@@ -32,7 +32,8 @@ function plain(c: Company): void {
     const part = log.gone ? turned : fullest, k = c.lines.map((line, i) => [line[2] * takes(kindOf(line), line[0], line[1], 1, part), i]).sort((a, b) => b[0] - a[0])[0][1]
     c.send(k, -1)
   } else if (use.every((share, part) => !c.placed[part] || share < 0.85)) {
-    const gain = c.lines.map((line, i) => [c.earns([line[0], line[1], line[2] + 1]).net - c.earns(line).net, i]).sort((a, b) => b[0] - a[0])[0]
+    const makes = (lines: Line[]) => takings(c.site, c.days, lines.map((line): Line => [line[0], line[1], line[2] * c.size]))
+    const gain = c.lines.map((line, i) => [makes(c.lines.map((one, j): Line => i === j ? [one[0], one[1], one[2] + 1] : one)) - makes(c.lines), i]).sort((a, b) => b[0] - a[0])[0]
     c.send(gain[1], 1)
   }
 }

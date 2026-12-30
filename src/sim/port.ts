@@ -34,7 +34,7 @@ export interface News {
 }
 export const CALM: News = { in: ones(N), out: ones(N), deep: ones(N), need: ones(H), big: ones(K), gas: 1, run: 1 }
 
-// One kind of ship: what she brings in, what she takes out (-1: nothing), and how many come an hour.
+// One fleet: what its ships bring in, what they take out (-1: nothing), and how many come an hour. There may be several of one kind of ship.
 export type Line = [comesIn: number, goesOut: number, ships: number]
 export interface Plan { points: number[], lines: Line[] }
 
@@ -67,7 +67,7 @@ export interface PortState {
   cash: number // All that was ever made here.
   plan: Plan
   half: number[], active: number[] // Worked out as a plan begins.
-  next: number[] // When the next ship of each kind is due to be booked.
+  next: number[] // When the next ship of each fleet is due to be booked, in the order of the plan (-1: not known yet).
   tokens: number[]
   sheet: Call[], queue: Call[], berth: Call[] // On her way, waiting offshore, alongside.
   along: number[] // How long each kind has lately lain alongside.
@@ -95,7 +95,7 @@ export function since(now: Log, was: Log): Log {
   return Object.fromEntries((Object.keys(now) as (keyof Log)[]).map((key) => [key, less(key)])) as unknown as Log
 }
 export const newPort = (seed: number): PortState => ({
-  t: 0, dice: seed >>> 0, cash: 0, plan: { points: nils(H), lines: [] }, half: ones(H), active: [], next: Array<number>(K).fill(-1), tokens: Array<number>(H).fill(1e9),
+  t: 0, dice: seed >>> 0, cash: 0, plan: { points: nils(H), lines: [] }, half: ones(H), active: [], next: [], tokens: Array<number>(H).fill(1e9),
   sheet: [], queue: [], berth: [], along: nils(K), tug: 0, wait: nils(N), free: nils(N), ready: nils(N), bad: nils(N), day: nils(H), slow: nils(H),
   run: 0, stamps: 0, id: 0, turn: null, meter: nils(H), log: newLog(),
 })
@@ -116,6 +116,8 @@ export const gasOf = (place: Place, news: News, kind: number): number => SHIPS[k
 export const pays = (place: Place, news: News, way: 0 | 1, good: number, ships: number): number =>
   GOODS[good].price * (way ? place.sells : place.buys)[good] * (way ? news.out : news.in)[good] * (1 - place.tax)
   / (1 + (ships * loadOf(place, news, GOODS[good].ship)) / (GOODS[good].depth * news.deep[good]))
+// Ships an hour that carry a good one way, whichever fleets they belong to. Its price falls with all of them.
+export const trade = (lines: Line[], way: 0 | 1, good: number): number => lines.reduce((sum, line) => sum + (line[way] === good ? line[2] : 0), 0)
 // Points of a part that one ship an hour takes, before what is odd about this place and these days.
 export const takes = (kind: number, comesIn: number, goesOut: number, big: number, part: number): number => part === TUGS ? SHIPS[kind].tug
   : big * ((comesIn >= 0 && part !== PACKERS ? GOODS[comesIn].need[part] : 0) + (goesOut >= 0 && part !== CUSTOMS ? GOODS[goesOut].need[part] : 0))
@@ -133,9 +135,16 @@ export function adopt(state: PortState, plan: Plan, old?: number[]): void {
     // Nothing booked since the last change: the player is still at it, and a ship already due under the new plan stays due.
     const fresh = state.turn && state.turn.id === state.id
     state.turn = { id: state.id, by: state.t + RULES.book + 48, points: state.turn ? state.turn.points.map((points, part) => Math.max(points, old[part])) : old.slice() }
-    if (!fresh) state.next = Array<number>(K).fill(-1)
+    if (!fresh) state.next = []
   }
+  // Each fleet that stays keeps its turn, and one that takes over from another of its kind takes that one's.
+  const was = state.plan.lines.map((line, k) => ({ line, next: state.next[k] ?? -1 })), turns = plan.lines.map(() => -1)
+  for (const same of [(a: Line, b: Line) => a[0] === b[0] && a[1] === b[1], (a: Line, b: Line) => kindOf(a) === kindOf(b)]) plan.lines.forEach((line, k) => {
+    const found = turns[k] < 0 ? was.findIndex((one) => same(one.line, line)) : -1
+    if (found >= 0) turns[k] = was.splice(found, 1)[0].next
+  })
   state.plan = plan
+  state.next = turns
   state.half = PARTS.map((_, part) => {
     let on = 0, off = 0
     for (const [comesIn, goesOut, ships] of plan.lines) {
@@ -163,9 +172,8 @@ function settle(state: PortState): void {
 export function welcome(state: PortState, place: Place): void {
   state.tug = 1
   state.plan.lines.forEach((line, k) => {
-    const kind = kindOf(line)
-    state.next[kind] = state.t + 2 + 4 * k
-    if (line[1] >= 0) state.ready[line[1]] += place.big[kind]
+    state.next[k] = state.t + 2 + 4 * k
+    if (line[1] >= 0) state.ready[line[1]] += place.big[kindOf(line)]
   })
 }
 // Ships have grown to `times` what they were. Loads are counted in ships, so every load on the ground and at sea counts for less, and none is made or lost.
@@ -180,16 +188,18 @@ function book(state: PortState, place: Place, news: News, points: number[]): voi
     const work = can(points[part]) * RULES.office / (place.need[part] * news.need[part])
     state.tokens[part] = Math.min(state.tokens[part] + work / HOUR, work * RULES.burst + 0.3)
   }
-  for (let kind = 0; kind < K; kind++) {
-    const line = state.plan.lines.find((one) => one[2] > 0 && kindOf(one) === kind)
-    if (!line) {
-      state.next[kind] = -1
+  // Kind by kind, as in the mockup.
+  const { lines } = state.plan, kinds = lines.map(kindOf)
+  for (const fleet of lines.map((_, k) => k).sort((a, b) => kinds[a] - kinds[b])) {
+    const [comesIn, goesOut, ships] = lines[fleet], kind = kinds[fleet]
+    if (ships <= 0) {
+      state.next[fleet] = -1
       continue
     }
-    const [comesIn, goesOut, ships] = line, gap = HOUR / ships, big = loadOf(place, news, kind)
-    if (state.next[kind] < 0) state.next[kind] = state.t + RULES.book + (state.turn ? RULES.turn : 0) + roll(state) * gap
-    while (state.next[kind] <= state.t + RULES.book) {
-      const at = state.next[kind] + (roll(state) - 0.5) * 0.7 * Math.min(gap, 40)
+    const gap = HOUR / ships, big = loadOf(place, news, kind)
+    if (state.next[fleet] < 0) state.next[fleet] = state.t + RULES.book + (state.turn ? RULES.turn : 0) + roll(state) * gap
+    while (state.next[fleet] <= state.t + RULES.book) {
+      const at = state.next[fleet] + (roll(state) - 0.5) * 0.7 * Math.min(gap, 40)
       const quayIn = comesIn >= 0 ? GOODS[comesIn].need[QUAY] : 0, quayOut = goesOut >= 0 ? GOODS[goesOut].need[QUAY] : 0
       let no = -1, worst = 0
       for (const part of NEEDED) {
@@ -204,10 +214,10 @@ function book(state: PortState, place: Place, news: News, points: number[]): voi
         id: ++state.id, kind, in: comesIn, out: goesOut, quayIn, quayOut, big, at, no,
         due: RULES.due + RULES.more * (quayIn + quayOut) * big * Math.max(1, place.need[QUAY] * news.need[QUAY]) * HOUR / RULES.berth / RULES.slack[QUAY],
         left: comesIn >= 0 ? big : 0, load: goesOut >= 0 ? big : 0, send: goesOut >= 0 ? big : 0,
-        pays: comesIn >= 0 ? big * pays(place, news, 0, comesIn, ships) : 0, sells: goesOut >= 0 ? big * pays(place, news, 1, goesOut, ships) : 0,
+        pays: comesIn >= 0 ? big * pays(place, news, 0, comesIn, trade(lines, 0, comesIn)) : 0, sells: goesOut >= 0 ? big * pays(place, news, 1, goesOut, trade(lines, 1, goesOut)) : 0,
         gas: gasOf(place, news, kind),
       })
-      state.next[kind] += gap
+      state.next[fleet] += gap
     }
   }
 }

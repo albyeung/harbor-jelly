@@ -43,8 +43,8 @@ test('every page and every note can be read, whatever the player has done', () =
     for (let n = pick(40); n > 0; n--) c.buyPoint()
     for (let turn = 0; turn < 6; turn++) {
       for (let k = pick(12); k > 0; k--) {
-        [() => c.move(pick(PARTS.length), pick(3) ? 1 : -1), () => c.send(pick(c.lines.length), pick(2) ? 1 : -1), () => c.addKind(pick(SHIPS.length)), () => c.dropKind(pick(c.lines.length)), () => c.undo(),
-          () => c.buyVoucher(), () => c.useVoucher(), () => c.moveVoucher(pick(3), pick(GOODS.length))][pick(8)]()
+        [() => c.move(pick(PARTS.length), pick(3) ? 1 : -1), () => c.send(pick(c.lines.length), pick(2) ? 1 : -1), () => c.addFleet(pick(SHIPS.length)), () => c.dropFleet(pick(c.lines.length)), () => c.undo(), () => c.split(pick(c.lines.length)),
+          () => c.buyVoucher(), () => c.useVoucher(), () => c.moveVoucher(pick(3), pick(GOODS.length))][pick(9)]()
       }
       pass(c, [0.1, 1, 9, 60][pick(4)])
       const report = c.report()
@@ -62,7 +62,7 @@ test('every page and every note can be read, whatever the player has done', () =
       }
     }
   }
-  expect([...seen].sort()).toEqual(['buy', 'good', 'hour', 'news', 'part', 'ship', 'size', 'sum', 'way'])
+  expect([...seen].sort()).toEqual(['buy', 'good', 'hour', 'news', 'part', 'ship', 'size', 'split', 'sum', 'way'])
 })
 
 test('every story in the news says what it does', () => {

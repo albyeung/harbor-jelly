@@ -7,8 +7,8 @@ import type { Story } from './balance/news'
 import { PARTS } from './balance/parts'
 import { MALAGA, type Place } from './balance/world'
 import { news, tellers, type Running } from './news'
-import { CARRIES, deal, earns, load, missing } from './plan'
-import { CALM, HOUR, adopt, can, gasOf, kindOf, loadOf, multiplier, newLog, newPort, pays, regrow, since, step, takes, welcome, type Fate, type Line, type Log, type News, type PortState } from './port'
+import { CARRIES, deal, earns, load, missing, takings } from './plan'
+import { CALM, HOUR, adopt, can, gasOf, kindOf, loadOf, multiplier, newLog, newPort, pays, regrow, since, step, takes, trade, welcome, type Fate, type Line, type Log, type News, type PortState } from './port'
 import { fits } from './saved'
 import { SELF_AFTER, SELF_EVERY, look, nothing, type Did } from './self'
 
@@ -19,6 +19,7 @@ const HOUR_BEATS = HOUR * BEATS
 const RECENT = 40 // Ships remembered one by one.
 const PAST = 24 * 7 // Hours remembered one by one.
 const UNDO = 60
+export const FLEETS = 12 // The most fleets one port can keep apart.
 
 export interface Voucher { good: number, at: number } // -1: not used yet. `at`: the hour it was last moved.
 export interface Gone { kind: number, fate: Fate, part: number, good: number }
@@ -157,11 +158,19 @@ export class Company {
     this.back = []
     const lines = this.lines.map((line): Line => [line[0], line[1], Math.max(1, Math.floor(line[2] / times))])
     const work = (ships: Line[]) => load(this.site, this.days, ships.map((line): Line => [line[0], line[1], line[2] * this.size]))
+    const over = (ships: Line[]) => work(ships).some((need, part) => need > can(this.placed[part]) * 1.02)
     this.lines.forEach((line, k) => {
       if (line[2] % times === 0) return
       lines[k][2]++
-      if (work(lines).some((need, part) => need > can(this.placed[part]) * 1.02)) lines[k][2]--
+      if (over(lines)) lines[k][2]--
     })
+    // A fleet of one ship stays one ship, and she carries twice as much. If that is too much for a port that was doing well, the largest fleets send one fewer.
+    if (!over(this.lines.map((line): Line => [line[0], line[1], line[2] / times]))) {
+      for (let most = lines[0]; over(lines); most[2]--) {
+        most = lines.reduce((a, b) => b[2] > a[2] ? b : a)
+        if (most[2] < 2) break
+      }
+    }
     this.lines = lines
     regrow(this.port, times)
     this.stale = true
@@ -248,25 +257,45 @@ export class Company {
     const old = this.lines[line]
     if (!old || (good < 0 && old[1 - way] < 0) || (good >= 0 && GOODS[good].ship !== kindOf(old))) return false
     this.keep()
-    if (old[1 - way] === good) old[1 - way] = this.dearest(kindOf(old), way ? 0 : 1, good, old[2])
+    if (old[1 - way] === good) old[1 - way] = this.dearest(kindOf(old), way ? 0 : 1, [good], old[2], line)
     old[way] = good
     return true
   }
-  addKind(kind: number): boolean {
-    if (this.lines.some((line) => kindOf(line) === kind)) return false
+  // Another fleet: of a kind that does not come yet, or one more of a kind that does, with goods that kind does not carry yet.
+  addFleet(kind: number): boolean {
+    if (this.lines.length >= FLEETS) return false
     this.keep()
-    const ships = Math.round(2 / this.size), comesIn = this.dearest(kind, 0, -1, ships)
-    this.lines.push([comesIn, this.dearest(kind, 1, comesIn, ships), ships])
+    // Beside the others of its kind.
+    const last = this.lines.map(kindOf).lastIndexOf(kind)
+    this.lines.splice(last < 0 ? this.lines.length : last + 1, 0, this.fresh(kind, Math.round(2 / this.size)))
     return true
   }
-  dropKind(line: number): boolean {
+  // Half of a fleet turns to other goods. As many ships come as before.
+  split(line: number): boolean {
+    const old = this.lines[line]
+    if (!old || old[2] < 2 || this.lines.length >= FLEETS) return false
+    this.keep()
+    const half = Math.floor(old[2] / 2)
+    old[2] -= half
+    this.lines.splice(line + 1, 0, this.fresh(kindOf(old), half))
+    return true
+  }
+  private fresh(kind: number, ships: number): Line {
+    const carried = (way: 0 | 1) => this.lines.filter((line) => line[way] >= 0 && kindOf(line) === kind).map((line) => line[way])
+    const comesIn = this.dearest(kind, 0, carried(0), ships)
+    return [comesIn, this.dearest(kind, 1, [comesIn, ...carried(1)], ships), ships]
+  }
+  dropFleet(line: number): boolean {
     if (this.lines.length < 2 || !this.lines[line]) return false
     this.keep()
     this.lines.splice(line, 1)
     return true
   }
-  private dearest(kind: number, way: 0 | 1, not: number, ships: number): number {
-    return CARRIES[kind].filter((good) => good !== not).reduce((a, b) => this.pays(way, b, ships) > this.pays(way, a, ships) ? b : a)
+  // The best paying good for a fleet of so many ships, beside what the other fleets trade. `not`: goods to leave out, the first of them whatever happens.
+  private dearest(kind: number, way: 0 | 1, not: number[], ships: number, line = -1): number {
+    const others = this.lines.filter((_, k) => k !== line), pays = (good: number) => this.pays(way, good, trade(others, way, good) + ships)
+    const left = CARRIES[kind].filter((good) => !not.includes(good))
+    return (left.length ? left : CARRIES[kind].filter((good) => good !== not[0])).reduce((a, b) => pays(b) > pays(a) ? b : a)
   }
 
   // The port takes the plan up at its next step. It serves the ships it sent for under the old plan with the points it had for them.
@@ -310,9 +339,15 @@ export class Company {
   gas(kind: number): number { return gasOf(this.site, this.days, kind) * this.size }
   // How much of a full big load one ship carries here and now.
   holds(kind: number): number { return loadOf(this.site, this.days, kind) * this.size }
-  earns(line: Line) { return earns(this.site, this.days, [line[0], line[1], line[2] * this.size]) }
+  // Ships an hour that carry a good one way. `but`: the fleet to leave out.
+  trade(way: 0 | 1, good: number, but = -1): number { return trade(this.lines.filter((_, k) => k !== but), way, good) }
+  // What one fleet makes in an hour beside the others.
+  earns(line: number) {
+    const lines = this.loads()
+    return earns(this.site, this.days, lines[line], lines)
+  }
   // An hour's takings if every ship is served, reliability counted in.
-  get expected(): number { return this.lines.reduce((sum, line) => sum + this.earns(line).net, 0) * this.multiplier }
+  get expected(): number { return takings(this.site, this.days, this.loads()) * this.multiplier }
   get missing() { return missing(this.lines, this.placed) }
   // Parts that no ship of the plan uses.
   uses(part: number): boolean { return this.lines.some((line) => takes(kindOf(line), line[0], line[1], 1, part) > 0) }
@@ -351,12 +386,17 @@ export class Company {
 
   toJSON() {
     const { seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, opened, did, told, seen, mark, stale } = this
-    return { version: 1, seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, opened, did, told, seen, mark, stale }
+    return { version: 2, seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, opened, did, told, seen, mark, stale }
   }
   // The company in a save. Throws at anything that cannot be right: half of what was there would be saved over the whole.
   static read(text: string): Company {
     const data = JSON.parse(text) as ReturnType<Company['toJSON']>
-    if (data?.version !== 1) throw new Error('a save of another kind')
+    // Before there could be two fleets of one kind, the next ships were kept kind by kind.
+    if (data?.version === 1) {
+      data.port.next = data.port.plan.lines.map((line) => data.port.next[kindOf(line)])
+      data.version = 2
+    }
+    if (data?.version !== 2) throw new Error('a save of another kind')
     const company = new Company(data.seed, data.start)
     fits(data, company.toJSON(), 'save')
     const { version: _, ...rest } = data

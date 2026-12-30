@@ -3,7 +3,7 @@ import { GOODS } from '../sim/balance/goods'
 import { MOST_POINTS, SHARE, SIZES, VOUCHERS, VOUCHER_PAYS } from '../sim/balance/growth'
 import { CARE, CUSTOMS, PACKERS, PARTS } from '../sim/balance/parts'
 import { SHIPS } from '../sim/balance/ships'
-import type { Company, Report } from '../sim/company'
+import { FLEETS, type Company, type Report } from '../sim/company'
 import { CARRIES } from '../sim/plan'
 import { kindOf } from '../sim/port'
 import { gas, good as goodPicture, part as partPicture, ship } from './pictures'
@@ -42,10 +42,10 @@ const cells = (c: Company, part: number, bad: boolean) => {
 const weight = (need: number) => need <= 0 ? 0 : need < 0.09 ? 1 : need < 0.17 ? 2 : 3
 const WEIGHTS = [[3, 'A lot'], [2, 'Some'], [1, 'A little']] as const
 
-// What one good on one line comes to.
-function haul(c: Company, line: number[], way: 0 | 1) {
-  const one = line[way], kind = kindOf(line), [unit, name] = GOODS[one].unit, crates = unit * c.holds(kind), pays = (ships: number) => c.pays(way, one, ships)
-  return { name, many: Math.round(crates * line[2]), each: pays(line[2]) * 1000 / crates, next: pays(line[2] + 1) * 1000 / crates, sum: pays(line[2]) * line[2], news: (way ? c.days.out : c.days.in)[one], voucher: c.used.some((v) => v.good === one) }
+// What a good comes to, one way on fleet `k`: the one it carries now, or another in its place. Other fleets that carry it too bring its price down with them.
+function haul(c: Company, k: number, way: 0 | 1, one = c.lines[k][way]) {
+  const line = c.lines[k], [unit, name] = GOODS[one].unit, crates = unit * c.holds(kindOf(line)), others = c.trade(way, one, k), pays = (ships: number) => c.pays(way, one, others + ships)
+  return { name, others, many: Math.round(crates * line[2]), each: pays(line[2]) * 1000 / crates, next: pays(line[2] + 1) * 1000 / crates, sum: pays(line[2]) * line[2], news: (way ? c.days.out : c.days.in)[one], voucher: c.used.some((v) => v.good === one) }
 }
 
 // ---- the plan
@@ -56,9 +56,9 @@ const news = (c: Company) => `<section id="news">${c.stories.map(({ story, ends 
 }).join('')}</section>`
 
 function way(c: Company, k: number, which: 0 | 1, open: string): string {
-  const line = c.lines[k], one = line[which], key = `way:${k}:${which}`, act = `class="way" id="w${kindOf(line)}${which}" data-do="open" data-key="${key}" aria-expanded="${open === key}"`
+  const line = c.lines[k], one = line[which], key = `way:${k}:${which}`, act = `class="way" id="w${k}-${which}" data-do="open" data-key="${key}" aria-expanded="${open === key}"`
   if (one < 0) return `<button ${act}>${goodPicture(-1)}<span><b>Nothing</b><small>sails empty</small></span></button>`
-  const z = haul(c, line, which)
+  const z = haul(c, k, which)
   return `<button ${act} data-tip="${key}">${goodPicture(one)}<span><b>${GOODS[one].name}</b><small>${z.many.toLocaleString('en-US')} × ${each(z.each)}</small></span><span class="sum"><b class="num">${money(z.sum)}</b><small>${arrow(z.news)}</small></span></button>`
 }
 // The goods to choose from, one way.
@@ -67,7 +67,7 @@ function choices(c: Company, k: number, which: 0 | 1): string {
   const option = (one: number) => {
     const picked = line[which] === one
     if (one < 0) return `<button class="option" id="o-1" data-do="carry" data-k="${k}" data-way="${which}" data-good="-1" aria-pressed="${picked}">${goodPicture(-1)}<span><b>Nothing</b><small>sail empty</small></span></button>`
-    const z = haul(c, which ? [line[0] === one ? -1 : line[0], one, line[2]] : [one, line[1] === one ? -1 : line[1], line[2]], which)
+    const z = haul(c, k, which, one)
     return `<button class="option" id="o${one}" data-do="carry" data-k="${k}" data-way="${which}" data-good="${one}" data-tip="good:${one}:${which}" aria-pressed="${picked}">${goodPicture(one)}<span><b>${GOODS[one].name}</b><small><span class="num">${money(z.sum)}</span> ${arrow(z.news)}${z.voucher ? ' voucher' : ''}</small></span></button>`
   }
   return `<div class="tray" id="tray"><p>${WAY[which]} on your ${shipNames(kind)}.</p><div>${CARRIES[kind].map(option).join('')}${line[1 - which] >= 0 ? option(-1) : ''}</div></div>`
@@ -75,19 +75,19 @@ function choices(c: Company, k: number, which: 0 | 1): string {
 function lines(c: Company, { open }: View): string {
   const size = SIZES.filter(({ from }) => c.points >= from).at(-1)!
   return `<section id="lines"><div class="line head"><span data-tip="size" tabindex="0">${size.name} ships <i class="i">i</i></span><span>An hour</span><span>Comes in</span><span>Goes out</span><span>Gas</span><span>Makes an hour</span><span></span></div>${c.lines.map((line, k) => {
-    const kind = kindOf(line), { ways, gas: burns, net } = c.earns(line), key = WAYS.find((which) => open === `way:${k}:${which}`)
-    return `<div class="line" id="l${kind}"><span class="who" data-tip="ship:${kind}" tabindex="0">${ship(kind)}<b>${SHIPS[kind].name}</b></span>${
-      stepper(`id="s${kind}-" data-do="send" data-k="${k}" data-by="-1"`, `id="s${kind}+" data-do="send" data-k="${k}" data-by="1"`, line[2], line[2] > 1, line[2] < 60 / c.size, SHIPS[kind].name)
+    const kind = kindOf(line), { ways, gas: burns, net } = c.earns(k), key = WAYS.find((which) => open === `way:${k}:${which}`)
+    return `<div class="line" id="l${k}"><span class="who" data-tip="ship:${kind}" tabindex="0">${ship(kind)}<b>${SHIPS[kind].name}</b></span>${
+      `<div class="many">${stepper(`id="s${k}-" data-do="send" data-k="${k}" data-by="-1"`, `id="s${k}+" data-do="send" data-k="${k}" data-by="1"`, line[2], line[2] > 1, line[2] < 60 / c.size, SHIPS[kind].name)}${
+        line[2] > 1 && c.lines.length < FLEETS ? `<button class="split" id="h${k}" data-do="split" data-k="${k}" data-tip="split">Split</button>` : ''}</div>`
     }${way(c, k, 0, open)}${way(c, k, 1, open)}<span class="burn">${gas}<span class="num">${money(-burns)}</span></span><b class="num net">${ways[0] + ways[1] < burns ? good(false, 'less than gas') : money(net)}</b>${
-      c.lines.length > 1 ? `<button class="x" id="x${kind}" data-do="drop" data-k="${k}" aria-label="Send for no more ${shipNames(kind)}">✕</button>` : '<span></span>'
+      c.lines.length > 1 ? `<button class="x" id="x${k}" data-do="drop" data-k="${k}" aria-label="Send for no more of these ${shipNames(kind)}">✕</button>` : '<span></span>'
     }</div>${key === undefined ? '' : choices(c, k, key)}`
   }).join('')}${adding(c, open === 'kinds')}</section>`
 }
 function adding(c: Company, open: boolean): string {
-  const rest = SHIPS.map((_, kind) => kind).filter((kind) => !c.lines.some((line) => kindOf(line) === kind))
-  if (!rest.length) return ''
-  if (!open) return `<div class="add">${button('+ Add another kind of ship', 'id="add" data-do="open" data-key="kinds"')}</div>`
-  return `<div class="tray" id="kinds"><p>Which ships should come too?</p><div>${rest.map((kind) => `<button class="option tall" id="k${kind}" data-do="add" data-kind="${kind}" data-tip="ship:${kind}">${ship(kind)}<b>${SHIPS[kind].name}</b></button>`).join('')}</div></div>`
+  if (c.lines.length >= FLEETS) return ''
+  if (!open) return `<div class="add">${button('+ Add ships', 'id="add" data-do="open" data-key="kinds"')}</div>`
+  return `<div class="tray" id="kinds"><p>Which ships should come too?</p><div>${SHIPS.map((_, kind) => kind).map((kind) => `<button class="option tall" id="k${kind}" data-do="add" data-kind="${kind}" data-tip="ship:${kind}">${ship(kind)}<b>${SHIPS[kind].name}</b></button>`).join('')}</div></div>`
 }
 function sum(c: Company): string {
   const each = c.multiplier, now = c.expected, last = c.hours.at(-1), wait = c.settling
@@ -156,13 +156,13 @@ function past(c: Company): string {
 // ---- the goods
 
 function goods(c: Company): string {
-  const yours = new Set(mine(c)), typical = (kind: number) => c.lines.find((line) => kindOf(line) === kind)?.[2] ?? Math.round(2 / c.size)
+  const yours = new Set(mine(c)), typical = (kind: number) => c.lines.find((line) => kindOf(line) === kind)?.[2] ?? Math.round(2 / c.size), trades = (which: 0 | 1, one: number) => c.trade(which, one) || typical(GOODS[one].ship)
   const cell = (one: number, part: number) => {
     const need = weight(GOODS[one].need[part])
     return `<td class="w${need}"${need ? ` aria-label="${WEIGHTS.find(([size]) => size === need)![1]}"` : ''}>${'●'.repeat(need)}</td>`
   }
   return `<div class="goods"><table><thead><tr><th>What one ship brings here</th><th>Coming in</th><th>Going out</th>${PARTS.slice(1).map((name, k) => `<th class="p" data-tip="part:${k + 1}" tabindex="0">${partPicture(k + 1)}<span>${name}</span></th>`).join('')}</tr></thead>${CARRIES.map((carried, kind) => `<tbody>${carried.map((one, k) => {
-    const price = (which: 0 | 1) => `<td class="num">${money(c.pays(which, one, typical(kind)))} ${arrow((which ? c.days.out : c.days.in)[one])}</td>`
+    const price = (which: 0 | 1) => `<td class="num">${money(c.pays(which, one, trades(which, one)))} ${arrow((which ? c.days.out : c.days.in)[one])}</td>`
     return `<tr class="${yours.has(one) ? 'yours' : ''}"><th scope="row">${k ? '<i></i>' : `<i class="of" data-tip="ship:${kind}">${ship(kind)}</i>`}${goodPicture(one)}<b>${GOODS[one].name}</b></th>${price(0)}${price(1)}${PARTS.slice(1).map((_, part) => cell(one, part + 1)).join('')}</tr>`
   }).join('')}</tbody>`).join('')}</table><p class="soft">●●● takes a lot, ●● some, ● a little. Customs only checks what comes in. Packers only wrap what goes out. A ship also burns gas: ${SHIPS.map((_, kind) => `${shipNames(kind)} ${money(c.gas(kind))}`).join(', ')}.</p></div>`
 }
@@ -214,15 +214,16 @@ export function note(c: Company, key: string): string {
     }
     case 'ship': {
       const deep = c.place.big[k], now = c.days.big[k]
-      return head(SHIPS[k].name, `Carries ${list(CARRIES[k].map(goodName))}. One kind in, one kind out.`, `Burns ${money(c.gas(k))} of gas each visit, full or empty.`, percent(deep) ? `${c.place.name}: deep water, so she carries ${good(deep > 1, `${percent(deep)}% ${deep > 1 ? 'more' : 'less'}`)}` : '', percent(now) ? `News: she carries ${good(now > 1, `${percent(now)}% ${now > 1 ? 'more' : 'less'}`)}` : '')
+      return head(SHIPS[k].name, `Carries ${list(CARRIES[k].map(goodName))}. Each ship brings one of them in and takes one out.`, `Burns ${money(c.gas(k))} of gas each visit, full or empty.`, percent(deep) ? `${c.place.name}: deep water, so she carries ${good(deep > 1, `${percent(deep)}% ${deep > 1 ? 'more' : 'less'}`)}` : '', percent(now) ? `News: she carries ${good(now > 1, `${percent(now)}% ${now > 1 ? 'more' : 'less'}`)}` : '')
     }
     case 'way': {
       const which = Number(second) as 0 | 1, line = c.lines[k]
       if (!line || line[which] < 0) return ''
-      const z = haul(c, line, which), one = line[which]
-      return head(`${GOODS[one].name} ${which ? 'going out' : 'coming in'}`, `${count(z.many, z.name)} an hour at ${each(z.each)} each.`, `With one more ship: ${each(z.next)} each. The more you trade of one thing, the less each one pays.`, percent(z.news) ? `News: the price is ${good(z.news > 1, `${z.news > 1 ? 'up' : 'down'} ${percent(z.news)}%`)}` : '', z.voucher ? good(true, `Voucher: pays ${percent(VOUCHER_PAYS)}% more`) : '', needs(one, which))
+      const z = haul(c, k, which), one = line[which]
+      return head(`${GOODS[one].name} ${which ? 'going out' : 'coming in'}`, `${count(z.many, z.name)} an hour at ${each(z.each)} each.`, `With one more ship: ${each(z.next)} each. The more you trade of one thing, the less each one pays.`, z.others ? 'Your other ships carry this too, so they bring its price down together.' : '', percent(z.news) ? `News: the price is ${good(z.news > 1, `${z.news > 1 ? 'up' : 'down'} ${percent(z.news)}%`)}` : '', z.voucher ? good(true, `Voucher: pays ${percent(VOUCHER_PAYS)}% more`) : '', needs(one, which))
     }
     case 'good': return head(GOODS[k].name, needs(k, Number(second)))
+    case 'split': return head('Split', 'Half of these ships start to carry something else. As many ships come as before.')
     case 'size': {
       const now = SIZES.findIndex(({ from }) => c.points < from), next = now < 0 ? null : SIZES[now]
       return head('How big your ships are', 'Ships grow with your port.', next ? `At <b>${next.from} points</b> ${next.name.toLowerCase()} ships start to come. Each carries twice as much, so half as many come, and everything in the port takes twice as long.` : 'These are the biggest there are.')

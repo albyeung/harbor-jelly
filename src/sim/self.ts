@@ -4,7 +4,7 @@
 import { GOODS } from './balance/goods'
 import { CARE } from './balance/parts'
 import type { Place } from './balance/world'
-import { CARRIES, earns } from './plan'
+import { CARRIES, earns, takings } from './plan'
 import { busy, can, kindOf, takes, type Line, type Log, type News } from './port'
 
 export const SELF_AFTER = 48, SELF_EVERY = 24
@@ -51,7 +51,7 @@ export function look(place: Place, news: News, points: number[], lines: Line[], 
     line[2]--
     did.ships--
   } else if (use.every((share, part) => !points[part] || share < ROOM_LEFT)) {
-    const more = (line: Line) => earns(place, news, [line[0], line[1], line[2] + 1]).net - earns(place, news, line).net
+    const now = takings(place, news, lines), more = (line: Line) => takings(place, news, lines.map((one) => one === line ? [one[0], one[1], one[2] + 1] : one)) - now
     const line = lines.slice().sort((a, b) => more(b) - more(a))[0]
     if (!line || more(line) <= 0) return
     line[2]++
@@ -66,7 +66,7 @@ function branchOut(place: Place, news: News, points: number[], lines: Line[], us
     if (here.has(kind)) return
     for (const comesIn of goods) for (const goesOut of goods) {
       if (comesIn === goesOut) continue
-      const line: Line = [comesIn, goesOut, 1], { net } = earns(place, news, line)
+      const line: Line = [comesIn, goesOut, 1], { net } = earns(place, news, line, [line])
       if (net <= most) continue
       most = net
       best = line

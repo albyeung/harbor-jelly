@@ -164,11 +164,15 @@ const ACTS: Record<string, (at: HTMLElement) => boolean | void> = {
   },
   add: (at) => {
     view.open = ''
-    return company.addKind(number(at, 'kind'))
+    return company.addFleet(number(at, 'kind'))
+  },
+  split: (at) => {
+    view.open = ''
+    return company.split(number(at, 'k'))
   },
   drop: (at) => {
     view.open = ''
-    return company.dropKind(number(at, 'k'))
+    return company.dropFleet(number(at, 'k'))
   },
   undo: () => {
     view.open = ''
@@ -226,7 +230,7 @@ document.addEventListener('click', (event) => {
     return
   }
   const said = at.closest('[data-tip]')
-  if (['open', 'plan', 'close', 'carry', 'add'].includes(at.dataset.do!)) {
+  if (['open', 'plan', 'close', 'carry', 'add', 'split'].includes(at.dataset.do!)) {
     hush()
     done = said
   }

@@ -68,7 +68,8 @@ The user is replacing the economy below with a deeper and slower one: points spr
 - Money is in thousands of dollars. The clock goes in beats of 5.36 s and may be owed any number of them. A step of the port is one, two or four beats: a small port works quicker with smaller ships, for the same money an
   hour, so that a new player sees something happen every minute or two and a grown port can be left for days. That is the answer to "it starts too slow", so keep it when changing prices.
 - What the user decided: nothing is lost by staying away, a port left alone for two days runs itself, but worse than a player would. No orders with a deadline, no planning ahead. A port's money never leaves it; the company gets a
-  tenth. At 50 points a port is done and money piles up. One good each way on a kind of ship. News holds for 48 hours at least. Falling short costs money and never punishes.
+  tenth. At 50 points a port is done and money piles up. One good each way on a ship. A kind of ship may come in several
+  fleets (`Line` in `port.ts`), each with goods and a number of its own, and a good's price falls with all the ships that carry it, whichever fleet they are of (`trade`). News holds for 48 hours at least. Falling short costs money and never punishes.
 - Never show a best plan, a score of the plan or an exact "needed, missing, spare": finding out is the game. A part's bar is how full it has been lately, and what goods need is said as a lot, some or a little.
 - Every bad outcome names its cause in plain words. No invented terms, no legend, no chances in per cent.
 - Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`.
