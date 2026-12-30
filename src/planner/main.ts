@@ -26,7 +26,7 @@ const [bar, sheet, signs, corner, card, menu, hint, wait] = ['bar', 'page', 'sig
 const loading = new Loading()
 
 // Switches for testing, in the address: `fresh` neither reads nor writes the save, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`,
-// `speed=<n>`, `open=<plan|goods|past|company>`.
+// `speed=<n>`, `open=<plan|goods|performance|company>`.
 const query = new URLSearchParams(location.search), asks = (name: string) => Number(query.get(name) ?? 0)
 const began = Date.now(), speed = asks('speed') || 1
 const clock = () => began + (Date.now() - began) * speed
@@ -62,10 +62,10 @@ function begin(): Company {
 
 function drawBar(): void {
   const c = company, more = c.affords, run = Math.floor(c.port.run), last = c.hours.at(-1)
-  const lead = c.spare ? `${count(c.spare, 'point')} to place` : more ? `${count(more, 'point')} to buy` : ''
+  const lead = c.changed ? 'New plan not started' : c.settling ? `New plan pays in about ${count(c.settling, 'minute')}` : c.spare ? `${count(c.spare, 'point')} to place` : more ? `${count(more, 'point')} to buy` : ''
   const chips = `<span class="chip" data-tip="run" tabindex="0"><span class="cap">Reliability</span><i class="ring" style="--v:${run}%"></i><b class="num">${run}</b></span><span class="chip"><span class="cap">${last === undefined ? 'This hour' : 'Last hour'}</span><b class="num">${money(last ?? c.thisHour)}</b></span><span class="chip" id="purse" data-tip="purse" tabindex="0"><i class="coin"></i><b class="num">${money(Math.max(0, c.purse - (port?.fx.inFlight ?? 0) / 1000))}</b></span>`
   patch(bar, open
-    ? `<div class="tabs" role="tablist">${TABS.map(([tab, name]) => `<button role="tab" id="t-${tab}" data-do="tab" data-tab="${tab}" aria-selected="${tab === view.tab}">${TAB_PICTURES[tab]}${name}</button>`).join('')}</div><i class="gap"></i>${chips}<button class="btn" id="done" data-do="close">Done</button>`
+    ? `<div class="tabs" role="tablist">${TABS.map(([tab, name]) => `<button role="tab" id="t-${tab}" data-do="tab" data-tab="${tab}" aria-selected="${tab === view.tab}">${TAB_PICTURES[tab]}${name}</button>`).join('')}</div><i class="gap"></i>${chips}<button class="btn${c.changed ? ' main' : ''}" id="done" data-do="close">${c.changed ? 'Start plan' : 'Done'}</button>`
     : `<i class="grip"></i><button class="btn gold" id="plan" data-do="plan">Plan ${c.place.name}</button>${lead ? `<span class="chip lead">${lead}</span>` : ''}<i class="gap"></i>${chips}`)
 }
 function drawCorner(): void {
@@ -75,7 +75,7 @@ function drawCorner(): void {
 // A sign over each part of the port, with how full it is. They come up while the pointer is on the port; one that is too full shows at all times.
 function drawSigns(): void {
   patch(signs, PARTS.map((name, part) => {
-    const { bad } = standing(company, part), used = company.uses(part), full = used ? Math.min(1, company.port.meter[part]) : 0
+    const { plan } = company.stint, { bad } = standing(company, part, plan), used = company.uses(part, plan.lines), full = used ? Math.min(1, company.port.meter[part]) : 0
     return `<button class="${bad ? 'bad' : ''}${used ? '' : ' idle'}" data-do="plan" data-tip="part:${part}" aria-label="${name}"><i style="--v:${Math.round(full * 100)}%"></i>${partPicture(part)}</button>`
   }).join(''))
   hung.length = 0
@@ -169,7 +169,15 @@ function bought(at: HTMLElement, buy: () => boolean): boolean {
 }
 const ACTS: Record<string, (at: HTMLElement) => boolean | void> = {
   plan: () => show(true),
-  close: () => show(false),
+  close: () => {
+    if (company.changed) company.startPlan()
+    show(false)
+  },
+  revert: () => {
+    view.open = ''
+    company.revert()
+  },
+  count: () => company.startPlan(),
   tab: (at) => {
     view.tab = at.dataset.tab as Tab
     view.open = ''

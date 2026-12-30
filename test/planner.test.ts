@@ -45,13 +45,13 @@ test('every page and every note can be read, whatever the player has done', () =
     for (let turn = 0; turn < 6; turn++) {
       for (let k = pick(12); k > 0; k--) {
         [() => c.move(pick(PARTS.length), pick(3) ? 1 : -1), () => c.send(pick(c.lines.length), pick(2) ? 1 : -1), () => c.addFleet(pick(SHIPS.length)), () => c.dropFleet(pick(c.lines.length)), () => c.undo(), () => c.split(pick(c.lines.length)),
-          () => c.buyVoucher(), () => c.useVoucher(), () => c.moveVoucher(pick(3), pick(GOODS.length))][pick(9)]()
+          () => c.buyVoucher(), () => c.useVoucher(), () => c.moveVoucher(pick(3), pick(GOODS.length)), () => c.startPlan(), () => c.revert()][pick(11)]()
       }
       pass(c, [0.1, 1, 9, 60][pick(4)])
       const report = c.report()
       if (report) read(away(c, report), `away ${seed}`)
       if (pick(2)) c.looked()
-      for (const tab of ['plan', 'goods', 'past', 'company'] as Tab[]) for (const open of ['', 'way:0:0', 'way:0:1', 'kinds', 'voucher:0']) {
+      for (const tab of ['plan', 'goods', 'performance', 'company'] as Tab[]) for (const open of ['', 'way:0:0', 'way:0:1', 'kinds', 'voucher:0', `stint:${c.stints.at(-1)?.to}`]) {
         const text = page(c, { tab, open, report })
         read(text, `${tab} ${seed}`)
         for (const [, key] of text.matchAll(/data-tip="([^"]+)"/g)) {

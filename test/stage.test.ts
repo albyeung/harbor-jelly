@@ -23,6 +23,7 @@ function planned(points: number, lines: Line[]): Company {
   for (const [part, own] of placed.entries()) for (let n: number = own; n > 0; n--) c.move(part, 1)
   const most = share(least()) * 0.85
   c.lines = lines.map(([a, b, ships]) => [a, b, Math.max(1, Math.round((ships * most) / c.size))])
+  c.startPlan()
   c.skip(20)
   while (c.owed(0)) c.advance(0, 500)
   return c

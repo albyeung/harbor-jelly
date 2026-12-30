@@ -42,6 +42,7 @@ The new game (`npm run planner`, `src/sim/company.ts`) has laws of its own:
 | N8 | Every button is heard, and every page and note can be read whatever the player has done | `rules`, `planner` |
 | N9 | A good pays by all the ships an hour that carry it: two fleets with the same goods make what one of both would | `company` |
 | N10 | The port in the strip acts out the numbers and never touches them. Every ship in it is one the port sent for, and no two vehicles stand on the same ground | `stage` |
+| N11 | What lies on the table reaches the port only when the plan is started. A plan is judged by the ships sent for under it and by no others | `company` |
 
 ## 2. Approximations, and how far off they may be
 

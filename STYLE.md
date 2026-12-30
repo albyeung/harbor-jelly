@@ -129,7 +129,8 @@ The new game's page (`src/planner/`) has the whole screen. It is made of the sam
 - **The picture is the card** here too: every ship, good and part is a portrait of its own model in the port (`src/planner/pictures.webp`), and what a part is not needed for is greyed.
 - **Numbers are 900, names 800, the rest 500.** Up and better is `green`, down and worse is `signalRed`, both darkened towards `ink` to be read on paper, and always with a word, a sign or an arrow. Nothing else is coloured to mean something.
 - **A bar is blue** (`signalBlue`) for how full a part is, and red once it has cost something. Its boxes are the points.
-- **Gold spends**, as everywhere. There is one gold button on a page.
+- **Gold spends**, as everywhere. There is one gold button on a page. The dark one starts the plan, and is there only while there is something to start.
+- **What has not been started looks it:** a point put in is a dashed box, one taken out is faint, and "was 20" or "new" stands by the ships.
 - **The small i** says that there is a note. A note is dark, stands beside what it is about and never over what is being compared.
 - **Words.** What happened and why, in the shortest plain words: "25 ships turned away: too few tugs". No sentence that a player would have to work out.
 

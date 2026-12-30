@@ -226,10 +226,12 @@ function book(state: PortState, place: Place, news: News, points: number[]): voi
 export type Watch = (ship: Call, fate: Fate, paid: number, part: number) => void
 export const berthsOf = (points: number): number => Math.min(RULES.berths, Math.max(2, Math.round(can(points) / RULES.berth)))
 
+// The points at work just now. While the last ships of the old plan are here the port has those of both.
+export const hands = ({ plan, turn }: PortState): number[] => turn ? plan.points.map((own, part) => Math.max(own, turn.points[part])) : plan.points
+
 export function step(state: PortState, place: Place, news: News, watch?: Watch): void {
-  const { log, t, active, plan } = state, was = log.use.slice()
-  // While the last ships of the old plan are here the port has the points of both.
-  const points = state.turn ? plan.points.map((own, part) => Math.max(own, state.turn!.points[part])) : plan.points
+  const { log, t, active } = state, was = log.use.slice()
+  const points = hands(state)
   // What each part can do. One lump more where goods lie, for they come by the shipload.
   const cap = points.map((own, part) => (own > 0 ? can(own) + (part > QUAY && part < CUSTOMS ? RULES.lump : 0) : 0) / (place.need[part] * news.need[part]) * RULES.slack[part])
   book(state, place, news, points)

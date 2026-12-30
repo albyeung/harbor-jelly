@@ -9,6 +9,7 @@ import { BEAT, Company, FLEETS } from '../src/sim/company'
 import { CARRIES, deal } from '../src/sim/plan'
 import { CALM, type Line } from '../src/sim/port'
 import { seeded } from '../src/sim/random'
+import { STINTS, shipsOf } from '../src/sim/stint'
 
 const HOUR = 3600_000
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
@@ -21,6 +22,12 @@ function fiddle(company: Company, roll: () => number): void {
     () => company.buyVoucher(), () => company.useVoucher(), () => company.moveVoucher(any(3), any(GOODS.length)), () => company.takeBack(any(3)), () => company.looked(),
   ]
   moves[any(moves.length)]()
+}
+// The same, and now and then the plan is started or thrown away.
+function play(company: Company, roll: () => number): void {
+  fiddle(company, roll)
+  if (roll() < 0.3) company.startPlan()
+  else if (roll() < 0.05) company.revert()
 }
 
 test('a day away is a day played: closed or open, looked at often or never, it comes to the same', () => {
@@ -59,7 +66,7 @@ test('whatever a player does, money is never made, lost or owed, and the plan ca
     const begun = company.money
     for (let k = 0; k < 700; k++) {
       const price = company.pointPrice, dear = company.voucherPrice, { points } = company, { bought } = company.vouchers
-      fiddle(company, roll)
+      play(company, roll)
       if (company.points > points) spent += price
       if (company.vouchers.bought > bought) spent += dear
       now += roll() < 0.7 ? roll() * 30_000 : roll() * 6 * HOUR
@@ -94,7 +101,7 @@ test('a game that is saved and opened again goes on exactly as it would have', (
   const company = new Company(8, 0), roll = seeded(4)
   let now = 0
   for (let k = 0; k < 60; k++) {
-    fiddle(company, roll)
+    play(company, roll)
     company.advance(now += roll() * HOUR)
   }
   const again = Company.read(JSON.stringify(company))
@@ -119,6 +126,7 @@ test('one kind of ship can come in several fleets, each with goods of its own', 
   expect([a[2], b[2]]).toEqual([3, 3])
   expect([a[0], a[1]]).toEqual([whole[0], whole[1]])
   expect(new Set([a[0], a[1], b[0], b[1]]).size).toBe(4)
+  company.startPlan()
   company.advance(24 * HOUR)
   const { landed, sent } = company.port.log
   for (const [comesIn, goesOut] of [a, b]) {
@@ -205,8 +213,10 @@ test('changing the plan over and over costs no more than changing it once', () =
     const before = company.made
     for (let k = 0; k < changes; k++) {
       company.move(1, -1)
+      company.startPlan()
       company.advance(6 * HOUR + k * 12_000)
       company.undo()
+      company.startPlan()
       company.advance(6 * HOUR + k * 12_000 + 6000)
     }
     company.advance(9 * HOUR)
@@ -226,6 +236,101 @@ test('a port left alone looks after itself after two days, buys points and grows
   expect(sum(company.placed)).toBe(company.points)
   company.send(0, 1)
   expect(company.alone).toBe(false)
+})
+
+test('a changed plan does nothing until it is started, and is still there after the game was closed', () => {
+  const change = (company: Company) => {
+    company.move(10, -1)
+    company.move(1, 1)
+    company.send(0, 3)
+    company.addFleet(3)
+  }
+  const idle = new Company(4, 0), busy = new Company(4, 0)
+  change(busy)
+  const { lines, placed } = busy
+  for (const one of [idle, busy]) one.advance(30 * HOUR)
+  expect(JSON.stringify(busy.port)).toBe(JSON.stringify(idle.port))
+  expect(busy.stint).toEqual(idle.stint)
+  const again = Company.read(JSON.stringify(busy))
+  expect([again.changed, again.lines, again.placed]).toEqual([true, lines, placed])
+  again.startPlan()
+  expect(again.changed).toBe(false)
+  again.advance(31 * HOUR)
+  expect(again.port.plan).toEqual({ lines: again.loads(), points: placed })
+  // Or it is thrown away, and even that can be undone.
+  busy.revert()
+  expect([busy.changed, busy.lines]).toEqual([false, idle.lines])
+  busy.undo()
+  expect(busy.lines).toEqual(lines)
+})
+
+test('a plan is judged by the ships that were sent for under it, and by no others', () => {
+  const company = new Company(9, 0), paid = new Map<number, number>(), roll = seeded(3)
+  company.onShip = (ship) => { paid.set(ship.id, ship.paid) }
+  let now = 0
+  for (let k = 0; k < 25; k++) {
+    for (let n = 0; n < 4 || !company.changed; n++) fiddle(company, roll)
+    company.startPlan()
+    company.advance(now += (0.02 + roll() * 9) * HOUR)
+  }
+  const all = [...company.stints, company.stint], { live } = company
+  expect(company.stints.length).toBe(STINTS)
+  for (const [k, stint] of all.entries()) {
+    // Those of the next plan, and those that were still on their way when it was started, are left out.
+    const own = [...paid].filter(([id]) => id > stint.last && (k === STINTS || id <= all[k + 1].last)).map(([, money]) => money), counted = stint.fleets.reduce((made, fleet) => made + fleet[4], 0)
+    expect(shipsOf(stint)).toBeLessThanOrEqual(own.length)
+    expect(stint.made).toBeLessThanOrEqual(sum(own) + 1e-6)
+    if (k === STINTS) expect([shipsOf(stint), stint.made]).toEqual([own.length, expect.closeTo(sum(own), 6)])
+    expect(counted).toBeCloseTo(stint.made, 6)
+    expect(shipsOf(stint)).toBe(stint.perfect + sum(stint.faults.map(sum)))
+    expect(shipsOf(stint)).toBeGreaterThan(0)
+    PARTS.forEach((_, part) => expect(company.filled(stint, part)).toBeLessThan(1.6))
+  }
+  expect(live.ships).toBeLessThanOrEqual(shipsOf(company.stint))
+})
+
+test('a plan can be counted from now on without being changed, and one that no ship came under is forgotten', () => {
+  const company = new Company(4, 0)
+  company.advance(5 * HOUR)
+  const { port, stint } = company, before = JSON.stringify(port)
+  company.startPlan()
+  expect(JSON.stringify(port)).toBe(before)
+  expect(company.stints).toEqual([{ ...stint, to: company.beats }])
+  expect(shipsOf(company.stint)).toBe(0)
+  company.advance(6 * HOUR)
+  expect(company.ran(company.stint)).toBeCloseTo(1, 2)
+  expect(shipsOf(company.stint)).toBeGreaterThan(10)
+  for (let k = 0; k < 5; k++) {
+    company.send(0, 1)
+    company.startPlan()
+    company.advance(6 * HOUR + (k + 1) * 6000)
+  }
+  // Only the two that had ships.
+  expect(company.stints.length).toBe(2)
+})
+
+test('a port that runs itself has one record for all that time, and leaves the plan on the table alone', () => {
+  const company = new Company(4, 0)
+  company.send(0, 2)
+  const { lines, placed } = company
+  company.advance(20 * 24 * HOUR)
+  expect([company.stint.self, company.stints.length, company.stints[0].self]).toEqual([true, 1, false])
+  expect(company.ran(company.stint)).toBeGreaterThan(17 * 24)
+  expect(sum(company.stint.plan.placed)).toBe(company.points)
+  expect(company.changed).toBe(true)
+  // Bigger ships come by now, so fewer of them. Nothing else about it is another.
+  expect(company.placed).toEqual(placed)
+  expect(company.lines.map((line) => line.slice(0, 2))).toEqual(lines.map((line) => line.slice(0, 2)))
+})
+
+test('a save from before a plan had to be started goes on as it would have, and its plan is counted from there', () => {
+  const company = new Company(8, 0)
+  company.advance(9 * HOUR)
+  const { stint: _, stints: __, lately: ___, ...old } = JSON.parse(JSON.stringify(company)) as ReturnType<Company['toJSON']>, again = Company.read(JSON.stringify({ ...old, version: 2 }))
+  expect(again.changed).toBe(false)
+  for (const one of [company, again]) one.advance(20 * HOUR)
+  expect([again.made, JSON.stringify(again.port)]).toEqual([company.made, JSON.stringify(company.port)])
+  expect(again.ran(again.stint)).toBeCloseTo(11, 2)
 })
 
 test('what the player is told on coming back is what went on', () => {

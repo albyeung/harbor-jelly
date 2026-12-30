@@ -20,8 +20,7 @@ function sharp(c: Company): void {
   const best = P.most(P.ctx(c.site, c.days, { points: c.points }), { runs: 2, seed: c.points })
   c.lines = best.l.map((line: Line) => [line[0], line[1], Math.max(1, Math.round(line[2] / c.size))])
   c.placed = P.deal(P.ctx(c.site, c.days, { points: c.points }), best.l)
-  c.send(0, 1)
-  c.send(0, -1)
+  c.startPlan()
 }
 let was = new Map<Company, ReturnType<Company['toJSON']>['told']>()
 function plain(c: Company): void {
@@ -37,6 +36,7 @@ function plain(c: Company): void {
     const gain = c.lines.map((line, i) => [makes(c.lines.map((one, j): Line => i === j ? [one[0], one[1], one[2] + 1] : one)) - makes(c.lines), i]).sort((a, b) => b[0] - a[0])[0]
     c.send(gain[1], 1)
   }
+  c.startPlan()
 }
 // At it for the first two hours, then a look every five hours while awake.
 const at = (minute: number) => minute < 120 || (minute % 1440 < 960 && minute % 300 === 0)

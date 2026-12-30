@@ -59,6 +59,7 @@ svg { display: block; }
   height: 29px; padding: 0 14px; border-radius: 10px; font: 800 13px/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .btn.gold { --face: var(--c-signalYellow); --lip: var(--c-coinEdge); --rim: color-mix(in srgb, var(--c-coinEdge) 75%, var(--c-ink)); }
+.btn.main { --face: var(--c-ink); --lip: color-mix(in srgb, var(--c-ink) 60%, black); --rim: var(--c-ink); color: var(--c-white); }
 .btn.danger { --face: var(--c-signalRed); --lip: color-mix(in srgb, var(--c-signalRed) 62%, var(--c-ink)); --rim: color-mix(in srgb, var(--c-signalRed) 50%, var(--c-ink)); color: var(--c-white); }
 .btn[aria-disabled='true'], .step button[aria-disabled='true'] { cursor: default; filter: none; transform: translateY(2px); background: var(--well); color: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line); }
 /* While saving up, the price fills like a gauge. */
@@ -127,6 +128,7 @@ svg { display: block; }
 .who { display: grid; justify-items: center; font-size: 12.5px; line-height: 1.1; white-space: nowrap; }
 .who .ship { width: 128px; margin: -4px 0 -5px; }
 .many { display: grid; justify-items: center; gap: 4px; }
+.many small { font-weight: 800; line-height: 1; }
 .split { height: 18px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--well); font: 700 11.5px/1 var(--font); color: var(--soft); }
 .split:hover { background: var(--c-ink); color: var(--c-white); }
 .way { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; height: 58px; padding: 0 11px 0 6px; border: 0; border-radius: 11px; background: var(--c-enamel); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; }
@@ -187,6 +189,9 @@ svg { display: block; }
 .cells { display: flex; gap: 2px; height: 13px; }
 .cells i { flex: 0 1 24px; min-width: 3px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--c-signalBlue) 24%, var(--c-tile)); }
 .cells u { display: block; height: 100%; border-radius: 4px; background: var(--c-signalBlue); }
+/* A point of a plan that has not been started: one more, or one that goes. */
+.cells .more { background: none; border: 1.5px dashed var(--c-signalBlue); }
+.cells .less { opacity: 0.35; }
 .cells.bad i { background: color-mix(in srgb, var(--c-signalRed) 22%, var(--c-tile)); }
 .cells.bad u { background: var(--c-signalRed); }
 .alarm { padding: 7px 12px; border-radius: 11px; background: var(--c-signalRed); color: var(--c-white); font-weight: 700; }
@@ -199,8 +204,43 @@ svg { display: block; }
 #away .x { position: absolute; right: 12px; top: 12px; }
 .huge { font-size: 29px; line-height: 1.15; }
 
-.past { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 14px; }
+.past { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 14px; }
+.past .left { min-height: 0; }
 .past section, .company section { display: grid; align-content: start; gap: 9px; padding: 16px 20px 20px; }
+#hourly { grid-column: 1 / -1; }
+.boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 3px; }
+.boxes > div { padding: 9px 15px 11px; border-radius: 13px; background: var(--c-tile); box-shadow: inset 0 0 0 1.5px var(--line); }
+.boxes small { color: var(--soft); }
+.boxes .huge { display: block; }
+.boxes .huge + small { display: block; margin: -3px 0 5px; }
+#record ul { display: grid; gap: 2px; list-style: none; }
+.fleets, #plans { gap: 7px; }
+.fleets { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+.fleets p, .stint {
+  display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 2px 14px 3px 8px; border: 0; border-radius: 13px; background: var(--c-tile);
+  box-shadow: inset 0 0 0 1.5px var(--line); text-align: left;
+}
+.fleets .ship { width: 112px; margin: -4px 0; }
+.fleets small, .stint small { display: block; color: var(--soft); }
+.fleets .sum, .stint .sum { text-align: right; }
+.stint { grid-template-columns: 84px minmax(0, 1fr) auto; min-height: 58px; }
+.stint:hover { box-shadow: inset 0 0 0 2px var(--c-blueprint); }
+.stint[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--c-ink); }
+.stint .ships { display: flex; align-items: center; }
+.stint .ship { width: 72px; }
+.stint .ship:not(:only-child) { width: 44px; margin-right: -22px; }
+.stint .sum .num { font-size: 16px; }
+#used table { width: 100%; border-collapse: collapse; }
+#used th, #used td { height: 40px; padding: 0 10px 0 0; border-top: 1.5px solid var(--line); text-align: left; font-weight: 500; }
+#used thead th { height: 26px; border: 0; color: var(--soft); font: 700 12px/1 var(--font); }
+#used th[scope] { display: flex; align-items: center; gap: 9px; font-size: 13.5px; white-space: nowrap; }
+#used .pic { width: 38px; }
+#used td:last-child { padding-right: 0; line-height: 1.2; }
+.use { display: grid; grid-template-columns: minmax(40px, 190px) 44px; align-items: center; gap: 9px; }
+.use i { height: 13px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--c-signalBlue) 24%, var(--c-tile)); }
+.use u { display: block; height: 100%; border-radius: 4px; background: var(--c-signalBlue); }
+.use.bad i { background: color-mix(in srgb, var(--c-signalRed) 22%, var(--c-tile)); }
+.use.bad u { background: var(--c-signalRed); }
 .bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); max-width: calc(var(--n) * 44px); height: 260px; margin-top: 14px; border-bottom: 3px solid var(--c-ink); }
 .bar { position: relative; display: flex; align-items: flex-end; height: 100%; padding: 0 1.5px; border: 0; background: none; }
 .bar i { flex: 1; min-height: 2px; border-radius: 5px 5px 0 0; background: var(--c-signalBlue); }
@@ -209,15 +249,6 @@ svg { display: block; }
 .dot { display: inline-block; vertical-align: 0; }
 .bar.news::after { content: ''; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); }
 .axis { display: flex; justify-content: space-between; max-width: calc(72 * 44px); margin-top: 10px; font-size: 12px; color: var(--soft); }
-.past section > p { display: flex; align-items: center; gap: 7px; }
-.past section > p > .pic { width: 40px; }
-.tally { flex-wrap: wrap; }
-.tally .num { font-size: 21px; }
-.kinds { display: grid; gap: 7px; margin-top: 8px; }
-.kinds p { display: flex; align-items: center; gap: 12px; padding: 2px 12px 2px 6px; border-radius: 13px; background: var(--c-tile); box-shadow: inset 0 0 0 1.5px var(--line); }
-.kinds .ship { width: 112px; }
-.kinds span { display: grid; }
-.kinds span span { display: inline; }
 .blank { padding: 30px 0; }
 
 .goods { padding: 6px 18px 16px; }
@@ -253,7 +284,7 @@ button.slot:not([aria-disabled='true']):hover, .slot[aria-expanded='true'] { box
 #port { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
 .open #port { top: auto; height: var(--sea); }
 /* Under the planner the port is got ready in its own place, behind a picture of it: nothing else waits for it. Where it cannot be drawn the picture stays. */
-.plain #port, .plain #corner, .plain #fx, .web.plain #done, .web .grip { display: none; }
+.plain #port, .plain #corner, .plain #fx, .web.plain #done:not(.main), .web .grip { display: none; }
 .open #load { inset: auto 0 0; height: var(--sea); }
 .open #load, .plain #load {
   z-index: 0; display: flex; flex-flow: row wrap; align-items: flex-end; align-content: flex-end; justify-content: center; gap: 6px 9px; padding: 0 10px 9px; background: url(./still.webp) 66% 50% / cover; -webkit-mask: linear-gradient(transparent, black 42%); mask: linear-gradient(transparent, black 42%);
@@ -387,6 +418,11 @@ body:not(.open) #bar .btn { height: 33px; padding: 0 16px; border-radius: 12px; 
   #points .top, .company .top, .past .top { flex-wrap: wrap; gap: 4px 16px; }
   .parts { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-template-rows: none; }
   .vouchers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boxes, .fleets { grid-template-columns: minmax(0, 1fr); }
+  .fleets p { grid-template-columns: 74px minmax(0, 1fr) auto; }
+  .fleets .ship { width: 74px; }
+  .use { grid-template-columns: auto; }
+  .use i { display: none; }
   .goods .of { display: none; }
   .goods th:first-child { min-width: 124px; padding-left: 12px; }
   .goods thead th:first-child { white-space: normal; }

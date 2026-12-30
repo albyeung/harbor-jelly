@@ -5,18 +5,19 @@ import { PART_KEYS, SHIP_KEYS, type Story } from '../sim/balance/news'
 import { CARE, CUSTOMS, PACKERS, PARTS } from '../sim/balance/parts'
 import { SHIPS } from '../sim/balance/ships'
 import { FLEETS, type Company, type Report } from '../sim/company'
-import { CARRIES } from '../sim/plan'
+import { CARRIES, missing } from '../sim/plan'
 import { kindOf } from '../sim/port'
+import { failed, shipsOf, type Draft, type Stint } from '../sim/stint'
 import { gas, good as goodPicture, part as partPicture, ship } from './pictures'
-import { FOR, ILL, LACK, LOST, NAME, WELL, able, arrow, count, each, good, goodName, list, money, percent, shipName, shipNames, span, start, tell, work } from './words'
+import { FOR, ILL, LACK, LOST, NAME, WELL, able, arrow, count, each, good, goodName, list, money, percent, share, shipName, shipNames, span, tell, work } from './words'
 
-export type Tab = 'plan' | 'goods' | 'past' | 'company'
+export type Tab = 'plan' | 'goods' | 'performance' | 'company'
 export interface View {
   tab: Tab
-  open: string // The one thing that is opened up: `way:<line>:<way>`, `kinds`, `voucher:<place>`, or nothing.
+  open: string // The one thing that is opened up: `way:<line>:<way>`, `kinds`, `voucher:<place>`, `stint:<beat>`, or nothing.
   report: Report | null // What went on while the player was away, as it was when the planner was opened.
 }
-export const TABS: [Tab, string][] = [['plan', 'Plan'], ['goods', 'Goods'], ['past', 'Past days'], ['company', 'Company']]
+export const TABS: [Tab, string][] = [['plan', 'Plan'], ['goods', 'Goods'], ['performance', 'Performance'], ['company', 'Company']]
 const WAYS = [0, 1] as const, WAY = ['Comes in', 'Goes out']
 const button = (text: string, act: string, on = true, look = '', more = '') => `<button class="btn ${look}" ${act} ${on ? '' : 'aria-disabled="true"'} ${more}>${text}</button>`
 const stepper = (less: string, more: string, value: number | string, canLess: boolean, canMore: boolean, name: string) =>
@@ -25,19 +26,21 @@ const stepper = (less: string, more: string, value: number | string, canLess: bo
 // ---- how things stand
 
 const mine = (c: Company) => [...new Set(c.lines.flatMap(([comesIn, goesOut]) => [comesIn, goesOut]).filter((one) => one >= 0))]
-// How one part of the port is doing, in a word or two, and whether it is the trouble.
-export function standing(c: Company, part: number): { text: string, bad: boolean } {
-  if (c.missing.some((one) => one[1] === part)) return { text: 'needs a point', bad: true }
-  if (!c.uses(part)) return { text: 'not needed', bad: false }
+// How one part of the port is doing, in a word or two, and whether it is the trouble. `plan`: the one on the table, or the one that runs.
+export function standing(c: Company, part: number, plan: Draft = c): { text: string, bad: boolean } {
+  if (missing(plan.lines, plan.placed).some((one) => one[1] === part)) return { text: 'needs a point', bad: true }
+  if (!c.uses(part, plan.lines)) return { text: 'not needed', bad: false }
   const lost = c.recent.filter((one) => one.fate === 'spoilt' && one.part === part), gone = c.recent.filter((one) => one.fate === 'gone' && one.part === part).length
   if (gone > 1 || (gone && c.recent.length < 15)) return { text: `turned ${gone} away`, bad: true }
   if (lost.length > 1 || (lost.length && c.recent.length < 15)) return { text: `${goodName(lost.at(-1)!.good)} ${LOST[part]}`, bad: true }
   const full = c.port.meter[part]
   return { text: full < 0.03 ? '' : full < 0.5 ? 'lots of room' : full < 0.85 ? 'some room' : full < 1.02 ? 'nearly full' : 'full', bad: false }
 }
+// Its points, filled as far as those at work are in use. Points put here or taken away by a plan that has not been started look like it.
 const cells = (c: Company, part: number, bad: boolean) => {
-  const own = c.placed[part], full = c.uses(part) ? c.port.meter[part] * own : 0
-  return `<div class="cells${bad ? ' bad' : ''}" role="img" aria-label="${count(own, 'point')}">${Array.from({ length: own }, (_, k) => `<i><u style="width:${Math.round(Math.max(0, Math.min(1, full - k)) * 100)}%"></u></i>`).join('')}</div>`
+  const own = c.placed[part], had = c.stint.plan.placed[part], full = c.port.meter[part] * had
+  return `<div class="cells${bad ? ' bad' : ''}" role="img" aria-label="${count(own, 'point')}">${Array.from({ length: Math.max(own, had) }, (_, k) =>
+    `<i${k >= had ? ' class="more"' : k >= own ? ' class="less"' : ''}><u style="width:${Math.round(Math.max(0, Math.min(1, full - k)) * 100)}%"></u></i>`).join('')}</div>`
 }
 // How much one ship takes of a part, in three steps.
 const weight = (need: number) => need <= 0 ? 0 : need < 0.09 ? 1 : need < 0.17 ? 2 : 3
@@ -83,10 +86,10 @@ function choices(c: Company, k: number, which: 0 | 1): string {
 function lines(c: Company, { open }: View): string {
   const size = SIZES.filter(({ from }) => c.points >= from).at(-1)!
   return `<section id="lines" class="plate${c.lines.length > 4 ? ' tight' : ''}"><div class="line head"><span data-tip="size" tabindex="0">${size.name} ships <i class="i">i</i></span><span>An hour</span><span>Comes in</span><span>Goes out</span><span>Gas</span><span>Makes an hour</span><span></span></div>${c.lines.map((line, k) => {
-    const kind = kindOf(line), { ways, gas: burns, net } = c.earns(k), key = WAYS.find((which) => open === `way:${k}:${which}`)
+    const kind = kindOf(line), was = c.trades(line, c.stint.plan.lines), { ways, gas: burns, net } = c.earns(k), key = WAYS.find((which) => open === `way:${k}:${which}`)
     return `<div class="line" id="l${k}"><span class="who" data-tip="ship:${kind}" tabindex="0">${ship(kind)}<b>${SHIPS[kind].name}</b></span>${
       `<div class="many">${stepper(`id="s${k}-" data-do="send" data-k="${k}" data-by="-1"`, `id="s${k}+" data-do="send" data-k="${k}" data-by="1"`, line[2], line[2] > 1, line[2] < 60 / c.size, SHIPS[kind].name)}${
-        line[2] > 1 && c.lines.length < FLEETS ? `<button class="split" id="h${k}" data-do="split" data-k="${k}" data-tip="split">Split</button>` : ''}</div>`
+        line[2] > 1 && c.lines.length < FLEETS ? `<button class="split" id="h${k}" data-do="split" data-k="${k}" data-tip="split">Split</button>` : ''}${was === c.trades(line) ? '' : `<small>${was ? `was ${was}` : 'new'}</small>`}</div>`
     }${way(c, k, 0, open)}${way(c, k, 1, open)}<span class="burn">${gas}<span class="num">${money(-burns)}</span></span><b class="num net">${ways[0] + ways[1] < burns ? good(false, 'less than gas') : money(net)}</b>${
       c.lines.length > 1 ? `<button class="x" id="x${k}" data-do="drop" data-k="${k}" aria-label="Send for no more of these ${shipNames(kind)}">✕</button>` : '<span></span>'
     }</div>${key === undefined ? '' : choices(c, k, key)}`
@@ -98,10 +101,11 @@ function adding(c: Company, open: boolean): string {
   return `<div class="tray" id="kinds"><p>Which ships should come too?</p><div>${SHIPS.map((_, kind) => kind).map((kind) => `<button class="option tall" id="k${kind}" data-do="add" data-kind="${kind}" data-tip="ship:${kind}">${ship(kind)}<b>${SHIPS[kind].name}</b></button>`).join('')}</div></div>`
 }
 function sum(c: Company): string {
-  const each = c.multiplier, now = c.expected, last = c.hours.at(-1), wait = c.settling
+  const each = c.multiplier, now = c.expected, last = c.hours.at(-1), wait = c.settling, { changed } = c
   return `<footer id="sum" class="plate"><p data-tip="sum" tabindex="0"><span>If every ship is served</span> <span class="num">${money(now / each)} × ${each.toFixed(2)}</span> = <b class="num big">${money(now)}</b> an hour <i class="i">i</i></p><p class="soft">${
-    wait ? `<b>Your changes start to pay in about ${count(wait, 'minute')}.</b>` : last === undefined ? 'Your first hour is still running.' : `Last hour you made <b class="num">${money(last)}</b>.`
-  }</p>${button('Undo', 'id="undo" data-do="undo"', c.canUndo)}</footer>`
+    changed ? `<b>Not started yet.</b> ${c.place.name} still runs your old plan, for <b class="num">${money(c.expects(c.stint.plan.lines))}</b> an hour.`
+      : wait ? `<b>Your new plan starts to pay in about ${count(wait, 'minute')}.</b> Ships already on their way come first.` : last === undefined ? 'Your first hour is still running.' : `Last hour you made <b class="num">${money(last)}</b>.`
+  }</p><div class="row">${changed ? button('Drop changes', 'id="revert" data-do="revert"') : ''}${button('Undo', 'id="undo" data-do="undo"', c.canUndo)}</div></footer>`
 }
 function points(c: Company): string {
   const full = c.points >= MOST_POINTS, can = c.affords, lack = c.missing
@@ -110,8 +114,8 @@ function points(c: Company): string {
     full ? `<p class="soft">That’s all a port can have. Money piles up from here.</p>`
       : `<div class="buy">${can > 1 ? button(`Buy ${can}`, 'id="buyall" data-do="buyall"') : ''}${button(`Buy a point<span class="price"><i class="coin"></i>${c.free ? 'free' : money(c.pointPrice)}</span>`, 'id="buy" data-do="buy" data-tip="buy"', can > 0, 'gold', can ? '' : `style="--have:${have}%"`)}</div>`
   }</div>${lack.length ? `<p class="alarm" role="alert">${lack.slice(0, 2).map(([one, part]) => `${one < 0 ? 'Ships' : GOODS[one].name} can’t do without ${NAME[part]}.`).join(' ')} Give at least one point.</p>` : ''}<div class="parts">${PARTS.map((name, part) => {
-    const { text, bad } = standing(c, part), own = c.placed[part], odd = c.days.need[part]
-    return `<div class="part${c.uses(part) ? '' : ' idle'}${bad ? ' bad' : ''}" id="p${part}"><span class="name" data-tip="part:${part}" tabindex="0">${partPicture(part)}<b>${name}</b>${able(odd) || '<i class="i">i</i>'}</span><small class="${bad ? 'down' : 'soft'}">${text}</small>${cells(c, part, bad)}${
+    const { text, bad } = standing(c, part), own = c.placed[part], had = c.stint.plan.placed[part], odd = c.days.need[part]
+    return `<div class="part${c.uses(part) ? '' : ' idle'}${bad ? ' bad' : ''}" id="p${part}"><span class="name" data-tip="part:${part}" tabindex="0">${partPicture(part)}<b>${name}</b>${able(odd) || '<i class="i">i</i>'}</span><small class="${bad ? 'down' : 'soft'}">${own === had || bad ? text : [`was ${had}`, had ? text : ''].filter(Boolean).join(', ')}</small>${cells(c, part, bad)}${
       stepper(`id="p${part}-" data-do="place" data-part="${part}" data-by="-1"`, `id="p${part}+" data-do="place" data-part="${part}" data-by="1"`, own, own > 0, c.spare > 0, name)
     }</div>`
   }).join('')}</div>${c.alone ? `<p class="note"><b>${c.place.name} runs itself.</b> Once a day it buys a point and puts it where it’s needed most. It ignores the news. Change anything and it’s yours again.</p>` : ''}</section>`
@@ -140,25 +144,70 @@ export function away(c: Company, report: Report): string {
   for (const { story, ago } of report.began.filter((one) => Object.keys(one.story).length > 1)) said.push(`<b>${story.name}</b> began ${ago < 1 ? 'just now' : `${span(ago)} ago`}.`)
   return `<section id="away" class="plate"><i class="coin" aria-hidden="true"></i><p><small>In the ${span(report.hours)} since you last looked you made</small><b class="num huge">${money(report.made)}</b><small>that’s <b class="num">${money(report.made / report.hours)}</b> an hour</small></p><ul>${said.map((one) => `<li>${one}</li>`).join('')}</ul><button class="x" id="read" data-do="read" aria-label="Close this">✕</button></section>`
 }
-function past(c: Company): string {
+
+// ---- how a plan does
+
+const lateOf = (hours: number) => hours > 0.99 && hours < 1.01 ? 'Last hour' : `Last ${span(hours)}`
+const perfect = (ships: number, fine: number, name = ' ships') => !ships ? '<span class="soft">no ship yet</span>' : fine === ships ? good(true, ships === 1 ? `1${name && ' ship'} perfect` : `all ${ships}${name} perfect`) : `${fine} of ${ships}${name} perfect`
+// What went wrong under a plan, most first.
+function troubles(stint: Stint): string[] {
+  return ([['gone', 'turned away'], ['spoilt', 'lost goods'], ['late', 'left late']] as const).flatMap(([fate, words]) => {
+    const parts = failed(stint, fate).map((ships, part) => [ships, part]).filter(([ships]) => ships).sort((a, b) => b[0] - a[0]), ships = parts.reduce((sum, one) => sum + one[0], 0)
+    return ships ? [good(false, `${count(ships, 'ship')} ${words}: ${parts.slice(0, 3).map(([many, part]) => `${LACK[part]}${parts.length > 1 ? ` (${many})` : ''}`).join(', ')}.`)] : []
+  })
+}
+function used(c: Company, stint: Stint): string {
+  const runs = stint === c.stint, { lines, placed } = stint.plan, lately = lateOf(c.live.window)
+  const bar = (full: number, bad: boolean) => `<td><span class="use${bad ? ' bad' : ''}"><i><u style="width:${share(full)}"></u></i><b class="num">${share(full)}</b></span></td>`
+  // What went wrong at a part that was mostly empty has to be explained, or it looks like a mistake.
+  const bunched = PARTS.some((_, part) => c.filled(stint, part) < 0.8 && failed(stint, 'gone')[part] + failed(stint, 'spoilt')[part] > 0)
+  return `<section class="plate" id="used"><h2>How much each part was used</h2><table><thead><tr><th>Part</th><th>Points</th>${runs ? `<th>${lately}</th>` : ''}<th>Whole plan</th><th>Went wrong</th></tr></thead><tbody>${PARTS.map((name, part) => {
+    if (!placed[part] && !c.uses(part, lines)) return ''
+    const gone = failed(stint, 'gone')[part], lost = failed(stint, 'spoilt')[part], late = failed(stint, 'late')[part], bad = gone + lost + late > 0
+    return `<tr><th scope="row" data-tip="part:${part}" tabindex="0">${partPicture(part)}<b>${name}</b></th><td class="num">${placed[part]}</td>${runs ? bar(c.port.meter[part], false) : ''}${bar(c.filled(stint, part), bad)}<td>${
+      bad ? good(false, [gone ? `${gone} turned away` : '', lost ? `${lost} lost goods` : '', late ? `${late} late` : ''].filter(Boolean).join(', ')) : c.uses(part, lines) ? '' : '<span class="soft">no ship needs it</span>'}</td></tr>`
+  }).join('')}</tbody></table>${bunched ? '<p class="soft">Ships come in bunches. So a part can look half empty over the hours and still be too small at the busiest moment.</p>' : ''}</section>`
+}
+function fleets(c: Company, stint: Stint): string {
+  const hours = c.ran(stint)
+  return `<section class="plate"><h2>What each kind of ship made</h2><div class="fleets">${stint.fleets.slice().sort((a, b) => b[4] - a[4]).map(([comesIn, goesOut, ships, fine, made]) => {
+    const kind = kindOf([comesIn, goesOut])
+    return `<p>${ship(kind)}<span><b>${SHIPS[kind].name}</b><small>${goodName(comesIn)} in, ${goodName(goesOut)} out</small></span><span class="sum"><b class="num">${money(made / Math.max(hours, 1 / 60))}</b> an hour<small>${perfect(ships, fine)}</small></span></p>`
+  }).join('')}</div></section>`
+}
+// One plan: the one that runs, or one before it.
+function record(c: Company, stint: Stint): string {
+  const runs = stint === c.stint, { live } = c, hours = c.ran(stint), ships = shipsOf(stint)
+  const box = (name: string, sum: string, ...more: string[]) => `<div><small>${name}</small><b class="num huge">${sum}</b><small>an hour</small>${more.map((one) => `<p>${one}</p>`).join('')}</div>`
+  const wrong = troubles(stint)
+  return `<section class="plate" id="record"><div class="top"><div><h2>${stint.self ? `What ${c.place.name} did by itself` : runs ? 'The plan that runs now' : `Your plan until ${span(c.ago(stint.to))} ago`}</h2><p class="soft">${
+    ships || stint.from >= 0 ? `Counted from its first ship, ${runs ? `${span(hours)} ago` : `for ${span(hours)}`}.` : 'Its first ship is still on her way.'
+  }</p></div>${runs ? button('Count from now', 'id="count" data-do="count"', ships > 0 && !c.changed) : button('Back to this plan', 'id="now" data-do="open" data-key=""')}</div>${
+    ships ? `<div class="boxes">${runs ? box(lateOf(live.window), money(live.hours ? live.made / live.hours : 0), perfect(live.ships, live.perfect)) : ''}${
+      box(`Whole plan, ${span(hours)}`, money(stint.made / Math.max(hours, 1 / 60)), perfect(ships, stint.perfect), `<b class="num">${money(stint.made)}</b> in all`)}${
+      runs ? box('If every ship were served', money(c.expects(stint.plan.lines)), 'at today’s prices') : ''}</div><ul>${(wrong.length ? wrong : [good(true, 'Nothing went wrong.')]).map((one) => `<li>${one}</li>`).join('')}</ul>`
+      : `<p class="blank"><b>The first result comes in about ${count(Math.max(1, c.settling), 'minute')}.</b> Ships that were already on their way belong to the plan before and don’t count here.</p>`
+  }</section>`
+}
+function performance(c: Company, { open }: View): string {
+  const shown = c.stints.find(({ to }) => open === `stint:${to}`) ?? c.stint
+  const row = (stint: Stint) => {
+    const runs = stint === c.stint, ships = shipsOf(stint), hours = c.ran(stint), kinds = [...new Set((stint.fleets.length ? stint.fleets : stint.plan.lines).map(kindOf))]
+    return `<button class="stint" data-do="open" data-key="${runs ? '' : `stint:${stint.to}`}" aria-pressed="${stint === shown}"><span class="ships">${kinds.slice(0, 3).map(ship).join('')}</span><span><b>${
+      runs ? 'Runs now' : `Until ${span(c.ago(stint.to))} ago`}${stint.self ? ', by itself' : ''}</b><small>${ships ? `${span(hours)}, ${perfect(ships, stint.perfect, '')}` : 'no ship yet'}</small></span><span class="sum"><b class="num">${ships ? money(stint.made / Math.max(hours, 1 / 60)) : '–'}</b><small>an hour</small></span></button>`
+  }
+  return `<div class="past"><div class="left">${record(c, shown)}${shipsOf(shown) ? used(c, shown) + fleets(c, shown) : ''}</div><section class="plate" id="plans"><h2>Your last plans</h2>${[c.stint, ...c.stints.slice().reverse()].map(row).join('')}${
+    c.stints.length ? '' : '<p class="soft">When you start another plan, this one stays here to compare.</p>'}</section>${hourly(c)}</div>`
+}
+function hourly(c: Company): string {
   const shown = c.hours.slice(-72), most = Math.max(1, ...shown), first = c.hour - shown.length
   const turned = shown.some((_, k) => c.changes(first + k).length)
-  const fates = (['perfect', 'gone', 'spoilt', 'late'] as const).map((fate) => c.recent.filter((one) => one.fate === fate).length)
-  const blame = new Map<number, number>()
-  for (const { fate, part } of c.recent) if (fate !== 'perfect' && part >= 0) blame.set(part, (blame.get(part) ?? 0) + 1)
-  const kinds = [...new Set(c.recent.map(({ kind }) => kind))].sort((a, b) => a - b)
-  return `<div class="past"><section class="plate"><div class="top"><h2>What ${c.place.name} made, hour by hour</h2><p class="soft">Highest: <b class="num">${money(most)}</b></p></div>${
+  return `<section class="plate" id="hourly"><div class="top"><h2>What ${c.place.name} made, hour by hour</h2><p class="soft">Highest: <b class="num">${money(most)}</b></p></div>${
     shown.length ? `<div class="bars" style="--n:${shown.length}">${shown.map((made, k) => {
       const hour = first + k, turn = c.changes(hour)
       return `<button class="bar${turn.length ? ' news' : ''}" data-tip="hour:${hour}" aria-label="${span(c.hour - hour)} ago: ${money(made)}"><i style="height:${(made / most * 100).toFixed(1)}%"></i></button>`
     }).join('')}</div><p class="axis"><span>${span(shown.length)} ago</span><span>${turned ? '<i class="dot"></i> the news changed' : ''}</span><span>now</span></p>` : '<p class="soft blank">The first bar comes after your first full hour.</p>'
-  }</section><section class="plate"><div class="top"><h2>Last ${c.recent.length === 1 ? 'ship' : count(c.recent.length, 'ship')}</h2><p class="soft">under this plan</p></div>${
-    c.recent.length ? `<p class="tally"><b class="num up">${fates[0]}</b> perfect${fates[1] ? ` <b class="num down">${fates[1]}</b> turned away` : ''}${fates[2] ? ` <b class="num down">${fates[2]}</b> lost goods` : ''}${fates[3] ? ` <b class="num down">${fates[3]}</b> late` : ''}</p>${
-      [...blame].sort((a, b) => b[1] - a[1]).map(([part, ships]) => `<p>${partPicture(part)} ${good(false, `${start(LACK[part])}: ${count(ships, 'ship')}`)}</p>`).join('')}<div class="kinds">${kinds.map((kind) => {
-      const own = c.recent.filter((one) => one.kind === kind), fine = own.filter((one) => one.fate === 'perfect').length
-      return `<p>${ship(kind)}<span><b>${SHIPS[kind].name}</b>${fine === own.length ? good(true, `all ${own.length} perfect`) : `${fine} of ${own.length} perfect`}</span></p>`
-    }).join('')}</div>` : '<p class="soft blank">None yet.</p>'
-  }</section></div>`
+  }</section>`
 }
 
 // ---- the goods
@@ -192,7 +241,7 @@ function company(c: Company, { open }: View): string {
 }
 
 export const page = (c: Company, view: View): string => `${view.report && view.tab === 'plan' ? away(c, view.report) : ''}${
-  view.tab === 'plan' ? `<div class="plan"><div class="left">${news(c)}${lines(c, view)}${sum(c)}</div>${points(c)}</div>` : view.tab === 'goods' ? goods(c) : view.tab === 'past' ? past(c) : company(c, view)}`
+  view.tab === 'plan' ? `<div class="plan"><div class="left">${news(c)}${lines(c, view)}${sum(c)}</div>${points(c)}</div>` : view.tab === 'goods' ? goods(c) : view.tab === 'performance' ? performance(c, view) : company(c, view)}`
 
 // ---- the notes beside the pointer
 

@@ -49,6 +49,8 @@ export const LOST: Record<number, string> = { 5: 'spoiled', 6: 'stolen', 7: 'bur
 export const ILL = ['Old tugs', 'Short of hands', 'Cramped', 'Old tanks', 'Damp', 'Hot summers', 'Light fingers in town', 'Wooden houses near', 'Clumsy hands', 'Strict office', 'Slow rails', 'Narrow streets']
 export const WELL = ['Strong tugs', 'Good crews', 'Wide ground', 'New tanks', 'Dry air', 'Cool air', 'Honest town', 'Stone houses', 'Careful hands', 'Free port', 'Good railway', 'Wide roads']
 
+// A share of all there is, and never more.
+export const share = (of: number): string => `${Math.round(Math.max(0, Math.min(1, of)) * 100)}%`
 export const percent = (times: number): number => Math.round(Math.abs(times - 1) * 100)
 export const good = (yes: boolean, text: string): string => `<span class="${yes ? 'up' : 'down'}">${text}</span>`
 // A price that is up or down, or nothing.

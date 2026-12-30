@@ -15,4 +15,4 @@ export const part = (place: number): string => tile(PART + place)
 export const gas = tile(GAS)
 // The tabs of the planner: a crane, a crate, what each hour made, and the company's flag.
 const bar = (x: number, high: number, tone: string) => `<rect x="${x}" y="${28 - high}" width="6" height="${high}" rx="1.6" fill="var(--c-${tone})"/>`
-export const TAB_PICTURES = { plan: part(1), goods: good(7), past: `<svg viewBox="0 0 32 32" aria-hidden="true">${bar(3, 11, 'amber')}${bar(10.5, 17, 'signalRed')}${bar(18, 14, 'signalBlue')}${bar(25.5, 24, 'green')}</svg>`, company: FLAG }
+export const TAB_PICTURES = { plan: part(1), goods: good(7), performance: `<svg viewBox="0 0 32 32" aria-hidden="true">${bar(3, 11, 'amber')}${bar(10.5, 17, 'signalRed')}${bar(18, 14, 'signalBlue')}${bar(25.5, 24, 'green')}</svg>`, company: FLAG }
