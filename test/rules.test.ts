@@ -93,12 +93,15 @@ test('every button of the planner is heard, and no act is there without a button
   expect([...pressed].sort()).toEqual(heard.sort())
 })
 
-test('every function, class and file that `CLAUDE.md` sends you to is there', () => {
-  const guide = Object.values(import.meta.glob<string>('../CLAUDE.md', { query: '?raw', import: 'default', eager: true }))[0]
-  const words = new Set(Object.values(TEXTS).join('\n').match(/\w+/g))
-  const gone = [...guide.matchAll(/`([^`\n]+)`/g)].map(([, name]) => name).filter((name) => {
-    const file = name.match(/^(?:src\/)?([\w/]+\.ts)$/)?.[1]
-    if (file) return !SOURCES.some((one) => one === file || one.endsWith(`/${file}`)) && !file.startsWith('test/') && !file.startsWith('bench/')
+// What is past (`docs/history/`) may name what is gone.
+const GUIDES = import.meta.glob<string>(['/CLAUDE.md', '/README.md', '/STYLE.md', '/docs/*.md', '/.claude/rules/*.md', '/.claude/skills/*/SKILL.md'], { query: '?raw', import: 'default', eager: true })
+const TESTS = import.meta.glob<string>('/test/**/*.ts', { query: '?raw', import: 'default', eager: true })
+// Vite leaves out the file that asks.
+const FILES = ['/test/rules.test.ts', ...Object.keys(import.meta.glob(['/{src,test,bench,remote,electron}/**/*.{ts,mjs,cjs,css}', '/docs/**/*.{md,html}', '/.claude/**/*.md']))]
+test.each(Object.keys(GUIDES))('every function, class and file that `%s` names is there', (guide) => {
+  const words = new Set([...Object.values(TEXTS), ...Object.values(TESTS)].join('\n').match(/\w+/g))
+  const gone = [...GUIDES[guide].matchAll(/`([^`\n]+)`/g)].map(([, name]) => name).filter((name) => {
+    if (/^[\w./-]+\.(ts|mjs|cjs|css)$|^(docs|\.claude)\/.*\.(md|html)$/.test(name)) return !FILES.some((file) => file.endsWith(`/${name}`))
     const member = name.match(/^[A-Z]\w*\.(\w+)$/)?.[1] ?? name.match(/^([a-z]\w*)\(\)$/)?.[1]
     return member !== undefined && !words.has(member)
   })
