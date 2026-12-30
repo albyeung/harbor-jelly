@@ -11,22 +11,24 @@ export function chance(): number {
   return state
 }
 
-export function random(): number {
-  state = (state + 0x6d2b79f5) >>> 0
-  let t = state
-  t = Math.imul(t ^ (t >>> 15), t | 1)
+// Every throw turns the dice on by this much, and what they show is where they stand, well shaken.
+export const turned = (dice: number): number => (dice + 0x6d2b79f5) >>> 0
+export function shown(dice: number): number {
+  let t = Math.imul(dice ^ (dice >>> 15), dice | 1)
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+export function random(): number {
+  state = turned(state)
+  return shown(state)
 }
 
 // A source of chance of its own, for what has to come out the same whenever it is asked and must not shift the simulation's rolls.
 export function seeded(seed: number): () => number {
   let own = seed >>> 0
   return () => {
-    own = (own + 0x6d2b79f5) >>> 0
-    let t = own
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    own = turned(own)
+    return shown(own)
   }
 }

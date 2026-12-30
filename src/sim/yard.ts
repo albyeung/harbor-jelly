@@ -200,10 +200,6 @@ export class Yard {
     return this.reserveSlots(kind, 1, far, open)?.[0] ?? null
   }
 
-  cancelSlot(ref: StackRef): void {
-    this.incoming[this.at(ref)]--
-  }
-
   // readyAt: when the owner's truck may collect it (import dwell time).
   deposit(ref: StackRef, color: number, kind: Kind, readyAt = 0): void {
     const i = this.at(ref)

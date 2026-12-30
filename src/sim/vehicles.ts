@@ -17,10 +17,10 @@ export interface Leg { x: number; z: number; chain?: boolean }
 interface Rect { x0: number; x1: number; z0: number; z1: number }
 
 const PLACE_Z: Record<Place, number> = { bay: BAY_Z, quay: APRON_Z }
-// Half the length and width of a vehicle, and the room kept between two of them.
-const HALF = 0.15
 // Where the town's road is clear of the gate.
 export const OPEN_ROAD = GATE_OUT.to + 0.9
+// Half the length and width of a vehicle, and the room kept between two of them.
+const HALF = 0.15
 const WIDE = 0.043
 const GAP = 0.03
 // Two vehicles need their places at least this far apart.
@@ -39,11 +39,11 @@ const through = (z: number) => Math.abs(z - LANE_WEST) < 1e-3 || Math.abs(z - LA
 // Touching does not count: a queue stands exactly nose to tail.
 const overlap = (a: Rect, b: Rect) => a.x0 < b.x1 - 1e-4 && a.x1 > b.x0 + 1e-4 && a.z0 < b.z1 - 1e-4 && a.z1 > b.z0 + 1e-4
 
-// The crossing to take when heading south (off the yard road) or north (off the apron): the first one
-// reached that is not past `limit`, skipping any a quay crane stands over.
 // The turns stand where they do for good, in the order they are come to. Every idle tractor's way is worked out by them at every step a crane waits.
 const SOUTHWARD = AISLES.map((aisle) => aisle - AISLE_TURN).reverse()
 const NORTHWARD = AISLES.map((aisle) => aisle + AISLE_TURN)
+// The crossing to take when heading south (off the yard road) or north (off the apron): the first one
+// reached that is not past `limit`, skipping any a quay crane stands over.
 function crossing(south: boolean, limit: number, shut: (x: number) => boolean): number {
   const turns = south ? SOUTHWARD : NORTHWARD
   return turns.find((x) => (south ? x <= limit + 1e-3 : x >= limit - 1e-3) && !shut(x)) ?? turns[turns.length - 1]
@@ -151,12 +151,12 @@ export class Vehicle {
   }
 
   // Takes off the topmost boxes, the top one first.
-  unmount(count = 1): THREE.Mesh[] {
+  unmount(count: number): THREE.Mesh[] {
     return this.cargo.splice(this.cargo.length - count, count).reverse()
   }
 
   // Where a box lies in the pile on its bed, counting from the bottom.
-  deckWorld(tier = 0): THREE.Vector3 {
+  deckWorld(tier: number): THREE.Vector3 {
     return this.group.localToWorld(new THREE.Vector3(-0.02, DECK_LOCAL_Y + BOX.h * tier, 0))
   }
 
@@ -437,7 +437,6 @@ const CABS = [C.white, C.signalBlue, C.signalRed, C.teal, C.cream]
 
 // Road truck from outside the port, driven by a scripted list of steps.
 export class Truck extends Vehicle {
-  active = false
   dt = 0
   private tier = 0
   private readonly make: [style: number, color: string]
@@ -462,10 +461,13 @@ export class Truck extends Vehicle {
     this.group.add(this.body)
   }
 
+  get active(): boolean {
+    return this.group.visible
+  }
+
   run(steps: (() => boolean)[]): void {
     this.steps = steps
     this.index = 0
-    this.active = true
     this.group.visible = true
   }
 
@@ -492,10 +494,7 @@ export class Truck extends Vehicle {
     if (!this.active) return
     this.dt = dt
     if (this.steps[this.index]()) this.index++
-    if (this.index >= this.steps.length) {
-      this.active = false
-      this.group.visible = false
-    }
+    if (this.index >= this.steps.length) this.group.visible = false
   }
 }
 

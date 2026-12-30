@@ -851,7 +851,7 @@ export class Stage {
     this.resting.clear()
     for (const roller of [...this.rollers]) this.dismiss(roller)
     for (const truck of this.trucks) {
-      truck.active = truck.group.visible = false
+      truck.group.visible = false
       this.claims.delete(truck)
       for (const box of truck.unmount(truck.cargo.length)) this.pool.release(box)
     }

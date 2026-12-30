@@ -155,6 +155,9 @@ class Form {
 // How far past either end of the port a ship can still be seen.
 const ENDS = 4.5
 
+// A hull is paid for in quarters, the last of them when she is delivered: how many are due with so much of her done.
+export const stagesOf = (done: number): number => Math.min(3, Math.floor(done * 4))
+
 export class Ship {
   readonly group = new THREE.ClippingGroup()
   stage: Stage = 'away'
@@ -385,7 +388,7 @@ export class Ship {
     this.stage = 'work'
     if (call.work) {
       this.progress = done * call.work.need
-      if (call.work.built) this.stagesPaid = Math.min(3, Math.floor(done * 4))
+      if (call.work.built) this.stagesPaid = stagesOf(done)
       if (call.work.built || call.work.yard === 'repair') this.raise = this.lifted = LIFT.up
     }
     let moves = Math.round(done * (this.importsLeft + this.loadTarget))
@@ -500,11 +503,10 @@ export class Ship {
     this.stale = true
   }
 
-  // Returns 'berthed' or 'gone' on the frame a manoeuvre ends.
-  update(dt: number, tug: number): 'berthed' | 'gone' | null {
-    if (this.stage === 'away') return null
+  // Whether she is gone, at the step she is.
+  update(dt: number, tug: number): boolean {
+    if (this.stage === 'away') return false
     this.clock += dt * tug
-    let result: 'berthed' | 'gone' | null = null
     switch (this.stage) {
       case 'arrive': {
         const run = this.berthX - OFF_WEST
@@ -515,10 +517,7 @@ export class Ship {
       }
       case 'berth':
         this.pose.z = LANE_Z + (this.berthZ - LANE_Z) * smooth(this.clock / SAIL.side)
-        if (this.clock >= SAIL.side) {
-          this.next('work')
-          result = 'berthed'
-        }
+        if (this.clock >= SAIL.side) this.next('work')
         break
       case 'cast':
         this.pose.z = this.berthZ + (LANE_Z - this.berthZ) * smooth(this.clock / SAIL.side)
@@ -531,7 +530,6 @@ export class Ship {
         if (this.pose.x >= OFF_EAST) {
           this.next('away')
           this.group.visible = false
-          result = 'gone'
         }
         break
       }
@@ -540,7 +538,7 @@ export class Ship {
     this.lifted += Math.sign(this.raise - this.lifted) * Math.min(Math.abs(this.raise - this.lifted), dt * 0.035)
     this.pace = Math.hypot(this.pose.x - this.last.x, this.pose.z - this.last.z) / dt
     this.arrive(false)
-    return result
+    return (this.stage as Stage) === 'away'
   }
 
   private next(stage: Stage): void {

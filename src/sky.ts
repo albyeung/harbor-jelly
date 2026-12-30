@@ -8,6 +8,7 @@ import { artOf, type Art } from './malaga/art'
 import { nightnet, sunnet } from './malaga/art/inlay'
 import { bake, burst, cloud, moonOf, rocket, starShape, sunOf } from './models/heavens'
 import { hourAt } from './sim/clock'
+import { seeded } from './sim/random'
 import type { Look } from './sim/game'
 import { C, LIGHT, MOODS, type Mood } from './style'
 import type { Water } from './water'
@@ -43,20 +44,13 @@ const CLIMATE: Record<Look, [WeatherName, number][]> = {
   shanghai: [['clear', 2], ['fair', 3.5], ['overcast', 3], ['rain', 2.5], ['mist', 2]],
 }
 
-function chance(n: number): number {
-  let t = (n + 0x6d2b79f5) | 0
-  t = Math.imul(t ^ (t >>> 15), t | 1)
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-
 // The weather over a port. It follows from the time alone, so it needs no saving and every port has its own.
 export function forecast(time: number, look: Look, seed: number): WeatherName {
   const spell = Math.floor(time / SPELL)
   // A new game opens on a fair morning.
   if (spell === 0) return 'fair'
   const odds = CLIMATE[look]
-  let roll = chance(spell * 31 + seed * 977) * odds.reduce((sum, [, weight]) => sum + weight, 0)
+  let roll = seeded(spell * 31 + seed * 977)() * odds.reduce((sum, [, weight]) => sum + weight, 0)
   let name: WeatherName = 'fair'
   for (const [kind, weight] of odds) {
     roll -= weight

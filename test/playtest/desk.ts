@@ -73,8 +73,8 @@ export class Desk {
     return true
   }
 
-  // What a line's card says the berths would come to with it: 1 is always full. A line already signed counts as it is.
-  then(c: Contract): number { return this.terminal.load + this.terminal.forecast(c) }
+  // What the berths would come to with a line, by the time each box has been taking: 1 is always full.
+  then(c: Contract): number { return this.terminal.load + ((c.unload + c.load) * this.terminal.pace) / this.port.every(c) / this.port.quays.length }
   // What a line brings a minute by the terms on its card, if she leaves on time.
   value(c: Contract): number {
     const { port } = this
@@ -153,9 +153,7 @@ export class Desk {
   }
   // How much busier the berths would get with one more ship of the player's own, by the pace on the lines' cards.
   ownLoad(size: 'feeder' | 'panamax'): number {
-    const like = this.port.def.contracts[0]
-    const perBox = (this.terminal.forecast(like) * this.port.every(like)) / (like.unload + like.load)
-    return (HOLDS[size]!.boxes * 2 * perBox) / 750
+    return (HOLDS[size]!.boxes * 2 * this.terminal.pace) / this.port.quays.length / 750
   }
 }
 

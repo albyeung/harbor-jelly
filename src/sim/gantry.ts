@@ -1,15 +1,15 @@
 import { trim } from '../trim'
 import * as THREE from 'three/webgpu'
-import { BOX, stretch, strand } from '../kit'
+import { stretch, strand } from '../kit'
 import { YARD_CRANE, gantryFrame, spreader, trolley } from '../models/cranes'
 import { C } from '../style'
 import type { BoxPool } from './boxes'
+import { GRIP, hang } from './crane'
 import { BAY_Z, GROUND_Y } from './layout'
 import { YARD_LIFT, glide as ease } from './motion'
 
 const GIRDER_Y = YARD_CRANE.girder
 export const CARRY_Y = GROUND_Y + 0.42
-const GRIP = BOX.h / 2 + 0.006
 
 const glide = (current: number, target: number, maxSpeed: number, dt: number, brisk = 1) => ease(YARD_LIFT, current, target, maxSpeed, dt, brisk)
 
@@ -116,11 +116,7 @@ export class Gantry {
       },
       () => {
         held = lift.pick()
-        held.forEach((mesh, k) => {
-          this.spreader.add(mesh)
-          mesh.position.set(0, -GRIP - BOX.h * k, 0)
-          mesh.quaternion.identity()
-        })
+        hang(this.spreader, held)
         return true
       },
       () => this.hoist(this.carry),

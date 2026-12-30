@@ -2,7 +2,7 @@
 // measured: a crane's lift is so far across, so far down and a grip, and every part of that is known. What cannot be known this way, how
 // much they get in each other's way, is in `outlook.ts`.
 import { BOX } from '../kit'
-import { CRANE_GAP, GRIP as QUAY_GRIP, SILL } from './crane'
+import { CRANE_GAP, GRIP, SILL } from './crane'
 import { CARRY_Y } from './gantry'
 import {
   APRON_Z, BAY_PITCH, BAY_Z, BERTH_X, CLASSES, GATE_STOP_X, LANE_EAST, LANE_WEST, OFF_EAST, OFF_WEST, ROW_PITCH, TRUCK_SPAWN_X, VEHICLE_BOX_Y,
@@ -118,18 +118,18 @@ export function quayLift(size: ClassId, unload: number, rise: number, speed: num
   const across = mean(Array.from({ length: ship.rows }, (_, row) =>
     glideTime(QUAY, berthZ(ship) + (row - (ship.rows - 1) / 2) * ROW_PITCH - APRON_Z, (QUAY.trolley * speed) / heft, brisk))) + LATE
   const each = unload / (ship.bays * ship.rows)
-  const aboard = down(deckOf(ship) + BOX.h * Math.max(0.5, (ship.tiers - each) / 2 + each / 2) + QUAY_GRIP)
+  const aboard = down(deckOf(ship) + BOX.h * Math.max(0.5, (ship.tiers - each) / 2 + each / 2) + GRIP)
   const grip = QUAY.grip / brisk + LATE
   const n = Math.max(1, ship.bays / cranes)
   return {
-    fetch: 2 * aboard + grip, across, set: 2 * down(VEHICLE_BOX_Y + QUAY_GRIP) + grip,
+    fetch: 2 * aboard + grip, across, set: 2 * down(VEHICLE_BOX_Y + GRIP) + grip,
     along: glideTime(QUAY, ((n * n - 1) / (3 * n)) * BAY_PITCH, QUAY.run * speed, brisk),
   }
 }
 
 // A yard crane over its block: seconds to get a box off a tractor (`clear`, when the tractor may go) and into the stacks, and to get one out,
 // so many boxes above it put aside first.
-export interface Stow { clear: number; store: number; fetch: number; done: number }
+export interface Stow { clear: number; store: number; fetch: number }
 export function yardLift(speed: number, tiers: number, extra: number, dig: number, row: number): Stow {
   const brisk = Math.max(1, speed / YARD_LIFT.usual)
   const carry = CARRY_Y + extra
@@ -139,10 +139,9 @@ export function yardLift(speed: number, tiers: number, extra: number, dig: numbe
     glideTime(YARD_LIFT, ((n * n - 1) / (3 * n)) * YARD.colPitch, YARD_LIFT.run * speed, brisk),
     glideTime(YARD_LIFT, BAY_Z - (YARD.rowZ0 - row * YARD.rowPitch), YARD_LIFT.trolley * speed, brisk)) + LATE
   const cross = glideTime(YARD_LIFT, BAY_Z - (YARD.rowZ0 - row * YARD.rowPitch), YARD_LIFT.trolley * speed, brisk) + LATE
-  const [bed, stack] = [down(VEHICLE_BOX_Y + QUAY_GRIP), down(GROUND_Y + (BOX.h * tiers) / 2 + QUAY_GRIP)]
+  const [bed, stack] = [down(VEHICLE_BOX_Y + GRIP), down(GROUND_Y + (BOX.h * tiers) / 2 + GRIP)]
   const clear = over + bed + LATE
-  const fetch = over + stack + (YARD_LIFT.dig * dig) / brisk + stack + cross + bed
-  return { clear, store: clear + bed + cross + 2 * stack, fetch, done: fetch + bed }
+  return { clear, store: clear + bed + cross + 2 * stack, fetch: over + stack + (YARD_LIFT.dig * dig) / brisk + stack + cross + bed }
 }
 
 // How far tractors drive between a berth and the stacks, there and back. The nearest blocks are used most: `near` is how much

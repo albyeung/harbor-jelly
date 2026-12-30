@@ -22,7 +22,7 @@ import { LIFT, yardFixture, type Fixture } from '../models/vessels'
 import { stormMast, tidePole } from '../models/signals'
 import { Smoke } from '../models/smoke'
 import { hourAt } from './clock'
-import { Ship, berthZ, type Call } from './ship'
+import { Ship, berthZ, stagesOf, type Call } from './ship'
 import { Tug, type Station } from './tug'
 import { BAY_PITCH, Carrier, Truck, overlapping, tour, type Spot, type Vehicle } from './vehicles'
 import { YARD, Yard, YARD_SIZE, type StackRef, type Stored } from './yard'
@@ -213,7 +213,6 @@ export class Terminal {
   // The dredger at work, and how deep it has made the channel so far.
   private dredger: Dredger | null = null
   private dredged: number
-  private seaway = new THREE.Group()
   private masts = new THREE.Group()
   private mastKey = ''
   readonly roadside = new THREE.ClippingGroup()
@@ -255,8 +254,8 @@ export class Terminal {
     for (const ship of this.ships) this.group.add(ship.group)
     // Trucks drive on into the hill, so they are cut off at the mouth of the tunnel.
     this.roadside.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), BLOCK.x1)]
-        this.dredged = port.levels.dredge
-    this.group.add(this.yard.mesh, this.ghosts, this.pads, this.roadside, this.seaway, this.masts, this.smoke.mesh)
+    this.dredged = port.levels.dredge
+    this.group.add(this.yard.mesh, this.ghosts, this.pads, this.roadside, this.masts, this.smoke.mesh)
     this.yard.load = (block) => this.gantries.get(block)?.pending ?? 0
     for (const [x, z, side, lane] of [[TERMINAL_X1 - 0.02, BAY_Z - 0.068, 1, BAY_Z], [TERMINAL_X1, LANE_EAST + 0.063, -1, LANE_EAST]]) {
       const gate = barrier()
@@ -462,15 +461,19 @@ export class Terminal {
     return this.luck / 4294967296
   }
 
-  // A ship off the timetable asks for a berth: any size the channel takes, with any cargo.
+  // A ship nobody knows, of one of these sizes and with any cargo: the higher `by`, the more often one of the first. Nothing but chance.
+  private stranger(sizes: ClassId[], by: number): { ship: ClassId; cargo: CargoId; unload: number } {
+    const ship = sizes[Math.floor(this.roll() ** by * sizes.length)]
+    const cargo = (Object.keys(CARGO) as CargoId[])[Math.floor(this.roll() * 3)]
+    const [least, most] = TRAMP_LOAD[ship]
+    return { ship, cargo, unload: Math.round(least + this.roll() * (most - least)) }
+  }
+
+  // A ship off the timetable asks for a berth: any size the channel takes.
   private ask(): void {
     const g = this.game
     const port = this.port
-    const sizes = afloat(port.levels.dredge)
-    const ship = sizes[Math.floor(this.roll() ** 1.6 * sizes.length)]
-    const cargo = (Object.keys(CARGO) as CargoId[])[Math.floor(this.roll() * 3)]
-    const [least, most] = TRAMP_LOAD[ship]
-    const unload = Math.round(least + this.roll() * (most - least))
+    const { ship, cargo, unload } = this.stranger(afloat(port.levels.dredge), 1.6)
     const load = Math.round(unload * (0.5 + this.roll() * 0.4))
     const fee = Math.round(port.fee * SPOT.premium * SPOT.fee[cargo])
     const boxes = unload + load
@@ -512,11 +515,7 @@ export class Terminal {
     const again = now || due.rush > 0
     due.rush = g.time + (URGENT.gap[0] + this.roll() * (URGENT.gap[1] - URGENT.gap[0])) / port.errands
     if (!again || !port.levels.berth || port.reliability < URGENT.trust || port.urgent || this.urgent) return
-    const sizes = afloat(port.levels.dredge).filter((size) => size !== 'coaster' && !this.tideBound.includes(size))
-    const ship = sizes[Math.floor(this.roll() ** 0.7 * sizes.length)]
-    const cargo = (Object.keys(CARGO) as CargoId[])[Math.floor(this.roll() * 3)]
-    const [least, most] = TRAMP_LOAD[ship]
-    const unload = Math.round(least + this.roll() * (most - least))
+    const { ship, cargo, unload } = this.stranger(afloat(port.levels.dredge).filter((size) => size !== 'coaster' && !this.tideBound.includes(size)), 0.7)
     const { times, base, perBox } = URGENT.terms[Math.floor(this.roll() * URGENT.terms.length)]
     // The faster boxes have been crossing this quay, the less time she gives for each.
     const brisk = this.moved > 10 ? Math.min(1, this.berthTime / this.moved / RUSH_PACE) : 1
@@ -563,11 +562,16 @@ export class Terminal {
     this.hurry(true)
   }
 
+  // The seconds at a berth each box has been taking lately, or is likely to until enough have crossed the quay to tell.
+  get pace(): number {
+    return this.moved > 10 ? this.berthTime / this.moved : UNKNOWN_PACE
+  }
+
   // How long a ship would take from now until she lets go of the quay, at the pace ships have been going lately:
   // the wait for the berth that is clear first, and then her own boxes.
   reckon(call: Call): number {
     const { port } = this
-    const pace = this.moved > 10 ? this.berthTime / this.moved : UNKNOWN_PACE
+    const { pace } = this
     const quays = port.quays
     const team = quays.reduce((sum, berth) => sum + port.cranes[berth], 0) / quays.length
     const each = (berth: number) => (pace * team) / Math.max(1, port.cranes[berth])
@@ -586,8 +590,7 @@ export class Terminal {
   // Whether a ship asking to call could be turned round inside her deadline at the pace ships have been
   // going lately, if a berth were free for her now.
   fits(call: Call): boolean {
-    const pace = this.moved > 10 ? this.berthTime / this.moved : UNKNOWN_PACE
-    return (call.unload + call.load) * pace * CARGO[call.cargo].heft < call.window * 0.8
+    return (call.unload + call.load) * this.pace * CARGO[call.cargo].heft < call.window * 0.8
   }
 
   decline(id: number): void {
@@ -598,12 +601,6 @@ export class Terminal {
   // Share of the time the open berths have had a ship on them lately, from 0 to 1.
   get load(): number {
     return this.busy
-  }
-
-  // How much busier the berths would get with this line, judged by how long ships have been taking here.
-  forecast(contract: Contract): number {
-    const pace = this.moved > 10 ? this.berthTime / this.moved : UNKNOWN_PACE
-    return ((contract.unload + contract.load) * pace) / this.port.every(contract) / this.port.quays.length
   }
 
   // Worked out from the port's machines and lines (`outlook.ts`), not from how busy the berths have been: ships that share machines slow each
@@ -1069,7 +1066,7 @@ export class Terminal {
     }
     if (this.dredged < levels.dredge && !this.dredger) {
       this.dredger = new Dredger()
-      this.seaway.add(this.dredger.boat)
+      this.group.add(this.dredger.boat)
     }
     this.yard.setBlocks(this.port.blocks)
     this.yard.tiers = gear.tiers
@@ -1491,7 +1488,7 @@ export class Terminal {
         if (lifts) ship.raise = due ? 0 : LIFT.up
         if (!due && !this.held && (!lifts || ship.lift >= LIFT.up - 1e-3)) {
           ship.progress += port.gangs[berth] * this.gear.gang * port.vigour(this.game.time) * dt
-          const stage = Math.min(3, Math.floor(ship.done * 4))
+          const stage = stagesOf(ship.done)
           if (work.built && stage > ship.stagesPaid) {
             ship.stagesPaid = stage
             const sum = Math.round(ship.call!.fee * STAGE_PAY * port.appeal)
@@ -1563,7 +1560,7 @@ export class Terminal {
     for (const ship of this.ships) {
       const tugs = ship === moving ? this.tugs.filter((tug) => tug.attending).length : 0
       const guided = ship.stage === 'arrive' || ship.stage === 'berth' ? port.guided : 1
-      if (ship.update(dt, (1 + STEP.tug * tugs * power) * guided) === 'gone') port.stats.ships++
+      if (ship.update(dt, (1 + STEP.tug * tugs * power) * guided)) port.stats.ships++
     }
     // The dredger has the channel to itself. It sets off once the last ship under way has cleared it.
     if (this.dredger) {
@@ -1741,85 +1738,83 @@ export class Terminal {
   }
 
   private work(crane: Crane, i: number, dt: number): void {
-    {
-      const ship = this.ships[crane.berth]
-      if (ship.stage !== 'work') return
-      // Something heavy on the hook slows the whole lift.
-      const weight = (colors: number[]) => Math.max(CARGO[ship.call!.cargo].heft, colors.some((color) => wareIn(color)?.risk === 'heavy') ? HEFTY : 1)
-      const reachable = (x: number) => crane.canStart(x, this.cranes, i)
+    const ship = this.ships[crane.berth]
+    if (ship.stage !== 'work') return
+    // Something heavy on the hook slows the whole lift.
+    const weight = (colors: number[]) => Math.max(CARGO[ship.call!.cargo].heft, colors.some((color) => wareIn(color)?.risk === 'heavy') ? HEFTY : 1)
+    const reachable = (x: number) => crane.canStart(x, this.cranes, i)
 
-      if (crane.task) {
-        this.lost.working += dt
-        const task = crane.task
-        if (task.kind === 'unload' && !task.carrier) {
-          const carrier = this.summon(task.x)
-          const count = task.picks.reduce((sum, pick) => sum + pick.count, 0)
-          const slots = carrier ? this.yard.reserveSlots('import', count, this.haul(task.x), this.bayOpen(carrier)) : null
-          if (carrier && slots) {
-            const stackX = this.yard.colX(slots[0].col)
-            task.carrier = carrier
-            this.assign(carrier, task.x, stackX)
-            carrier.fetchImport(task.x, slots, stackX)
-          } else if (crane.waitingForCarrier) {
-            if (carrier) this.lost.yard += dt
-            else this.lost.tractors += dt
-          }
+    if (crane.task) {
+      this.lost.working += dt
+      const task = crane.task
+      if (task.kind === 'unload' && !task.carrier) {
+        const carrier = this.summon(task.x)
+        const count = task.picks.reduce((sum, pick) => sum + pick.count, 0)
+        const slots = carrier ? this.yard.reserveSlots('import', count, this.haul(task.x), this.bayOpen(carrier)) : null
+        if (carrier && slots) {
+          const stackX = this.yard.colX(slots[0].col)
+          task.carrier = carrier
+          this.assign(carrier, task.x, stackX)
+          carrier.fetchImport(task.x, slots, stackX)
         } else if (crane.waitingForCarrier) {
-          this.lost.tractors += dt
+          if (carrier) this.lost.yard += dt
+          else this.lost.tractors += dt
         }
-        this.callAhead(crane, ship)
-        return
+      } else if (crane.waitingForCarrier) {
+        this.lost.tractors += dt
       }
+      this.callAhead(crane, ship)
+      return
+    }
 
-      const unload = ship.nextUnload(crane.zone[0], crane.zone[1], reachable) ?? ship.nextUnload(0, 1, reachable)
-      if (unload !== null) {
-        const { trip, hook } = this.gear
-        const picks = this.bay(ship, unload, trip, hook, (col) => ship.importsOn(col))
-        crane.start({ kind: 'unload', ship, picks, x: ship.colX(unload), carrier: null, heft: weight(picks.flatMap(({ col, count }) => ship.topmost(col, count))) })
-        return
-      }
-      crane.wants = null
-      if (!crane.next && ship.loaded + ship.pendingLoads >= ship.loadTarget) return
-      const load = ship.nextLoad(crane.zone[0], crane.zone[1], reachable) ?? ship.nextLoad(0, 1, reachable)
-      if (load === null) return
-      const x = ship.colX(load)
-      crane.wants = x
-      if (crane.next) {
-        // What was called up ahead is here, or on its way: to the crane with it as soon as the bay is clear. One that
-        // had more aboard than the last bay had room for is under the crane already.
-        const next = crane.next
-        if (!(next.holding || next.ready) || !this.clear(x, next)) {
-          this.lost.tractors += dt
-          return
-        }
-        const picks = this.bay(ship, load, next.cargo.length, this.gear.hook, (col) => ship.roomOn(col))
-        this.claims.set(next, [{ x, place: 'quay' }])
-        next.bring(x)
-        crane.start({ kind: 'load', ship, picks, x, carrier: next, heft: weight(next.cargo.map((box) => box.userData.color as number)) })
-        if (picks.reduce((sum, { count }) => sum + count, 0) === next.cargo.length) crane.next = null
-        return
-      }
-      const carrier = this.summon(x)
+    const unload = ship.nextUnload(crane.zone[0], crane.zone[1], reachable) ?? ship.nextUnload(0, 1, reachable)
+    if (unload !== null) {
       const { trip, hook } = this.gear
-      const space = Math.min(trip, ship.loadTarget - ship.loaded - ship.pendingLoads)
-      const room = this.bay(ship, load, space, hook, (col) => ship.roomOn(col)).reduce((sum, { count }) => sum + count, 0)
-      const found = carrier ? this.yard.reserveBoxes('export', room, this.haul(x), Infinity, this.bayOpen(carrier)) : null
-      if (!carrier) {
+      const picks = this.bay(ship, unload, trip, hook, (col) => ship.importsOn(col))
+      crane.start({ kind: 'unload', ship, picks, x: ship.colX(unload), carrier: null, heft: weight(picks.flatMap(({ col, count }) => ship.topmost(col, count))) })
+      return
+    }
+    crane.wants = null
+    if (!crane.next && ship.loaded + ship.pendingLoads >= ship.loadTarget) return
+    const load = ship.nextLoad(crane.zone[0], crane.zone[1], reachable) ?? ship.nextLoad(0, 1, reachable)
+    if (load === null) return
+    const x = ship.colX(load)
+    crane.wants = x
+    if (crane.next) {
+      // What was called up ahead is here, or on its way: to the crane with it as soon as the bay is clear. One that
+      // had more aboard than the last bay had room for is under the crane already.
+      const next = crane.next
+      if (!(next.holding || next.ready) || !this.clear(x, next)) {
         this.lost.tractors += dt
         return
       }
-      if (!found) {
-        this.lost.exports += dt
-        if (ship.pendingLoads === 0) ship.starved += dt
-        return
-      }
-      ship.starved = 0
-      ship.pendingLoads += found.length
-      const stackX = this.yard.colX(found[0].ref.col)
-      this.assign(carrier, x, stackX)
-      carrier.fetchExport(x, found, stackX)
-      crane.start({ kind: 'load', ship, picks: this.bay(ship, load, found.length, hook, (col) => ship.roomOn(col)), x, carrier, heft: weight(found.map(({ box }) => box.color)) })
+      const picks = this.bay(ship, load, next.cargo.length, this.gear.hook, (col) => ship.roomOn(col))
+      this.claims.set(next, [{ x, place: 'quay' }])
+      next.bring(x)
+      crane.start({ kind: 'load', ship, picks, x, carrier: next, heft: weight(next.cargo.map((box) => box.userData.color as number)) })
+      if (picks.reduce((sum, { count }) => sum + count, 0) === next.cargo.length) crane.next = null
+      return
     }
+    const carrier = this.summon(x)
+    const { trip, hook } = this.gear
+    const space = Math.min(trip, ship.loadTarget - ship.loaded - ship.pendingLoads)
+    const room = this.bay(ship, load, space, hook, (col) => ship.roomOn(col)).reduce((sum, { count }) => sum + count, 0)
+    const found = carrier ? this.yard.reserveBoxes('export', room, this.haul(x), Infinity, this.bayOpen(carrier)) : null
+    if (!carrier) {
+      this.lost.tractors += dt
+      return
+    }
+    if (!found) {
+      this.lost.exports += dt
+      if (ship.pendingLoads === 0) ship.starved += dt
+      return
+    }
+    ship.starved = 0
+    ship.pendingLoads += found.length
+    const stackX = this.yard.colX(found[0].ref.col)
+    this.assign(carrier, x, stackX)
+    carrier.fetchExport(x, found, stackX)
+    crane.start({ kind: 'load', ship, picks: this.bay(ship, load, found.length, hook, (col) => ship.roomOn(col)), x, carrier, heft: weight(found.map(({ box }) => box.color)) })
   }
 
   // Sends a tractor for the next exports while the crane is still busy, where the port plans that far ahead.

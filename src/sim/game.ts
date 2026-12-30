@@ -89,11 +89,11 @@ const FULL_PRICE: UpgradeId[] = [
 
 // How much faster than the first machines each level makes them go, as a share.
 export const STEP = { crane: 0.2, tractor: 0.2, yard: 0.25, tug: 0.25, truck: 0.2, tools: 0.2 }
+export const CRANES_PER_BERTH = 3
 // Most ladders come in two parts. The first levels build a young port; the later ones are for a full quay with good
 // boxes crossing it, and start again at the price given, so that each is worth some hours of what such a port takes.
 const ladder = (first: number, step: number, turn: number, later: number, on: number) =>
   (n: number) => (n < turn ? first * step ** n : later * on ** (n - turn))
-export const CRANES_PER_BERTH = 3
 // How many ships wait offshore at most, and the seconds a booth takes over a lorry.
 export const MAX_QUEUE = 5
 export const GATE_INTERVAL = 12

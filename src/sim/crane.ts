@@ -11,6 +11,14 @@ import type { Ship } from './ship'
 import type { Carrier } from './vehicles'
 
 export const GRIP = BOX.h / 2 + 0.006
+// Hangs boxes under a spreader, the top one first and the rest beneath it.
+export function hang(spreader: THREE.Object3D, boxes: THREE.Mesh[]): void {
+  boxes.forEach((mesh, k) => {
+    spreader.add(mesh)
+    mesh.position.set(0, -GRIP - BOX.h * k, 0)
+    mesh.quaternion.identity()
+  })
+}
 // How far the boom lifts when the berth is empty, and how fast it moves.
 const LUFF = { angle: 0.85, speed: 0.6 }
 const ACROSS = new THREE.Vector3(1, 0, 0)
@@ -271,13 +279,8 @@ export class Crane<S extends Hull = Ship> {
     })
   }
 
-  // The top box first; the rest hang beneath it.
   private grab(meshes: THREE.Mesh[]): void {
-    meshes.forEach((mesh, k) => {
-      this.spreader.add(mesh)
-      mesh.position.set(0, -GRIP - BOX.h * k, 0)
-      mesh.quaternion.identity()
-    })
+    hang(this.spreader, meshes)
     this.held = meshes
   }
 

@@ -5,6 +5,7 @@ import { GOODS } from './balance/goods'
 import { CARE, CUSTOMS, NEEDED, PACKERS, PARTS, QUAY, ROADS, ROOM, TUGS, nils, ones } from './balance/parts'
 import { SHIPS } from './balance/ships'
 import type { Place } from './balance/world'
+import { shown, turned } from './random'
 
 export const HOUR = 168
 const N = GOODS.length, H = PARTS.length, K = SHIPS.length
@@ -102,11 +103,8 @@ export const newPort = (seed: number): PortState => ({
 
 // The port's own dice, so that a saved port throws on where it stood.
 function roll(state: { dice: number }): number {
-  state.dice = (state.dice + 0x6d2b79f5) >>> 0
-  let t = state.dice
-  t = Math.imul(t ^ (t >>> 15), t | 1)
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  state.dice = turned(state.dice)
+  return shown(state.dice)
 }
 
 export const kindOf = ([comesIn, goesOut]: readonly number[]): number => GOODS[comesIn >= 0 ? comesIn : goesOut].ship
