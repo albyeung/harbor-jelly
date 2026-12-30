@@ -27,7 +27,7 @@ function plain(c: Company): void {
   const log = was.has(c) ? since(c.port.log, was.get(c)!) : c.port.log, use = busy(log, c.placed, c.site, c.days)
   was.set(c, structuredClone(c.port.log))
   const turned = log.turned.indexOf(Math.max(...log.turned)), fullest = use.indexOf(Math.max(...use))
-  while (c.spare) c.place1(log.gone > log.calls * 0.05 ? turned : fullest, 1)
+  while (c.spare) c.move(log.gone > log.calls * 0.05 ? turned : fullest, 1)
   if (log.calls && log.perfect / log.calls < 0.93) {
     const part = log.gone ? turned : fullest, k = c.lines.map((line, i) => [line[2] * takes(kindOf(line), line[0], line[1], 1, part), i]).sort((a, b) => b[0] - a[0])[0][1]
     c.send(k, -1)

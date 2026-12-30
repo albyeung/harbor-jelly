@@ -28,6 +28,19 @@ changed by whoever has a reason. What the code does today is no proof that it is
 | A2 | No failure is passed over in silence: no empty `catch`, no promise dropped | `npm run lint`, `rules` |
 | U1 | Every button is heard, by one handler | `rules` |
 
+The new game (`npm run planner`, `src/sim/company.ts`) has laws of its own:
+
+| | What holds | Held by |
+|---|---|---|
+| N1 | The rules are the mockup's: the same plan, news and seed come to the same money, to the last cent | `port` |
+| N2 | A port's money buys its points and nothing else, and never leaves it. The company gets its tenth of what is made and no more. No purse goes below nothing | `company` |
+| N3 | Points placed and points to place always add up to the points bought, 50 at most | `company`, `planner` |
+| N4 | An hour is worth the same however it is played: looked at, away, all at once or in pieces, saved and read again in between | `company` |
+| N5 | No load is made or lost, also when a plan changes or the ships grow with ships at the quay | `port` |
+| N6 | Staying away loses nothing. A port left alone only ever adds points, and pays for them out of its own purse | `company` |
+| N7 | The old game's saves are never read, written or cleared. One of its own that cannot be read is put aside, and nothing is ever written over it | `planner` |
+| N8 | Every button is heard, and every page and note can be read whatever the player has done | `rules`, `planner` |
+
 ## 2. Approximations, and how far off they may be
 
 A port out of sight lives by averages, because the user decided so (`CLAUDE.md`, Layout). Measured on 2026-12-26 at ports made up by chance,

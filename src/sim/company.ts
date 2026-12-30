@@ -47,6 +47,7 @@ export class Company {
   recent: Gone[] = [] // How the last ships fared that were sent for under the plan of today.
   port: PortState
   touched = 0
+  opened = false // Whether the planner was ever opened.
   did: Did | null = null // What it did by itself since it last began to.
   told = newLog() // The log as it stood at the last look by itself.
   seen: Seen
@@ -229,7 +230,7 @@ export class Company {
     [this.lines, this.placed] = JSON.parse(last) as [Line[], number[]]
     this.stale = true
   }
-  place1(part: number, by: 1 | -1): boolean {
+  move(part: number, by: 1 | -1): boolean {
     if (by > 0 ? this.spare < 1 : this.placed[part] < 1) return false
     this.keep()
     this.placed[part] += by
@@ -279,9 +280,9 @@ export class Company {
   }
   // Minutes until the first ship sent for under the plan of today has come and gone, or 0 once one has.
   get settling(): number {
-    if (this.recent.length || !this.hour && this.beats < 60) return 0
-    const first = this.port.sheet.filter(({ id }) => id > this.mark).map(({ at }) => at)
-    const steps = first.length ? Math.max(0, Math.min(...first) - this.port.t) + 8 : [...this.port.queue, ...this.port.berth].some(({ id }) => id > this.mark) ? 6 : 50
+    if (!this.stale && (this.recent.length || !this.hour && this.beats < 60)) return 0
+    const first = this.stale ? [] : this.port.sheet.filter(({ id }) => id > this.mark).map(({ at }) => at)
+    const steps = first.length ? Math.max(0, Math.min(...first) - this.port.t) + 8 : !this.stale && [...this.port.queue, ...this.port.berth].some(({ id }) => id > this.mark) ? 6 : 50
     return Math.max(1, Math.round(steps * this.pace / 60))
   }
 
@@ -295,6 +296,10 @@ export class Company {
       this.news = [this.hour, news(stories.map(({ story }) => story)), stories]
     }
     return this.news
+  }
+  // The stories that began in a given hour.
+  changes(hour: number): Story[] {
+    return this.tellers.filter((tell) => hour > 0 && tell(hour - 1).ends === hour).map((tell) => tell(hour).story)
   }
   get multiplier(): number { return multiplier(this.port) }
   // What one ship's load of a good brings, for so many ships an hour. In thousands of dollars.
@@ -345,8 +350,8 @@ export class Company {
   // ---- the save
 
   toJSON() {
-    const { seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, did, told, seen, mark, stale } = this
-    return { version: 1, seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, did, told, seen, mark, stale }
+    const { seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, opened, did, told, seen, mark, stale } = this
+    return { version: 1, seed, start, beats, money, vouchers, free, points, placed, lines, purse, used, made, hours, thisHour, recent, port, touched, opened, did, told, seen, mark, stale }
   }
   // The company in a save. Throws at anything that cannot be right: half of what was there would be saved over the whole.
   static read(text: string): Company {

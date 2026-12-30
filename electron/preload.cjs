@@ -4,4 +4,5 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 let power = { battery: false, away: false }
 ipcRenderer.on('power', (_, now) => { power = now })
-contextBridge.exposeInMainWorld('desk', { power: () => power })
+// The planner needs the screen, and gives it back (`planner.html`).
+contextBridge.exposeInMainWorld('desk', { power: () => power, grow: (open) => ipcRenderer.send('grow', open) })

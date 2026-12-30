@@ -1,4 +1,4 @@
-const { app, BrowserWindow, powerMonitor, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, powerMonitor, screen } = require('electron')
 const fs = require('fs')
 const path = require('path')
 
@@ -29,8 +29,14 @@ app.whenReady().then(() => {
   })
   win.setAlwaysOnTop(true, 'floating')
   win.setVisibleOnAllWorkspaces(true)
-  win.loadFile(path.join(__dirname, '../dist/index.html'), {
+  // `npm run planner` opens the new game in the same strip. Its planner takes the whole screen above the strip while it is open.
+  win.loadFile(path.join(__dirname, `../dist/${process.env.HARBOR_PLANNER ? 'planner' : 'index'}.html`), {
     query,
+  })
+
+  ipcMain.on('grow', (_, open) => {
+    const { x, y, width, height } = screen.getDisplayMatching(win.getBounds()).workArea, high = open ? height : STRIP_HEIGHT
+    win.setBounds({ x, y: y + height - high, width: Number(process.env.HARBOR_WIDTH) || width, height: high })
   })
 
   // The page draws fewer pictures on a battery and for nobody (`src/pace.ts`). It is told only when something has changed.

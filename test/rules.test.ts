@@ -36,7 +36,8 @@ test('the simulation goes by the time it is given, never by the clock on the wal
 
 test('nothing that goes wrong is passed over in silence', () => {
   // `game.ts` puts a save aside that cannot be read, and tells the player when there is no room for it or for a new one. `sharpness.ts` does without remembering what it cannot write down.
-  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'sharpness.ts': 2, 'sim/game.ts': 4 })
+  // The new game's `store.ts` does with a save what `game.ts` does, and says so where a browser keeps none.
+  expect(found(/\bcatch\b\s*(\(|\{)|\.catch\(/g)).toEqual({ 'planner/store.ts': 4, 'sharpness.ts': 2, 'sim/game.ts': 4 })
 })
 
 test('saving is switched on nowhere but where a save is read', () => {
@@ -45,8 +46,9 @@ test('saving is switched on nowhere but where a save is read', () => {
 })
 
 test('money moves in `sim/game.ts` alone, where it is counted', () => {
-  // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins. The new game's money is moved by `sim/company.ts`.
-  expect(Object.keys(found(/\.(money|company|purse)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'sim/company.ts', 'sim/game.ts'])
+  // Use `Game.earn`, `pay` or `spend`. The dev switches in `main.ts` set a purse before the game begins. The new game's money is
+  // moved by `sim/company.ts`, and set by the switches of `planner/main.ts`.
+  expect(Object.keys(found(/\.(money|company|purse)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['main.ts', 'planner/main.ts', 'sim/company.ts', 'sim/game.ts'])
   expect(Object.keys(found(/stats\.(earned|share|wages)\s*([-+*/]=|=(?!=)|\+\+|--)/g))).toEqual(['sim/game.ts'])
 })
 
@@ -54,6 +56,7 @@ test('every system is moved on by the one loop in `main.ts`, not by a timer of i
   // What runs over and over by itself goes on when nobody looks, and is paid for all day long.
   expect(found(/setInterval\(|setAnimationLoop\(/g)).toEqual({
     'main.ts': 3, // The loop, the play that goes on unseen, and the save every so often.
+    'planner/main.ts': 1, // The loop of the new game, which is a page of its own.
     'ui.ts': 1, // The panel, four times a second.
   })
 })
@@ -80,6 +83,13 @@ test('every button of the panel is heard by one case of its own', () => {
   const pressed = [...code.matchAll(/data-do="(\w+)"/g)].map(([, name]) => name)
   expect(pressed.length).toBeGreaterThan(30)
   expect(pressed.filter((name) => !heard.includes(name)), 'heard by nobody').toEqual([])
+})
+
+test('every button of the planner is heard, and no act is there without a button', () => {
+  const code = TEXTS['planner/main.ts'], acts = code.slice(code.indexOf('const ACTS')).split('\n}\n')[0]
+  const heard = [...acts.matchAll(/^ {2}(\w+): \(/gm)].map(([, name]) => name)
+  const pressed = new Set([...`${code}${TEXTS['planner/pages.ts']}`.matchAll(/data-do="(\w+)"/g)].map(([, name]) => name))
+  expect([...pressed].sort()).toEqual(heard.sort())
 })
 
 test('every function, class and file that `CLAUDE.md` sends you to is there', () => {

@@ -16,7 +16,7 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
 function fiddle(company: Company, roll: () => number): void {
   const any = (many: number) => Math.floor(roll() * many), line = any(company.lines.length)
   const moves = [
-    () => company.buyPoint(), () => company.place1(any(PARTS.length), 1), () => company.place1(any(PARTS.length), -1), () => company.send(line, roll() < 0.6 ? 1 : -1),
+    () => company.buyPoint(), () => company.move(any(PARTS.length), 1), () => company.move(any(PARTS.length), -1), () => company.send(line, roll() < 0.6 ? 1 : -1),
     () => company.carry(line, roll() < 0.5 ? 0 : 1, any(GOODS.length + 1) - 1), () => company.addKind(any(SHIPS.length)), () => company.dropKind(line), () => company.undo(),
     () => company.buyVoucher(), () => company.useVoucher(), () => company.moveVoucher(any(3), any(GOODS.length)), () => company.takeBack(any(3)), () => company.looked(),
   ]
@@ -159,7 +159,7 @@ test('changing the plan over and over costs no more than changing it once', () =
     company.advance(6 * HOUR)
     const before = company.made
     for (let k = 0; k < changes; k++) {
-      company.place1(1, -1)
+      company.move(1, -1)
       company.advance(6 * HOUR + k * 12_000)
       company.undo()
       company.advance(6 * HOUR + k * 12_000 + 6000)

@@ -207,6 +207,18 @@ The interface is part of the toy: enamel pieces and painted tokens, not app chro
   is done, never by the clock, and one line under her says what is being done.
 - Changing port is a sheet of paper sliding across the view; the diorama is swapped while it is covered.
 
+## The planner
+
+The new game's page (`src/planner/`) is a sheet of paper, not a panel: it has the whole screen and is read like a table.
+
+- **One screen.** News on top, ships on the left, points on the right, the total at the foot, and nothing to scroll at 1440 by 800. Below it the port goes on, so that a change is seen to happen.
+- **Few plates.** Rows are parted by a thin line. Only what can be pressed or stands for itself (a news story, a good, the total) is a plate.
+- **Numbers are 900, names 800, the rest 500.** Up and better is `green`, down and worse is `signalRed`, both darkened towards `ink` to be read on paper, and always with a word, a sign or an arrow. Nothing else is coloured to mean something.
+- **A bar is blue** (`signalBlue`) for how full a part is, and red once it has cost something. Its boxes are the points.
+- **Gold spends**, as everywhere. There is one gold button on a page.
+- **The small i** says that there is a note. A note is dark, stands beside what it is about and never over what is being compared.
+- **Words.** What happened and why, in the shortest plain words: "25 ships turned away: too few tugs". No sentence that a player would have to work out.
+
 ## Prompt for generating new content in this style
 
 Paste this before describing a new object or scene:

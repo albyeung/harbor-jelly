@@ -54,7 +54,28 @@ Desktop idle game about managing a container port. It runs as a strip along the 
   `HARBOR_DRAG="x1,y1,x2,y2"` drags, to test hover, buttons and panning through actual mouse events.
 - Always pass `fresh=1` when testing, so the player's real save is untouched.
 
+## The new game: the planner (branch `planner`)
+
+The user is replacing the economy below with a deeper and slower one: points spread over the twelve parts of a port, and the player's own choice of ships and goods. It is a page of its own
+(`planner.html`, `src/planner/`) with a save of its own, so today's game stays as it is until the user has played this one and decided. Only Málaga, and no town, no decor, no other ports and no 3D yet.
+
+- `npm run planner` builds and opens it. The strip shows the live port as flat pictures; opening the planner grows the window to the whole screen above it. In a browser: `npm run dev`, then `/planner.html`.
+- `npm run bench:planner` plays it by two made-up players and prints when each point came. `test/port.test.ts` holds the rules to the mockup they came from (`docs/planner/`, never changed) to the same cent,
+  `test/company.test.ts` holds the money, time and the save, `test/planner.test.ts` every page, note and the store.
+- Where things are: `src/sim/balance/` every number (parts, ships, goods, news, prices, sizes), `src/sim/port.ts` one port step by step, `src/sim/news.ts` the news, `src/sim/plan.ts` sums about a plan,
+  `src/sim/self.ts` what a port does by itself, `src/sim/company.ts` the company, its money, the clock and the save. `src/planner/pages.ts` is all markup, `words.ts` all words, `strip.ts` the ships, `store.ts` the save, `main.ts`
+  the one loop and what is pressed.
+- Money is in thousands of dollars. The clock goes in beats of 5.36 s and may be owed any number of them. A step of the port is one, two or four beats: a small port works quicker with smaller ships, for the same money an
+  hour, so that a new player sees something happen every minute or two and a grown port can be left for days. That is the answer to "it starts too slow", so keep it when changing prices.
+- What the user decided: nothing is lost by staying away, a port left alone for two days runs itself, but worse than a player would. No orders with a deadline, no planning ahead. A port's money never leaves it; the company gets a
+  tenth. At 50 points a port is done and money piles up. One good each way on a kind of ship. News holds for 48 hours at least. Falling short costs money and never punishes.
+- Never show a best plan, a score of the plan or an exact "needed, missing, spare": finding out is the game. A part's bar is how full it has been lately, and what goods need is said as a lot, some or a little.
+- Every bad outcome names its cause in plain words. No invented terms, no legend, no chances in per cent.
+- Switches in the address or in `HARBOR_QUERY`: `fresh`, `seed=<n>`, `skip=<hours>`, `points=<n>`, `purse=<thousands>`, `money=<thousands>`, `free`, `speed=<n>`, `open=plan|goods|past|company`.
+
 ## Design rules
+
+These are about today's game (`npm start`).
 
 - What is on screen is the real simulation state: every box, ship, crane, tractor and truck. Never fake activity.
 - The port is a chain: berth, quay cranes, yard, gate. Throughput is set by the slowest link, and the player's job is to find and fix it.

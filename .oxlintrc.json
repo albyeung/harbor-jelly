@@ -51,7 +51,7 @@
     {
       // The rules, the money and the averages are numbers alone. They may take a length or a speed from the file of a machine, but no shape, and
       // nothing of a port at work. So they can be tried hundreds of times a second.
-      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout}.ts"],
+      "files": ["src/sim/{game,city,wares,outlook,rates,motion,quiet,ledger,clock,random,events,layout,port,company,news,plan,self,saved}.ts", "src/sim/balance/*.ts"],
       "rules": {
         "typescript/no-restricted-imports": ["error", {
           "paths": [
@@ -64,6 +64,16 @@
             { "group": ["./terminal", "./boxes", "./ghost", "./tug", "./dredger"], "allowTypeImports": true, "message": "The rules may not lean on a port at work. What both need belongs on `Port` or `Game`." }
           ]
         }]
+      }
+    },
+    {
+      // The planner's pages and pictures only write down what the company says.
+      "files": ["src/planner/{pages,words,pictures,patch}.ts"],
+      "rules": {
+        "no-restricted-globals": ["error",
+          { "name": "localStorage", "message": "The save is `store.ts`'s." }, { "name": "setInterval", "message": "There is one loop, in `planner/main.ts`." },
+          { "name": "setTimeout", "message": "There is one loop, in `planner/main.ts`." }
+        ]
       }
     },
     {
