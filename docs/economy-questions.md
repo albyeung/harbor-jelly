@@ -3,8 +3,8 @@
 What came up while the checks were built (2026-12-26) and was left as it is on purpose. **Nothing here has been decided: it is the user's to decide, and nothing is changed in passing.** It is about today's game, whose economy the planner is to replace
 (`.claude/rules/planner.md`). The laws that hold whatever is decided (where money moves, that a price is what the button said) are in `docs/invariants.md`. Of the numbers named below tests hold only those of time away (eight hours, half pace).
 
-**The research** (26 to 28 December 2026: three audits, a mended forecast, longer-lasting prices, the company over many ports) is on the branch `economy-research`; begin there with economy-research.md in docs. Each stage has its marks, results and failures, with commits
-and seeds. None of its prices, its forecast or its advice is in the game. Its games and frozen commits are not to be changed.
+**The research** (26 to 28 December 2026: three audits, a mended forecast, longer-lasting prices, the company over many ports) was made on an older game. It is in the history of `main`, whole, at commit `6610a68`, and none of its files, prices, forecast or advice is in
+the game. `git show 6610a68:docs/economy-research.md` says what came of it, `git switch --detach 6610a68` brings up the reports and results. Each stage has its marks, results and failures, with commits and seeds.
 
 ## Wages
 

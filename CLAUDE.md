@@ -32,6 +32,7 @@ own, and they share the port that is drawn. Whatever is said about the game with
 
 - Whatever keeps the processor busy for more than some two minutes and is not about this computer (playtests, trials, `check:deep`, `bench:accuracy`, comparing speed) goes to GitHub's machines with `npm run remote`, not here: `docs/remote-experiments.md`.
 - Every finding about the economy or the running of a port says from what: the whole commit, everything that was asked for, and the seeds. Say whether it was measured, worked out or guessed.
+- `main` is the one lasting branch, and where anything else disagrees with it, `main` is right (the user, 2026-12-30). A branch for a piece of work is merged and deleted when it is done.
 - Others may be at work on studies and features. Leave their uncommitted files, branches, runs and frozen commits alone.
 
 ## How it hangs together
