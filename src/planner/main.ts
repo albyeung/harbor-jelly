@@ -398,8 +398,13 @@ async function openPort(): Promise<void> {
     onLost: () => {
       save()
       if (drawn < SURE) means.failed()
-      if (drawn >= SURE || book.able) location.reload()
-      else goWithout(true)
+      if (drawn < SURE && !book.able) return goWithout(true)
+      if (!desk) return location.reload()
+      // The planner comes back if it was open, or the window would go on covering the screen for nothing.
+      const to = new URL(location.href)
+      if (open) to.searchParams.set('open', view.tab)
+      else to.searchParams.delete('open')
+      location.replace(to)
     },
   }, loading)
   if (without) return made.stop()
@@ -441,6 +446,7 @@ setInterval(() => {
 turn()
 // In a browser the planner is there from the start.
 document.body.classList.toggle('web', !desk)
+desk?.grow?.(query.has('open'))
 if (query.has('open') || !desk) {
   show(true)
   view.tab = query.get('open') as Tab || 'plan'

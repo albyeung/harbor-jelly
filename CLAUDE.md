@@ -69,10 +69,12 @@ anything yet: the money for it comes later.
 - The 3D port acts out the numbers and never touches them: `src/planner/stage.ts` moves the ships (`trader.ts`), cranes, tractors, lorries and trains with the machines of today's game, `stacks.ts` holds what lies on the ground, `grounds.ts` the
   buildings that go up with each point, and `view.ts` the scene, camera and pointer round it all. `sim/port.ts` unloads a ship quicker than cranes can, so she may stay a while after the port has let her go, if nobody waits for her berth
   (`LINGER`), and what the machines cannot do in time comes or goes a unit at a time. Every ship seen is one of the port's own. `test/stage.test.ts` holds all this. Hulls are used again (`rename` in `trader.ts`).
+  After time away everything is put in order at once (`settle`): whatever the stage remembers about a vehicle has to be forgotten there together. An error in a picture is told in the console and the stage is put in order
+  from the numbers (`again`), so that it can never stop the port for good.
 - In a browser the planner is there at once and waits for nothing: the port is got ready in its own band, behind a picture of it (`src/planner/still.webp`). `means.ts` says how much of it a machine draws: everything, the light way
   (phones and tablets: no contact shading, a smaller picture of the shadows, two pixels to a point at most) or only the picture. A phone that is asked too much takes the page away and tells nobody, so a mark is left while the
-  port opens, and one that is still there the next time means a step down. WebGPU only in Chrome and its like on a computer; every other browser gets WebGL. None of this holds for the window on the desk. Hold every change to the
-  page against 390, 768 and 844 by 390 points as well; a note comes up with a tap there.
+  port opens, and one that is still there the next time means a step down. WebGPU only in Chrome and its like on a computer; every other browser gets WebGL. None of this holds for the window on the desk. A note comes up with a tap there.
+  The user plays the one on the desk. The page in the browser is kept as it is, for a look at the port away from the computer (their word, 2026-12-30): don't work on it or hold changes back for it unless they ask.
 - Its models are `src/models/traders.ts` (the seven kinds of ship), `cargo.ts` (the 25 goods) and `parts.ts` (what each of the twelve parts puts up). After changing one, `npm run portraits` retakes the card pictures too
   (`src/planner/portraits.ts`; `npm run portraits -- planner` takes only those).
 - Money is in thousands of dollars. The clock goes in beats of 5.36 s and may be owed any number of them. A step of the port is one, two or four beats: a small port works quicker with smaller ships, for the same money an

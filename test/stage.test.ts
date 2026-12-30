@@ -88,3 +88,26 @@ test('after hours away the port in the strip stands as the numbers do', () => {
   const { berth } = c.port
   expect(stage.ships.filter(({ way }) => way === 'work').map(({ id }) => id).sort((a, b) => a - b)).toEqual(berth.map(({ id }) => id).sort((a, b) => a - b))
 })
+
+// The tractors kept their rest but lost their places, and the first crane to want one of them stopped every picture from then on.
+test.each(PLANS)('the port in the strip works on after hours away, time and again: %i points', (points, lines) => {
+  const c = planned(points, lines), stage = new Stage(water)
+  let paid = 0, now = 0
+  c.onShip = (ship) => stage.leave(ship.id, ship.fate, ship.paid)
+  stage.onPaid = (_, sum) => { paid += sum }
+  stage.show(c)
+  for (let round = 0; round < 4; round++) {
+    paid = 0
+    for (let n = 0; n < 240 / STEP; n++) {
+      now += STEP * 1000
+      const { beats } = c
+      c.advance(now)
+      if (c.beats !== beats) stage.show(c)
+      stage.update(STEP)
+    }
+    expect(paid, `after ${round} times away`).toBeGreaterThan(0)
+    c.skip(2)
+    while (c.owed(now)) c.advance(now, 500)
+    stage.jump()
+  }
+})

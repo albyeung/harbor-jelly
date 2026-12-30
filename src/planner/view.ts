@@ -104,6 +104,7 @@ export class View {
   private near = 0
   private wide = false
   private moving = false
+  private broken = false // Whether the picture under way has not come to its end.
   // Every finger or button that is down on the port, and where.
   private readonly fingers = new Map<number, { x: number; y: number }>()
   private dragged = 0
@@ -399,6 +400,10 @@ export class View {
     const rate = this.moving ? 60 : fixed || pictures({ moving: false, touched: (now - this.touched) / 1000 }, this.hooks.power())
     if (elapsed < 1 / rate - 0.002 || document.hidden) return
     this.last = now
+    // The last picture broke off with an error. That has been told by now, and what is on the stage only acts out the numbers: it is put in order from them, or the same would
+    // stop every picture from here on.
+    if (this.broken) this.stage.again()
+    this.broken = true
     const began = performance.now()
     this.scenery(Math.min(elapsed, 0.1))
     this.fx.frame(elapsed)
@@ -406,6 +411,7 @@ export class View {
     this.look()
     this.draw()
     this.hooks.onFrame()
+    this.broken = false
     if (rate === 30) this.sharpness.frame(elapsed, (performance.now() - began) / 1000)
   }
   private look(): void {

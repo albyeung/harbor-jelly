@@ -124,6 +124,11 @@ export class Stage {
 
   // Everything where it is, without going there: after hours that went by at once.
   jump(): void { this.fresh = true }
+  // Everything put in order from the numbers alone, after something went wrong here.
+  again(): void {
+    this.jump()
+    if (this.of) this.show(this.of)
+  }
 
   // Once for each step of the port.
   show(c: Company): void {
@@ -843,6 +848,8 @@ export class Stage {
       this.release(carrier)
       this.claims.delete(carrier)
     }
+    // Whoever rests has a place to do it in. None has now, so each looks for one.
+    this.resting.clear()
     for (const roller of [...this.rollers]) this.dismiss(roller)
     for (const truck of this.trucks) {
       truck.active = truck.group.visible = false
