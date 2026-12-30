@@ -112,7 +112,7 @@ export function audit(units, refs, rows) {
 }
 
 const T = [NaN, 12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04]
-const mean = (list) => list.reduce((sum, x) => sum + x, 0) / list.length
+export const mean = (list) => list.reduce((sum, x) => sum + x, 0) / list.length
 // The mean and half the width of its 95% range (Student's t). One figure alone has no range, and says so.
 export function spread(list) {
   if (list.length < 2) return { mean: list.length ? mean(list) : null, half: null, n: list.length }

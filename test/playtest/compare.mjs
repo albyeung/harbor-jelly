@@ -5,15 +5,15 @@
 // The range after each difference is a 95% one over the seeds (Student's t), and says how sure the figure is for that one port.
 // --pool takes one figure for each port, as a share of what it took in with nothing done, and gives the range over the ports.
 import { readFileSync } from 'node:fs'
+import { mean, spread } from '../../remote/shares.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, otherwise) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? otherwise
 const base = option('with', 'nothing')
 const of = option('of', 'earned')
 const trials = args.filter((arg) => !arg.startsWith('--')).flatMap((file) => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line)))
-const T = [0, 12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09]
-const mean = (a) => a.reduce((sum, x) => sum + x, 0) / a.length
-const half = (a) => (a.length < 2 ? NaN : ((T[a.length - 1] ?? 1.98) * Math.sqrt(a.reduce((sum, x) => sum + (x - mean(a)) ** 2, 0) / (a.length - 1))) / Math.sqrt(a.length))
+// One figure alone has no range.
+const half = (list) => spread(list).half ?? NaN
 const late = (marks) => marks.late / Math.max(1, marks.late + marks.onTime)
 const shares = {}
 for (const [name, group] of Object.entries(Object.groupBy(trials, ({ plan }) => plan.name))) {

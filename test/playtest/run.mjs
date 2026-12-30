@@ -13,11 +13,11 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rolldown } from 'rolldown'
+import { secondsOf, seedsOf } from '../../remote/shares.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = Object.fromEntries(process.argv.slice(2).map((arg) => arg.replace(/^--/, '').split(/=(.*)/s).slice(0, 2)))
-const seconds = (text) => Number(text.replace(/[hdm]$/, '')) * ({ h: 3600, d: 86400, m: 60 }[text.at(-1)] ?? 1)
-const [from, to] = (args.seeds ?? '1-8').split('-').map(Number)
+const seeds = seedsOf(args.seeds ?? '1-8')
 const bundle = join(tmpdir(), `harbor-playtest-${process.pid}`, 'worker.mjs')
 const pack = async (source, file) => {
   const build = await rolldown({ input: join(here, source), platform: 'node', logLevel: 'silent' })
@@ -33,9 +33,9 @@ async function trials(name) {
 }
 const plans = args.experiment ? await trials(args.experiment) : args.plans ? JSON.parse(readFileSync(args.plans, 'utf8')) : (args.owned ?? '').split(',').flatMap((owned) =>
   args.players.split(',').flatMap((player) => (args.hours ?? 'always').split(',').flatMap((hours) =>
-    Array.from({ length: (to ?? from) - from + 1 }, (_, i) => ({
-      player, hours, seed: from + i, length: seconds(args.length ?? '8h'), ...(args.start && { start: args.start }), ...(owned && { owned }),
-      ...(args.every && { every: seconds(args.every) }), ...(args.luck && { luck: Number(args.luck) * (from + i) }), ...(args.step && { step: 1 / Number(args.step) }),
+    seeds.map((seed) => ({
+      player, hours, seed, length: secondsOf(args.length ?? '8h'), ...(args.start && { start: args.start }), ...(owned && { owned }),
+      ...(args.every && { every: secondsOf(args.every) }), ...(args.luck && { luck: Number(args.luck) * seed }), ...(args.step && { step: 1 / Number(args.step) }),
       ...(args.full && { hasty: false }), ...(args.noevents && { events: false }),
     })))))
 const out = resolve(args.out ?? 'runs.jsonl')
