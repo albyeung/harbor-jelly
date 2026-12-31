@@ -4,7 +4,7 @@ import { DRIVES, GANTRIES } from '../models/cranes'
 import { BOOTHS, RIGS, TRACTORS, signalMast } from '../models/vehicles'
 import { C } from '../style'
 import type { Water } from '../water'
-import { callOf, workCall, type Scene } from './quiet'
+import { byTheBox, callOf, workCall, type Scene } from './quiet'
 import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
@@ -271,7 +271,8 @@ export class Terminal {
     return {
       ships: this.ships.flatMap((ship, berth) => {
         if (!ship.call || ship.call.work?.own || ship.stage === 'away' || ship.stage === 'cast' || ship.stage === 'depart') return []
-        return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share, held: ship.held }]
+        const hanging = byTheBox(ship.call) ? this.cranes.reduce((sum, crane) => sum + (crane.task?.ship === ship ? crane.landing : 0), 0) : 0
+        return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share(hanging), held: ship.held }]
       }),
       queue: [...this.queue], due: [...this.nextCall], imports: this.port.yardImports, exports: this.port.yardExports,
     }
@@ -1393,7 +1394,6 @@ export class Terminal {
     // The player's own ships come in when their passage is done, and wait at sea if there is no room offshore.
     for (const vessel of g.fleet) {
       if (vessel.at !== port.def.id || vessel.calling || g.time < vessel.due || this.queue.length >= MAX_QUEUE) continue
-      vessel.calling = true
       this.queue.push(g.hail(vessel, port))
     }
     for (const id of [...this.nextCall.keys()]) {
@@ -1600,7 +1600,8 @@ export class Terminal {
 
   private work(crane: Crane, i: number, dt: number): void {
     const ship = this.ships[crane.berth]
-    if (ship.stage !== 'work') return
+    // Nobody is paid while the port is being got ready, so a ship that pays by the box is not touched until it is open.
+    if (ship.stage !== 'work' || (this.opening && byTheBox(ship.call!))) return
     // Something heavy on the hook slows the whole lift.
     const weight = (colors: number[]) => Math.max(CARGO[ship.call!.cargo].heft, colors.some((color) => wareIn(color)?.risk === 'heavy') ? HEFTY : 1)
     const reachable = (x: number) => crane.canStart(x, this.cranes, i)

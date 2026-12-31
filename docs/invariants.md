@@ -13,6 +13,7 @@ proof that it is meant: where nobody has decided, section 5 says so. Read this b
 | M4 | A box, a stake, a stage of a hull is paid for once, whoever is looking and however often the game is closed | `play`, `save`, `quiet` |
 | M5 | Nothing is paid by what has been earned so far (no test holds this half), and time away never pays more than a full quay could make | `books`, `sim` |
 | C1 | No box is made or lost between ship, yard and gate, beyond what is on a hook or on wheels at that moment | `play`, `sim` |
+| C2 | A ship of the player's own is in one place: at sea, or with the one port that has her on its lists, from the moment it hails her until she puts to sea. In sight or out of it, a ship in port cannot be sold and finishes there before she changes her trade | `play`, `quiet` |
 | T1 | Every second is played once: at any number of pictures, at any speed, in sight and out of it. Time behind the loading screen does not count, and a machine too slow to keep up loses what it is more than two minutes behind, and whatever it is behind with Speed above 1 | `ledger`, `play`, `show` |
 | T2 | What is due at a port (wages, strikes, storms, typhoons, rush jobs, ships asking) is neither put off nor brought on by looking away, coming back, closing or opening. While the game is closed it goes by | `play`, `save`, `quiet` |
 | T3 | Nothing that happens hangs on what is drawn | `show`, `play` |

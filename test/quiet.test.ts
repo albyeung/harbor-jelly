@@ -335,6 +335,68 @@ test('all that a ship of the player\'s own brings the port is on her own record,
   }
 }, 60000)
 
+// A port out of sight, and one ship of the player's own who is due there this moment.
+const expecting = () => {
+  const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+  const ship = game.commission(port, { name: 'ADA', hull: '#ffffff', size: 'feeder', engine: 1, fit: 'goods' })
+  ship.due = game.time
+  return { game, port, ship, quiet: new Quiet(game, port), cost: game.voyageCost(ship) }
+}
+
+test('a ship of the player\'s own that is worked out of sight is in port: she is not sold there, and changes her trade when she is done', () => {
+  const { game, port, ship, quiet } = expecting()
+  const other = game.ports.find((one) => one !== port)!
+  other.owned = true
+  other.levels.dredge = 5
+  rest(game, quiet, 30)
+  expect(ship.calling).toBe(true)
+  const { money } = port
+  expect(game.sell(ship.id)).toBeNull()
+  expect([game.fleet.length, port.money >= money]).toEqual([1, true])
+  // Sent to trade elsewhere she is still here, is paid for all her boxes, and only then makes for her new port.
+  expect(game.setTrade(ship.id, other.def.id, null)).toBe(true)
+  expect(ship.at).toBe(port.def.id)
+  rest(game, quiet, 900)
+  expect([ship.voyages, ship.at, ship.calling]).toEqual([1, other.def.id, false])
+  const once = ship.earned
+  expect(once).toBeGreaterThan(0)
+  // Nothing of her is left behind: when she comes again her call takes as long as any.
+  expect(game.setTrade(ship.id, port.def.id, null)).toBe(true)
+  ship.due = game.time
+  rest(game, quiet, 30)
+  expect(ship.voyages).toBe(1)
+  rest(game, quiet, 900)
+  expect(ship.voyages).toBe(2)
+  expect(ship.earned).toBeCloseTo(2 * once, 6)
+})
+
+test('whoever looks in on a ship of the player\'s own finds her as far as she has got, and she is paid for each box once', () => {
+  const voyage = (every: number) => {
+    const { game, port, ship, quiet: first, cost } = expecting(), began = game.time
+    let at: Quiet | Terminal = first
+    for (let n = 1; n <= 1500 * 20 && !ship.voyages; n++) {
+      game.tick(0.05)
+      if (at instanceof Terminal) at.update(0.05)
+      else at.tick(0.05)
+      if (n % (every * 20)) continue
+      const { handled } = ship
+      if (at instanceof Quiet) {
+        at = new Terminal(game, port, still(), at.scene(0))
+        const { ships, queue } = at as unknown as { ships: { call: Call | null; share: () => number }[]; queue: Call[] }
+        const here = [...ships, ...queue.map((call) => ({ call, share: () => 0 }))].filter(({ call }) => call?.own === ship.id)
+        const left = here.map((one) => Math.round((1 - one.share()) * (one.call!.unload + one.call!.load)))
+        if (ship.calling) expect(left).toEqual([2 * ship.aboard - handled])
+      } else at = new Quiet(game, port, at.leave())
+    }
+    expect(ship.voyages, `looked in on every ${every} s`).toBe(1)
+    return { earned: ship.earned + cost, took: game.time - began }
+  }
+  const [never, often] = [voyage(5000), voyage(45)]
+  expect(often.earned).toBeCloseTo(never.earned, 6)
+  expect(often.took / never.took).toBeGreaterThan(0.7)
+  expect(often.took / never.took).toBeLessThan(1.4)
+}, 60000)
+
 test('the cathedral forgives a late ship out of sight as it does in sight', () => {
   const reliability = (stage: number) => {
     const { game } = sim()

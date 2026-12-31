@@ -139,6 +139,11 @@ export class Crane<S extends Hull = Ship> {
     return Math.max(1, this.speed / QUAY.usual)
   }
 
+  // Boxes it has taken off a ship and not set down yet. They are paid for as it does.
+  get landing(): number {
+    return this.task?.kind === 'unload' ? this.held.length : 0
+  }
+
   get hook(): THREE.Vector3 {
     return new THREE.Vector3(this.x, this.sy, this.tz)
   }

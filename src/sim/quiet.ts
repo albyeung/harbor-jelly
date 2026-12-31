@@ -28,9 +28,13 @@ export interface Scene {
   exports: number
 }
 
-// The same ships by the clock alone: seconds still to go, and in all.
+// A ship by the clock alone: seconds until she is done, and how many of them it takes to work her.
+interface Stay extends Pick<Moored, 'call' | 'done' | 'held'> {
+  left: number
+  whole: number
+}
 interface Log {
-  ships: (Moored & { left: number; whole: number })[]
+  ships: (Stay & { berth: number })[]
   queue: Call[]
   due: Map<string, number>
   until: number
@@ -51,8 +55,8 @@ export class Quiet {
   // Imports in the yard. Only where the gate cannot keep up do they matter: they pile up until there is no room to land any more.
   private stock: number
   private owing = 0
-  // The player's own ships that are in, the call each is making and when she is done.
-  private inPort = new Map<number, { call: Call; until: number }>()
+  // The player's own ships that have come in since the player left. Of a berth the averages say how long it is waited for, and not which.
+  private own: Stay[] = []
   // A permit has been earned.
   onPermit: () => void = () => {}
 
@@ -130,7 +134,7 @@ export class Quiet {
       for (carry[kind] += view[kind] * dt; carry[kind] >= 1; carry[kind]--) this.judged(kind)
     }
     this.build(dt)
-    this.fleet()
+    this.fleet(dt)
     if (this.log) this.follow(this.log, dt)
   }
 
@@ -154,19 +158,26 @@ export class Quiet {
   }
 
   // The player's own ships come and go one by one, since each has somewhere to be.
-  private fleet(): void {
+  private fleet(dt: number): void {
     const { game, port, view } = this
+    this.work(this.own, dt)
     for (const vessel of game.fleet) {
       if (vessel.at !== port.def.id || vessel.calling || game.time < vessel.due) continue
-      const visit = this.inPort.get(vessel.id)
-      if (!visit) {
-        const call = game.hail(vessel, port)
-        this.inPort.set(vessel.id, { call, until: game.time + view.queue * view.turn + this.stay(call) })
-      } else if (game.time >= visit.until) {
-        this.inPort.delete(vessel.id)
-        this.freight(visit.call, 1)
-        this.leave(visit.call)
-      }
+      const call = game.hail(vessel, port)
+      const whole = this.stay(call)
+      this.own.push({ call, done: 0, whole, left: view.queue * view.turn + whole })
+    }
+  }
+
+  // The ships on a list are so many seconds further, and whoever is done puts to sea.
+  private work(ships: Stay[], dt: number): void {
+    for (let k = ships.length - 1; k >= 0; k--) {
+      const ship = ships[k]
+      ship.left -= dt
+      this.freight(ship, Math.max(0, 1 - Math.max(0, ship.left) / ship.whole))
+      if (ship.left > 0) continue
+      ships.splice(k, 1)
+      this.leave(ship.call, ship.held)
     }
   }
 
@@ -179,19 +190,10 @@ export class Quiet {
       log.due.set(id, game.time + port.every(line))
       if (log.queue.length < MAX_QUEUE) log.queue.push(callOf(line, game.time))
     }
-    for (let k = log.ships.length - 1; k >= 0; k--) {
-      const ship = log.ships[k]
-      const before = ship.done
-      ship.left -= dt
-      ship.done = 1 - Math.max(0, ship.left) / ship.whole
-      this.freight(ship.call, ship.done - before)
-      if (ship.left > 0) continue
-      log.ships.splice(k, 1)
-      this.leave(ship.call, ship.held)
-    }
+    this.work(log.ships, dt)
     for (let k = 0; k < log.queue.length; k++) {
       const call = log.queue[k]
-      const berth = this.room(log, call)
+      const berth = this.room(log.ships, call)
       if (berth === undefined) continue
       log.queue.splice(k--, 1)
       const whole = this.stay(call)
@@ -199,25 +201,29 @@ export class Quiet {
     }
     if (game.time < log.until || port.urgent) return
     // Whoever the averages do not count is not forgotten with the rest.
-    for (const { call, done, held } of [...log.ships, ...log.queue.map((call): Moored => ({ berth: 0, call, done: 0 }))]) {
-      this.freight(call, 1 - done)
-      this.leave(call, held)
+    for (const ship of [...log.ships, ...log.queue.map((call): Moored => ({ berth: 0, call, done: 0 }))]) {
+      this.freight(ship, 1)
+      this.leave(ship.call, ship.held)
     }
     this.log = null
   }
 
-  private room(log: Log, call: Call): number | undefined {
+  private room(ships: { berth: number }[], call: Call): number | undefined {
     const { port } = this
     const home = port.home(call.contract)
     const open = call.work ? port.works.filter((berth) => port.yards[berth] === call.work!.yard) : home !== null ? [home] : port.quays
-    return open.find((berth) => (call.work || port.cranes[berth] > 0) && !log.ships.some((ship) => ship.berth === berth))
+    return open.find((berth) => (call.work || port.cranes[berth] > 0) && !ships.some((ship) => ship.berth === berth))
   }
 
-  // Lines and yards are paid for by the average. A rush job, one of the player's own and a ship off the timetable are paid for here:
-  // the last two for their boxes as the work goes on, and all of them for what they bring as they leave.
-  private freight(call: Call, share: number): void {
-    if (call.contract || call.work || call.urgent) return
-    const boxes = share * (call.unload + call.load)
+  // Lines and yards are paid for by the average. A rush job and the ships that pay by the box are paid for here:
+  // the last two for their boxes as the work goes on, and all of them for what they bring as they leave. So much of the work on her is `done`
+  // now. Only whole boxes count, the same that she has had handled when a port opens on her (`Ship.moor`).
+  private freight(ship: Pick<Stay, 'call' | 'done'>, done: number): void {
+    const { call } = ship
+    const all = call.unload + call.load
+    const boxes = Math.round(done * all) - Math.round(ship.done * all)
+    ship.done = done
+    if (!boxes || !byTheBox(call)) return
     this.game.earnBy(call, boxes * call.fee * this.port.rateFor(call.cargo) * this.port.worth, this.port, boxes)
   }
   private leave(call: Call, held = 0): void {
@@ -236,16 +242,27 @@ export class Quiet {
 
   // How the port looks as the player walks in. `visit` picks among its likely pictures, so that it is not the same one every time.
   scene(visit: number): Scene {
-    const { port } = this
+    const { game, port } = this
     // The part of a second since the last look counts too, or every visit would cost the port some of its time.
     if (this.owing) this.beat(this.owing)
     this.owing = 0
     const { log, view } = this
-    if (!log) return this.picture(visit)
-    return {
-      ships: log.ships.map(({ berth, call, done, held }) => ({ berth, call, done, held })), queue: log.queue, due: [...log.due],
+    const scene: Scene = log ? {
+      ships: log.ships.map(({ berth, call, done, held }) => ({ berth, call, done, held })), queue: [...log.queue], due: [...log.due],
       imports: port.yardImports, exports: port.stats.boxes ? view.exports : port.yardExports,
+    } : this.picture(visit)
+    for (const { call, done } of this.own) {
+      // She lies at the quay if there is room for her there. If not she is offshore, for what is left to do, and has waited since she came.
+      const berth = done ? this.room(scene.ships, call) : undefined
+      if (berth !== undefined) {
+        scene.ships.push({ berth, call, done })
+        continue
+      }
+      const { unload, load } = game.hail(game.fleet.find(({ id }) => id === call.own)!, port)
+      const next = scene.queue.findIndex(({ urgent, arrivedAt }) => !urgent && arrivedAt > call.arrivedAt)
+      scene.queue.splice(next < 0 ? scene.queue.length : next, 0, { ...call, unload, load })
     }
+    return scene
   }
 
   // One of the likely looks of a port like this one: as many ships as there usually are, of the lines that are usually in, each somewhere
@@ -305,6 +322,9 @@ export class Quiet {
     return scene
   }
 }
+
+// One of the player's own ships, or one off the timetable. No average has their boxes in it, so each is paid for once, by whoever has her then.
+export const byTheBox = (call: Call): boolean => !call.contract && !call.work && !call.urgent
 
 // A line's ship, come in at `arrivedAt`.
 export function callOf(line: Contract, arrivedAt: number, roll: () => number = () => 0): Call {

@@ -344,9 +344,9 @@ export class Ship {
     return form
   }
 
-  // The share of her boxes that have been landed or taken on.
-  get share(): number {
-    return (this.unloaded + this.loaded) / Math.max(1, this.unloaded + this.importsLeft + this.loadTarget)
+  // The share of her boxes that have been landed or taken on, but for those that are `hanging` on a hook.
+  share(hanging = 0): number {
+    return (this.unloaded - hanging + this.loaded) / Math.max(1, this.unloaded + this.importsLeft + this.loadTarget)
   }
 
   // Puts her at the quay with this much of the work on her done, as a port is opened in the middle of things.

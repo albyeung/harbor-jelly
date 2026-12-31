@@ -1849,8 +1849,10 @@ export class Game {
     return Math.round(port.fee * FREIGHT * FITS[vessel.fit].freight * haul)
   }
 
-  // The call one of the player's own ships makes at a port: what is still to be landed, and then her hold filled again.
+  // The call one of the player's own ships makes at a port: what is still to be landed, and then her hold filled again. From here on she is
+  // in port, wherever the player is, until she puts to sea: whoever hails her has her on a list, and hands her on with it.
   hail(vessel: Vessel, port: Port): Call {
+    vessel.calling = true
     const hold = this.capacity(vessel)
     const handled = Math.round(vessel.handled)
     const unload = Math.max(0, vessel.aboard - handled)
