@@ -1,6 +1,6 @@
 import type { Events } from '../src/sim/events'
 import { Game, UPGRADES, type Port } from '../src/sim/game'
-import { TICK } from '../src/sim/ledger'
+import { TICK } from '../src/sim/clock'
 import { Operations } from '../src/sim/operations'
 import type { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'

@@ -67,14 +67,28 @@ test('a port is put to work, or to rest, in `sim/operations.ts` alone, whoever r
   expect(found(/new (?:Terminal|Quiet)\(/g)).toEqual({ 'sim/operations.ts': 2 })
 })
 
-test('the two games know nothing of each other\'s economy, and what they share knows neither', () => {
-  // What both need of a port (its roads, its quay, what a ship does on the water) has a file of its own that either may use.
-  const planner = /^planner\/|^sim\/(company|port|news|plan|self|stint)\.ts$|^sim\/balance\//
-  const others = SOURCES.filter((file) => !planner.test(file))
-  expect(found(/from '[./]*(?:planner\/\w+|(?:sim\/)?(?:company|port|news|plan|self|stint))'/g, others)).toEqual({})
-  expect(found(/from '[./]*(?:ui|main|(?:sim\/)?(?:terminal|quiet|outlook|events|operations|ledger))'/g, SOURCES.filter((file) => planner.test(file)))).toEqual({
-    'planner/stage.ts': 1, // `TICK`, the length of a step.
-  })
+// The files of `src` that each file names, however it does: any kind of import, of a value or a type, with an ending or without. It goes by
+// the file that is meant and not by how the import is written.
+const NAMED: Record<string, string[]> = {}
+for (const file of SOURCES) {
+  const code = TEXTS[file].split('\n').filter((line) => !line.trim().startsWith('//')).join('\n')
+  const files = [...code.matchAll(/(['"`])(\.{1,2}\/[^'"`\n]+)\1/g)].map(([, , to]) => new URL(to.replace(/(\.[jt]s)?$/, '.ts'), `file:///src/${file}`).pathname.replace('/src/', ''))
+  NAMED[file] = [...new Set(files)].filter((to) => to in TEXTS).sort()
+}
+
+test('the two games know nothing of each other\'s economy', () => {
+  const planners = /^planner\/|^sim\/(company|port|news|plan|self|stint)\.ts$|^sim\/balance\//
+  const todays = /^(ui|main)\.ts$|^sim\/(game|terminal|quiet|outlook|rates|events|operations|ledger|wares|city)\.ts$/
+  const known = (whom: RegExp, among: string[]) => among.flatMap((file) => NAMED[file].filter((to) => whom.test(to)).map((to) => `${file} knows ${to}`))
+  const [planner, others] = [SOURCES.filter((file) => planners.test(file)), SOURCES.filter((file) => !planners.test(file))]
+  // The pages of the planner borrow the town of Málaga to look at, as today's game furnishes it, and nothing else of today's game.
+  expect(known(todays, planner)).toEqual(['planner/view.ts knows sim/city.ts', 'planner/view.ts knows sim/game.ts'])
+  // Nobody but the planner knows the planner. The models of the goods take from its list which there are, for that is what they show.
+  expect(known(planners, others)).toEqual(['models/cargo.ts knows sim/balance/goods.ts', 'models/traders.ts knows sim/balance/goods.ts'])
+  // Nor do the planner's rules come by anything through a file they share: whatever they lead to is their own, but for chance and the look at a save.
+  const reached = planner.filter((file) => file.startsWith('sim/'))
+  for (const file of reached) reached.push(...NAMED[file].filter((to) => !reached.includes(to)))
+  expect(reached.filter((file) => !planners.test(file)).sort()).toEqual(['sim/random.ts', 'sim/saved.ts'])
 })
 
 test('colours are named in `style.ts` and nowhere else', () => {

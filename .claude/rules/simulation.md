@@ -11,7 +11,7 @@ This is about today's game; the planner's files (`company.ts`, `port.ts`, `news.
 
 ## Time and what is due
 
-- The game goes in steps of a thirtieth of a second (`TICK` in `ledger.ts`). The `Ledger` is owed what the clock shows and paid in whole steps, seen or unseen, so the number of pictures can be changed at will. From two minutes on it is an absence (`Game.absence`).
+- The game goes in steps of a thirtieth of a second (`TICK` in `clock.ts`). The `Ledger` is owed what the clock shows and paid in whole steps, seen or unseen, so the number of pictures can be changed at will. From two minutes on it is an absence (`Game.absence`).
 - **`Terminal` and `Quiet` are thrown away whenever the player comes or goes.** What is due at a port by the clock is kept on `Port` (`Port.due`, and beside it `holdUntil`, `stormUntil`, `gateSlowUntil`, `pardonAt`), and saved by `Port.clocks` as the time still to run. `Port.resume` takes off the time the game was closed.
   Two things are not. When a line's next ship comes goes along in the `Scene` that `Terminal.leave` hands over. The wait for a yard's next job starts afresh with each `Terminal`, 15 to 35 s (read in the code; nobody has worked out whether coming and going pays).
 - `Game.time` is saved and goes on where it stood, and with it the hour, the tide and the weather; so does the wait for the next decision (`Game.deciding`). Neither moves on while the game is closed.

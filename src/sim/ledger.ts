@@ -2,10 +2,6 @@
 // machine manages in it and whether or not anyone sees them; it is paid back in whole steps of one length. So how often a picture is
 // drawn can be changed at will, and nobody earns less on a slow computer.
 
-// The game always goes on in steps of this length, in sight or out of it, at any speed and however many pictures a machine manages. So
-// from one save, with the same things bought at the same steps, it plays out the same.
-export const TICK = 1 / 30
-
 export class Ledger {
   private due = 0
 

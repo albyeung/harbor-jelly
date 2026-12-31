@@ -7,7 +7,7 @@ import { outlook } from '../src/sim/outlook'
 import { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import type { Game } from '../src/sim/game'
-import { TICK } from '../src/sim/ledger'
+import { TICK } from '../src/sim/clock'
 import { SCENARIOS, start } from './scenarios'
 import { still } from '../test/harness'
 

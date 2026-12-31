@@ -3,7 +3,7 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { COMPANY_SHARE, PAYDAY, PORTS, type Game, type Port } from '../src/sim/game'
-import { TICK } from '../src/sim/ledger'
+import { TICK } from '../src/sim/clock'
 import { founded, moves, patience, quote, setups, tries, type Move, type Setup } from './ports'
 import { faults } from './sound'
 import { World } from './world'

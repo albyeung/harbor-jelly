@@ -1,7 +1,8 @@
 // The whole game without its window, for tests: its ports at work (`Operations`), played by the step or by the picture, closed and opened again.
 import type { Events } from '../src/sim/events'
 import { Game, type Port } from '../src/sim/game'
-import { Ledger, TICK } from '../src/sim/ledger'
+import { TICK } from '../src/sim/clock'
+import { Ledger } from '../src/sim/ledger'
 import { Operations } from '../src/sim/operations'
 import type { Quiet } from '../src/sim/quiet'
 import type { Terminal } from '../src/sim/terminal'

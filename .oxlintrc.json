@@ -32,6 +32,10 @@
   },
   "overrides": [
     {
+      // `test/rules.test.ts` holds the two games apart by the files each names, so no file may be named by a sum.
+      "files": ["src/**/*.ts"], "rules": { "import/no-dynamic-require": ["error", { "esmodule": true }] }
+    },
+    {
       // The game knows nothing of the page it is shown on.
       "files": ["src/sim/**/*.ts"],
       "rules": {
