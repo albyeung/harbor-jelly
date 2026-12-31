@@ -204,7 +204,7 @@ export class Terminal {
   private live = false
   // Being got ready behind the loading screen.
   private opening = false
-  private pops: { object: THREE.Object3D; t: number; base: number }[] = []
+  private pops = new Map<THREE.Object3D, { t: number; base: number }>()
   private wanted: Offer | null = null
   private marked: Target | null = null
   private markKey = ''
@@ -990,19 +990,19 @@ export class Terminal {
   // Something the player just bought rises out of the ground.
   private appear(object: THREE.Object3D, announce = true): void {
     if (!this.live) return
-    this.pops.push({ object, t: 0, base: object.position.y })
+    // One that is still on its way up starts over. It is not where it belongs at that moment, so its place is noted only the first time.
+    this.pops.set(object, { t: 0, base: this.pops.get(object)?.base ?? object.position.y })
     if (announce) this.onBuilt(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3()))
   }
 
   private animate(dt: number): void {
-    for (let i = this.pops.length - 1; i >= 0; i--) {
-      const pop = this.pops[i]
+    for (const [object, pop] of this.pops) {
       pop.t += dt
       const k = Math.min(1, pop.t / POP_TIME)
       const s = sprung(k)
-      pop.object.scale.y = s
-      pop.object.position.y = GROUND_Y + (pop.base - GROUND_Y) * s
-      if (k >= 1) this.pops.splice(i, 1)
+      object.scale.y = s
+      object.position.y = GROUND_Y + (pop.base - GROUND_Y) * s
+      if (k >= 1) this.pops.delete(object)
     }
   }
 

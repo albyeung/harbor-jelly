@@ -6,6 +6,7 @@ import { SCENARIOS, start } from '../bench/scenarios'
 import { still } from './harness'
 
 const STEP = 1 / 30
+interface Machine { group: { position: { y: number }; scale: { y: number } } }
 interface Spot { x: number; z?: number; tz?: number; sy?: number }
 
 // Plays a port for so long with a picture every `every` steps, or with none, on a sea that is never still. `buy` is asked for before each step.
@@ -71,6 +72,31 @@ test('a slip that is opened with half a hull on it has its gantry over the work 
     terminal.show(STEP)
   }
   expect(position.x).toBeCloseTo(first, 1)
+})
+
+test('a machine improved again before it has risen stands where it stood, and as tall', () => {
+  const standing = (gap: number) => {
+    const game = start({ ...SCENARIOS.young, port: 'malaga' }), { levels } = game.port, terminal = new Terminal(game, game.port, still())
+    const go = (steps: number) => {
+      for (; steps > 0; steps--) {
+        game.tick(STEP)
+        terminal.update(STEP)
+        terminal.show(STEP)
+      }
+    }
+    // Another of each to begin with, and all of them better ones: first by their drives, then by their height.
+    Object.assign(levels, { crane: levels.crane + 1, carrier: levels.carrier + 1, yardBlock: levels.yardBlock + 1 })
+    go(gap)
+    Object.assign(levels, { craneSpeed: 12, carrierSpeed: 12, yardCrane: 12 })
+    go(gap)
+    Object.assign(levels, { spreader: 1, yardSpreader: 1 })
+    go(60)
+    const { cranes, carriers, gantries } = terminal as unknown as { cranes: Machine[]; carriers: Machine[]; gantries: Map<number, Machine> }
+    return [cranes, carriers, [...gantries.values()]].map((all) => all.map(({ group: { position, scale } }) => [position.y, scale.y].map((n) => n.toFixed(6)).join(' × ')))
+  }
+  // Two seconds apart each has long come to rest.
+  const slowly = standing(60)
+  for (const gap of [1, 3, 5, 8, 12]) expect(standing(gap), `${gap} steps apart`).toEqual(slowly)
 })
 
 // Rotterdam has a tide, and Málaga everything else there is.
