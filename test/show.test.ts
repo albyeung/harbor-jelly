@@ -1,29 +1,35 @@
 import { expect, test } from 'vitest'
+import { UPGRADES, type Port } from '../src/sim/game'
 import { Quiet } from '../src/sim/quiet'
 import { Terminal } from '../src/sim/terminal'
 import { SCENARIOS, start } from '../bench/scenarios'
 import { still } from './harness'
 
 const STEP = 1 / 30
+interface Spot { x: number; z?: number; tz?: number; sy?: number }
 
-// Plays a port for so long with a picture every `every` steps, or with none, on a sea that is never still.
-function played(name: string, port: string, every: number, minutes: number): string {
+// Plays a port for so long with a picture every `every` steps, or with none, on a sea that is never still. `buy` is asked for before each step.
+function played(name: string, port: string, every: number, minutes: number, buy: (port: Port, step: number) => void = () => {}): string {
   let clock = 0
   const water = { height: (x: number, z: number) => 0.03 * Math.sin(x * 3 + z + clock * 2), disturb: () => {}, level: 0, calm: false } as never
   const game = start({ ...SCENARIOS[name], port })
   const terminal = new Terminal(game, game.port, water)
+  // Where everything is, which is nobody else's business. Looked at on the way, for a crane that was late for once soon catches up.
+  const inside = terminal as unknown as { ships: Spot[]; carriers: Spot[]; cranes: Spot[]; gantries: Map<number, Spot> }
+  const trail: number[] = []
   for (let n = 1; n <= (minutes * 60) / STEP; n++) {
     clock += STEP
     game.tick(STEP)
+    buy(game.port, n)
     terminal.update(STEP)
     if (every && n % every === 0) terminal.show(STEP * every)
+    if (n % 15) continue
+    const all: Spot[] = [...inside.ships, ...inside.carriers, ...inside.cranes, ...inside.gantries.values(), ...terminal.traffic.trucks]
+    for (const { x, z = 0, tz = 0, sy = 0 } of all) trail.push(x, z, tz, sy)
   }
   terminal.snapshot()
-  // Where everything is, which is nobody else's business.
-  const { ships } = terminal as unknown as { ships: { x: number; z: number }[] }
-  const at = ({ x, z }: { x: number; z: number }) => [x, z]
   const { stats, money, permits, reliability, yardImports, yardExports } = game.port
-  return JSON.stringify([stats, money, permits, reliability, yardImports, yardExports, terminal.lost, terminal.flow, ships.map(at), terminal.traffic.trucks.map(at)])
+  return JSON.stringify([stats, money, permits, reliability, yardImports, yardExports, terminal.lost, terminal.flow, trail])
 }
 
 test('a picture that shows many steps at once makes no more of a wave than any other', () => {
@@ -74,3 +80,12 @@ for (const [name, port] of [['finished', 'malaga'], ['middling', 'rotterdam']]) 
     for (const every of [1, 3]) expect(played(name, port, every, 12), `a picture every ${every}`).toBe(unseen)
   }, 120000)
 }
+
+// A better machine takes the place of the one that is there, in the middle of its work, and rises out of the ground.
+test('it plays the same drawn or not while its machines are exchanged at work', () => {
+  const kinds = ['carrierSpeed', 'yardCrane', 'yardSpreader', 'craneSpeed', 'spreader', 'truckSpeed'] as const
+  const swap = ({ levels }: Port, step: number) => {
+    if (step % 97 === 0) for (const { id, max } of UPGRADES.filter((one) => kinds.some((kind) => kind === one.id))) levels[id] = levels[id] ? 0 : max
+  }
+  for (const port of ['malaga', 'rotterdam']) expect(played('middling', port, 1, 6, swap), port).toBe(played('middling', port, 0, 6, swap))
+}, 120000)

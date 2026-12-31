@@ -3,7 +3,7 @@ import { BOX } from '../kit'
 import { TRUCK_STYLES, tractor, truck } from '../models/vehicles'
 import { C } from '../style'
 import {
-  APRON_Z, BAY_Z, DECK_LOCAL_Y, GATE_OUT, GROUND_Y, LANE_EAST, LANE_WEST, TOWN_OUT_Z, TRUCK_SPAWN_X,
+  APRON_Z, BAY_Z, DECK_LOCAL_Y, GATE_OUT, GROUND_Y, LANE_EAST, LANE_WEST, TOWN_OUT_Z, TRUCK_SPAWN_X, VEHICLE_BOX_Y,
 } from './layout'
 import { ROLL } from './motion'
 import { random } from './random'
@@ -23,6 +23,8 @@ export const OPEN_ROAD = GATE_OUT.to + 0.9
 const HALF = 0.15
 const WIDE = 0.043
 const GAP = 0.03
+// How far behind its middle its bed has the boxes.
+const BED_X = -0.02
 // Two vehicles need their places at least this far apart.
 export const STAND_PITCH = 2 * HALF + GAP + 0.02
 // How long a vehicle has to wait to move across lanes before traffic gives way to it.
@@ -145,7 +147,7 @@ export class Vehicle {
 
   mount(mesh: THREE.Mesh): void {
     this.group.add(mesh)
-    mesh.position.set(-0.02, DECK_LOCAL_Y + BOX.h * this.cargo.length, 0)
+    mesh.position.set(BED_X, DECK_LOCAL_Y + BOX.h * this.cargo.length, 0)
     mesh.quaternion.identity()
     this.cargo.push(mesh)
   }
@@ -155,9 +157,11 @@ export class Vehicle {
     return this.cargo.splice(this.cargo.length - count, count).reverse()
   }
 
-  // Where a box lies in the pile on its bed, counting from the bottom.
+  // Where a box lies in the pile on its bed, counting from the bottom. Worked out from where it stands and never asked of the model, which a
+  // new tractor grows out of the ground with: how far a crane has to reach must not hang on what is drawn.
   deckWorld(tier: number): THREE.Vector3 {
-    return this.group.localToWorld(new THREE.Vector3(-0.02, DECK_LOCAL_Y + BOX.h * tier, 0))
+    const { y } = this.group.rotation
+    return new THREE.Vector3(this.x + BED_X * Math.cos(y), VEHICLE_BOX_Y + BOX.h * tier, this.z - BED_X * Math.sin(y))
   }
 
   // The ground this vehicle holds: its own length, or all of a move across lanes once that has begun.
