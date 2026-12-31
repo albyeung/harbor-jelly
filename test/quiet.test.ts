@@ -397,6 +397,37 @@ test('whoever looks in on a ship of the player\'s own finds her as far as she ha
   expect(often.took / never.took).toBeLessThan(1.4)
 }, 60000)
 
+test('a ship off the timetable is paid for every box she brings, however often the player looks in', () => {
+  const visit = (every: number) => {
+    const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+    port.urgent = null
+    const call: Call = { ...callOf(port.def.contracts[0], game.time), contract: null }
+    const earnBy = game.earnBy.bind(game)
+    let paid = 0
+    game.earnBy = (from, amount, at, boxes = 0) => {
+      if (from.contract === null && !from.work) paid += boxes
+      earnBy(from, amount, at, boxes)
+    }
+    let at: Quiet | Terminal = new Quiet(game, port, { ships: [], queue: [call], due: [], imports: 0, exports: 400 })
+    for (let n = 1; n <= 400 * 20; n++) {
+      game.tick(0.05)
+      if (at instanceof Terminal) at.update(0.05)
+      else at.tick(0.05)
+      if (n % (every * 20)) continue
+      if (at instanceof Quiet) {
+        at = new Terminal(game, port, still(), at.scene(n))
+        // As the loading screen does, during which nobody is paid.
+        at.rehearse(20)
+      } else at = new Quiet(game, port, at.leave())
+    }
+    return [paid, call.unload + call.load]
+  }
+  for (const every of [15, 45, 60]) {
+    const [paid, all] = visit(every)
+    expect(paid, `looked in on every ${every} s`).toBeCloseTo(all, 6)
+  }
+}, 60000)
+
 test('the cathedral forgives a late ship out of sight as it does in sight', () => {
   const reliability = (stage: number) => {
     const { game } = sim()
