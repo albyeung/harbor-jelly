@@ -218,17 +218,12 @@ export class Quiet {
   private freight(call: Call, share: number): void {
     if (call.contract || call.work || call.urgent) return
     const boxes = share * (call.unload + call.load)
-    const earned = boxes * call.fee * this.port.rateFor(call.cargo) * this.port.worth
-    this.game.earn(earned, this.port)
-    const vessel = this.game.fleet.find(({ id }) => id === call.own)
-    if (!vessel) return
-    vessel.earned += earned
-    vessel.handled += boxes
+    this.game.earnBy(call, boxes * call.fee * this.port.rateFor(call.cargo) * this.port.worth, this.port, boxes)
   }
   private leave(call: Call, held = 0): void {
     const { game, port } = this
     const onTime = game.time - call.arrivedAt <= call.window
-    if (onTime && held) game.earn(Math.round(held), port)
+    if (onTime && held) game.earnBy(call, Math.round(held), port)
     // The averages have the lines' ships and the yards' in them already.
     if (call.contract || call.work) return
     const vessel = call.own === undefined ? undefined : game.fleet.find(({ id }) => id === call.own)

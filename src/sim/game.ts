@@ -1963,6 +1963,15 @@ export class Game {
     port.stats.share += share
   }
 
+  // What a ship brings for her boxes, `handled` of them just now: to the port, and on her own record if she is one of the player's.
+  earnBy(call: Call, amount: number, port: Port, handled = 0): void {
+    this.earn(amount, port)
+    const vessel = this.fleet.find(({ id }) => id === call.own)
+    if (!vessel) return
+    vessel.earned += amount
+    vessel.handled += handled
+  }
+
   // Money that has to be paid at a port and buys nothing that was priced: repairs, a donation, an inspection. It is no part of what the port
   // makes, so it is not taken for a slower pace. It is owed whatever is in the purse, and in god mode too.
   spend(amount: number, port: Port): void {

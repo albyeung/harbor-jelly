@@ -307,6 +307,34 @@ test('what a ship has earned and is to be paid as she leaves in time goes with h
   expect(port.stats.earned - twin.port.stats.earned).toBeCloseTo(5000, 0)
 }, 60000)
 
+test('all that a ship of the player\'s own brings the port is on her own record, in sight or out of it', () => {
+  const voyage = (sight: boolean, window: number) => {
+    const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+    // Nobody else is about, so that whatever the port takes in or pays is hers.
+    port.contracts = []
+    const ship = game.commission(port, { name: 'ADA', hull: '#ffffff', size: 'feeder', engine: 1, fit: 'goods' })
+    const { earned } = port.stats
+    const call = { ...game.hail(ship, port), window }
+    ship.calling = true
+    // Half of her boxes are done and paid for, but for the fruit, which is paid for as she leaves if that is in time.
+    const scene = { ships: [{ berth: 0, call, done: 0.5, held: 4000 }], queue: [], due: [], imports: 0, exports: 200 }
+    const at = sight ? new Terminal(game, port, still(), scene) : new Quiet(game, port, scene)
+    for (let n = 0; n < 3000 * 20 && !ship.voyages; n++) {
+      game.tick(0.05)
+      if (at instanceof Terminal) at.update(0.05)
+      else at.tick(0.05)
+    }
+    expect(ship.voyages).toBe(1)
+    return { port: Math.round(port.stats.earned - earned), ship: Math.round(ship.earned) }
+  }
+  for (const sight of [true, false]) {
+    const [inTime, late] = [voyage(sight, 1e6), voyage(sight, 1)]
+    expect(inTime.ship, sight ? 'in sight' : 'out of sight').toBe(inTime.port)
+    expect(late.ship, sight ? 'in sight' : 'out of sight').toBe(late.port)
+    expect(inTime.port - late.port).toBeGreaterThan(3900)
+  }
+}, 60000)
+
 test('the cathedral forgives a late ship out of sight as it does in sight', () => {
   const reliability = (stage: number) => {
     const { game } = sim()

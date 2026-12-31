@@ -1190,12 +1190,7 @@ export class Terminal {
       this.grossed -= lost
       this.onLoss(crane.hook, lost)
     }
-    const own = this.game.fleet.find((vessel) => vessel.id === task.ship.call!.own)
-    if (own) {
-      own.earned += amount
-      own.handled += colors.length
-    }
-    this.game.earn(amount, this.port)
+    this.game.earnBy(task.ship.call!, amount, this.port, colors.length)
     this.port.stats.boxes += colors.length
     this.moved += colors.length
     this.grossed += amount
@@ -1561,9 +1556,8 @@ export class Terminal {
     const fresh = onTime ? Math.round(ship.held) : 0
     const spoilt = !onTime && ship.held > 0
     if (fresh) {
-      g.earn(fresh, this.port)
+      g.earnBy(call, fresh, this.port)
       this.grossed += fresh
-      if (own) own.earned += fresh
     }
     if (onTime) {
       g.earn(reward.sum, this.port)
