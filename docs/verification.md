@@ -50,6 +50,8 @@ What the linter holds (who may import whom, dropped promises, `any`, empty block
 **Its players are out of date (since `6760b8d`, still so on 2026-12-30).** They judge a line by the old "berths busy" figure (`Desk.then`), which the card no longer shows, and pass over the line that the advice now names. Measure nothing about the economy with them
 before that is mended. Comparing two versions that ought to play alike is not affected.
 
+With two ports or more a seed plays differently since `0076cbd`: before it, ships paid by the box lost part of their pay each time the player went from port to port. Older results stand for the commit they name; with one port they are the same to the cent.
+
 ## Looking at the game
 
 This is today's game. The planner has switches of its own: `.claude/rules/planner.md`.
