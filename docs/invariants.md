@@ -26,6 +26,7 @@ proof that it is meant: where nobody has decided, section 5 says so. Read this b
 | P3 | Every rule of pay and judgement is written once and holds in sight and out of it alike: money, stamps, name, run, fines | `quiet`, `rules`, `forecast` |
 | A1 | The simulation knows nothing of the page, the rules nothing of a port at work, a model nothing of the game's state; no file needs itself | `npm run lint` |
 | A2 | No failure is passed over in silence: no empty `catch`, no promise dropped | `npm run lint`, `rules` |
+| A3 | Neither game's economy knows of the other's: not by a type, nor through a file they share | `rules` |
 | U1 | Every button is heard, by one handler | `rules` |
 
 The new game (`npm run planner`, `src/sim/company.ts`) has laws of its own:
