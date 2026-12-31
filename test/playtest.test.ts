@@ -80,6 +80,44 @@ describe('the playtesting harness', () => {
     expect(play.earned).toBe(back)
   })
 
+  // The game, these tests and the playtests all come and go through `Operations`, so none of them notices by itself what it gets wrong. These
+  // three look at what a player would miss.
+  it('finds the ships that lay at a port still there after a glance elsewhere', () => {
+    const play = played(12), { game } = play, [home, other] = game.ports
+    game.company = game.portPrice(other)
+    const lying = () => play.terminal.leave().ships.map(({ call }) => `${call.name}, in since ${call.arrivedAt}`)
+    while (!lying().length) play.run(1)
+    const ships = lying()
+    play.expand(other)
+    play.travel(home)
+    expect(lying()).toEqual(ships)
+  })
+
+  it('saves what lies in the yard at that moment', () => {
+    const play = played(12), [home] = play.game.ports, before = home.yardImports
+    while (play.terminal.yard.count('import') === before) play.run(1)
+    const lying = play.terminal.yard.count('import')
+    play.close(0)
+    expect(play.game.ports[0].yardImports).toBe(lying)
+  })
+
+  it('has a ship that the player says yes to call at the port that was asked, in sight or not', () => {
+    for (const gone of [false, true]) {
+      const play = played(12), { game } = play, [home, other] = game.ports
+      for (let k = 0; play.events.current?.choices[0].label !== 'Accept the call'; k++) {
+        if (play.events.current) play.events.choose(play.events.current.fallback)
+        expect(k).toBeLessThan(400)
+        game.deciding.next = game.time
+        play.run(1)
+      }
+      game.company = game.portPrice(other)
+      if (gone) play.expand(other)
+      const waiting = () => (gone ? play.quiet.get(home)!.waiting : play.terminal.queue.length), before = waiting()
+      play.events.choose(0)
+      expect(waiting()).toBe(before + 1)
+    }
+  })
+
   it('plays a save on in the same way every time', () => {
     const save = played(10).save()
     const on = () => {

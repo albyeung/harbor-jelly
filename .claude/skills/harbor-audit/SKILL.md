@@ -41,6 +41,7 @@ Look for whole things too many (a second copy, a state that follows from another
 
 - Would it fail if the thing were broken? Break it, run it, put it back. Say that you did.
 - Does it work the answer out the way the code does? Then it only says that the code is itself.
+- Do the game and the test go through the same code? Then neither sees what that code gets wrong, and comparing two versions shows only that nothing moved. Something has to look from outside: what a player would miss, a sum come by another way, the game in its window.
 - Does the case ever come up? Count it.
 - Is it a law, or today's balance? A price does not belong in a test of a law.
 

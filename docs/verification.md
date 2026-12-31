@@ -26,7 +26,7 @@ draw back for the comparison. Done so on 2026-12-30 it showed three changes that
 ## The tests that make things up
 
 - `test/ports.ts` makes up companies (`setups`) and what a player can press (`decisions`, `moves`), as plain data. `quote()` says what each ought to cost.
-- `test/world.ts` is the whole game without its window, and `Play` in `test/harness.ts` the same for playtests. Both have their ports worked by `Operations`, as `main.ts` has. What `main.ts` does beyond that (racing, catching up, the clock) no test reaches.
+- `test/world.ts` is the whole game without its window, and `Play` in `test/harness.ts` the same for playtests. Both have their ports worked by `Operations`, as `main.ts` has; three tests in `test/playtest.test.ts` look from outside at what it could get wrong unnoticed. What `main.ts` does beyond that (racing, catching up, the clock) no test reaches.
 - `test/sound.ts` says what is true of any company at any moment.
 - `books.test.ts` presses buttons with no port at work, `play.test.ts` with the clock running, `forecast.test.ts` holds the averages to the port itself.
 
