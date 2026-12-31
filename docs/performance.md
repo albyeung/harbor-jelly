@@ -14,6 +14,9 @@ This page is what holds now. A gain that others could use becomes a rule in `.cl
 | `npm run bench:memory` | what each port adds to memory | about this computer, so run it here |
 | `npm run remote -- submit speed --against=main` | whether one version is faster, by what share, and whether both play alike | `docs/remote-experiments.md` |
 
+- **Speed is measured the way the game runs, in one file.** The window has one bundle, the playtests' workers on GitHub's machines have another, and `npm run bench` and `submit speed` make one too (`bench/sim.mjs`). Until 2026-12-31 those two went through vitest,
+  file by file. A step at the crowded port took 94 µs that way, 56 in a bundle in Node and 38 in the window, and `a58b9c7` came out 1.23 times as slow as `3848bb7`, where bundle and window both say 0.97 (the window 0.93 to 1.01; five rounds in turns).
+  So a figure from before that day cannot be held against a new one, and a small gain or loss found then may be vitest's. What vitest still runs (tests, `deep`, `bench:accuracy`, `bench:memory`) says nothing about speed.
 - Compare two builds only in turns (old, new, new, old) within the same few minutes. The same build took 52 and 61 hundredths of a core an hour apart as the machine warmed up. A difference under 3 is noise.
 - `hidden` only tells the page that it is hidden. The system still wakes it for pictures, so in truth it takes less.
 - Profile without a window (`node --cpu-prof`), and a port that is held up as well as one that runs. The largest saving so far was a search that found nothing and was made again at every step (`Yard.soonest`).
@@ -23,7 +26,7 @@ This page is what holds now. A gain that others could use becomes a rule in `.cl
 Measured at a finished Málaga on a 2018 laptop (i9-8950HK, Radeon Pro 560X), December 2026.
 
 - **Drawing is nearly all of it.** 53 to 54% of a core at 30 pictures a second, 41 to 46% at 20, 38 to 40% at 15. The simulation is some 2% of a core.
-- **A step of the simulation** took 0.115 ms at a finished port on 26 December, and since `31d0631` some three tenths less. This is felt only where the game races: tests, playtests, Speed, catching up.
+- **A step of the simulation** took 0.115 ms at a finished port on 26 December, and since `31d0631` some three tenths less, both through vitest; in the window a step is somewhat over a third of that. This is felt only where the game races: tests, playtests, Speed, catching up.
 - **Ports out of sight are nothing.** Fifty take 0.006 ms a step between them, and one `outlook` 1.9 ms, once a minute for each.
 - **The weak chip to keep in mind** is the Intel UHD 630 of the same laptop (`BENCH_GPU=low`). Málaga with everything built keeps 30 pictures a second on it, at the sharpness the game picks for it.
 - **On weak graphics most of the cost is the number of triangles:** 2.5 million a picture, in 380 draw calls. The next port with a town of its own should not need more.
@@ -35,8 +38,6 @@ Measured at a finished Málaga on a 2018 laptop (i9-8950HK, Radeon Pro 560X), De
   give that one back when it lets go of the port. Left alone on 2026-12-26 because no further optimisation was wanted then.
 - **Memory is the first thing to go for** when it is taken up. Not yet looked into: how it divides between geometry, textures, paints and the browser. Begin there, then with how much
   scenery is kept (`DRESSED`, `REMEMBERED`).
-- **`npm run bench` and `submit speed` run the files one by one, the game runs them in one bundle.** Moving code to a file of its own can look slower there and cost the game nothing: the roads in `sim/traffic.ts` took 1.23 times as long a step at the crowded port
-  (`a58b9c7` against `3848bb7`, four machines), and 0.97 times (0.85 to 1.11) with both bundled by rolldown first (five rounds in turns, 2026-12-30). Where they show a loss after such a move, bundle both and measure again.
 - **Watch while building:** the number of moving models (371; a standing tree with `matrixAutoUpdate` off is worth it at some five times as many), the files that make paints of their own (listed in
   `test/rules.test.ts`), and the triangles.
 

@@ -93,9 +93,9 @@ async function share(n) {
     const taken = Object.fromEntries(refs.map(({ label }) => [label, []]))
     let good = true
     for (let k = 0; k < request.rounds; k++) for (const { label, code } of [...order, ...order.toReversed()]) {
-      const file = join(mkdtempSync(join(tmpdir(), 'harbor-speed-')), 'bench.txt')
-      good = vitest(code, [], { HARBOR_BENCH: 'sim', BENCH_MINUTES: String(request.minutes), BENCH_OUT: file }).good && good
-      taken[label].push(Object.fromEntries((existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((line) => {
+      const bench = run(process.execPath, [join(import.meta.dirname, '../bench/sim.mjs'), code], { cwd: code, keep: true, env: { ...process.env, BENCH_MINUTES: String(request.minutes) } })
+      good = bench.good && good
+      taken[label].push(Object.fromEntries(bench.said.split('\n').flatMap((line) => {
         const found = /^(\S+)\s+([\d.]+) ms a step, worst .* boxes (\d+)\s+(\w+)$/.exec(line)
         return found ? [[found[1], { ms: Number(found[2]), boxes: Number(found[3]), print: found[4] }]] : []
       })))
