@@ -246,11 +246,16 @@ const owned = (world: World) => {
 
 test('one of the player\'s own ships is paid for each box once, however often the game is closed while she is worked', () => {
   // She came in again with everything she had had aboard, and all of it was landed and paid for a second time.
-  const voyage = (every: number) => {
+  const voyage = (every: number, sight: boolean) => {
     const world = new World(start(SCENARIOS.middling))
     // With the quay to herself.
     world.game.port.contracts = []
     owned(world)
+    if (!sight) {
+      const other = world.game.ports.find((port) => port !== world.game.port)!
+      other.owned = true
+      world.visit(other)
+    }
     let halfway = 0
     for (let n = 0; n < 60 && !world.game.fleet[0].voyages; n++) {
       world.run(30)
@@ -262,7 +267,9 @@ test('one of the player\'s own ships is paid for each box once, however often th
     if (every < 100) expect(halfway, 'the game was never closed on her half-way').toBeGreaterThan(0)
     return world.game.fleet[0].earned
   }
-  const [once, often] = [voyage(100), voyage(3)]
-  expect(once).toBeGreaterThan(0)
-  expect(Math.abs(often - once)).toBeLessThanOrEqual(1)
+  for (const sight of [true, false]) {
+    const [once, often] = [voyage(100, sight), voyage(3, sight)]
+    expect(once).toBeGreaterThan(0)
+    expect(Math.abs(often - once), sight ? 'in sight' : 'out of sight').toBeLessThanOrEqual(1)
+  }
 })
