@@ -1545,6 +1545,8 @@ export class Terminal {
   private release(ship: Ship): void {
     const g = this.game
     const call = ship.call!
+    // She is off the port's books before anything is paid, or a game saved meanwhile would have both.
+    ship.castOff()
     const used = (g.time - call.arrivedAt) / call.window
     const onTime = used <= 1
     const reward = this.port.reward(call.bonus, used)
@@ -1572,8 +1574,8 @@ export class Terminal {
     // A ship built for the player joins the fleet as she leaves the slip; one of the fleet goes back to sea.
     const keel = call.work?.own ? this.port.keels[this.ships.indexOf(ship)] : undefined
     if (keel) {
-      g.commission(this.port, keel.design)
       delete this.port.keels[this.ships.indexOf(ship)]
+      g.commission(this.port, keel.design)
     }
     if (own) {
       this.onVoyage(ship.deck, g.putToSea(own, this.port, g.capacity(own) - call.load + ship.loaded))
@@ -1587,7 +1589,6 @@ export class Terminal {
     if (fee && !onTime) this.onPay(ship.deck, fee)
     const note = !call.urgent ? (onTime ? reward.note : spoilt ? 'Cargo spoilt' : '') : onTime ? `Rush ×${call.urgent.times}` : 'Stake lost'
     this.onDeparture(ship.deck, (won || (onTime ? reward.sum : -fine) + fee) + fresh, onTime, permit, pardoned && !call.urgent && !spoilt ? 'Late, but forgiven' : note)
-    ship.castOff()
   }
 
   private dispatch(dt: number): void {

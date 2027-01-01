@@ -152,8 +152,8 @@ export class Quiet {
       if (!keel) continue
       keel.done += speed * dt
       if (keel.done < this.game.shipWork(keel.design)) continue
-      this.game.commission(this.port, keel.design)
       delete this.port.keels[berth]
+      this.game.commission(this.port, keel.design)
     }
   }
 

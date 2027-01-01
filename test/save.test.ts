@@ -273,3 +273,33 @@ test('one of the player\'s own ships is paid for each box once, however often th
     expect(Math.abs(often - once), sight ? 'in sight' : 'out of sight').toBeLessThanOrEqual(1)
   }
 })
+
+test('no save has both the order for a ship and the ship, whoever is there as she is launched', () => {
+  // The game is saved as she joins the fleet, and at that moment she was on the slip still: opened again from there, she was built twice.
+  const launch = (sight: boolean) => {
+    const world = new World(start(SCENARIOS.middling))
+    const { game } = world
+    const { port } = game
+    port.money = 1e6
+    port.permits = 50
+    expect(game.found(port, 'shipyard')).toBe(true)
+    expect(game.order(port, port.yards.indexOf('shipyard'), { name: 'ADA', hull: '#ffffff', size: 'feeder', engine: 1, fit: 'goods' })).toBe(true)
+    if (!sight) {
+      const other = game.ports.find((one) => one !== port)!
+      other.owned = true
+      world.visit(other)
+    }
+    const ships = new Set<number>()
+    const kept = vi.spyOn(localStorage, 'setItem').mockImplementation((key, text) => {
+      if (key !== SAVE) return
+      const { fleet, ports } = JSON.parse(text)
+      ships.add(fleet.length + Object.keys(ports[port.def.id].keels).length)
+    })
+    for (let n = 0; n < 60 && !game.fleet.length; n++) world.run(60)
+    kept.mockRestore()
+    expect(game.fleet).toHaveLength(1)
+    return [...ships]
+  }
+  expect(launch(true)).toEqual([1])
+  expect(launch(false)).toEqual([1])
+}, 60000)
