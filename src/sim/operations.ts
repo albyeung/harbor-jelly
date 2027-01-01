@@ -30,6 +30,7 @@ export class Operations {
 
   // Every port rests until one is entered. `often` brings up a decision every forty seconds in place of twice an hour.
   constructor(readonly game: Game, private readonly setting: Setting, private readonly often = false) {
+    game.onSave = () => this.sight?.snapshot()
     for (const port of game.owned) this.rest(port)
   }
 
@@ -86,7 +87,6 @@ export class Operations {
     return saving
   }
   save(): void {
-    this.terminal.snapshot()
     this.game.save()
   }
 }

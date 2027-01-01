@@ -292,7 +292,8 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     each: { goods: each('goods'), food: each('food'), machines: each('machines') },
     piling: sum(landed) - Math.min(sum(landed), lorries * lorry), space,
     imports: Math.round(sum(lines.map((line, k) => (landed[k] * sum(CARGO[line.cargo ?? 'goods'].dwell)) / 2)) * (rules.dwell ?? 1)),
-    exports: Math.round(Math.min(cap * EXPORTS.share, allow * EXPORTS.ahead + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8)),
+    exports: Math.round(Math.min(cap * EXPORTS.share,
+      Math.min(cap * EXPORTS.share, allow * EXPORTS.ahead + (queue * allow) / Math.max(1, lines.length)) * (lines.length > 1 ? 1 : 0.8) + EXPORTS.own * sum(own.map((ship) => ship.load)))),
     busy: Math.min(1, working / berths),
   }
 }

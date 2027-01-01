@@ -2,6 +2,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { hourAt } from '../src/sim/clock'
 import { Game } from '../src/sim/game'
+import { callOf } from '../src/sim/quiet'
+import type { Call } from '../src/sim/ship'
 import { SCENARIOS, start } from '../bench/scenarios'
 import { World } from './world'
 
@@ -272,6 +274,53 @@ test('one of the player\'s own ships is paid for each box once, however often th
     expect(once).toBeGreaterThan(0)
     expect(Math.abs(often - once), sight ? 'in sight' : 'out of sight').toBeLessThanOrEqual(1)
   }
+})
+
+test('a ship off the timetable and pay that waits for a ship to leave are still there when the game is opened again', () => {
+  // Both were gone: the ship with all her cargo, and what the fruit would have paid.
+  const world = new World(start(SCENARIOS.middling))
+  const { game } = world
+  const { port } = game
+  const { earnBy } = game
+  let paid = 0
+  const listen = (one: Game) => {
+    one.earnBy = (call, amount, at, boxes = 0) => {
+      if (call.contract === null) paid += boxes
+      earnBy.call(one, call, amount, at, boxes)
+    }
+  }
+  listen(game)
+  world.terminal.enqueue({ ...callOf(port.def.contracts[0], game.time), name: 'STRAY', contract: null, unload: 14, load: 10, window: 1e6, bonus: 0 })
+  const ships = () => (world.terminal as unknown as { ships: { call: Call | null; held: number }[] }).ships
+  for (let n = 0; n < 200 && !ships().some(({ call }) => call?.contract); n++) world.run(5)
+  // Some of a line's cargo is fruit.
+  const line = ships().find(({ call }) => call?.contract)!
+  const { name, arrivedAt } = line.call!
+  line.held = 7000
+  for (let n = 0; n < 40; n++) {
+    world.reopen(0)
+    listen(world.game)
+    if (!n) expect(ships().find(({ call }) => call?.name === name && call.arrivedAt === arrivedAt)?.held).toBe(7000)
+    world.run(30)
+  }
+  expect(paid).toBe(24)
+}, 60000)
+
+test('a save taken at any moment has as much of a ship\'s work in it as she has been paid for', () => {
+  // Buying something saves the game there and then, seconds after the port last said how its ships stood.
+  const world = new World(start(SCENARIOS.middling))
+  world.game.port.contracts = []
+  world.game.port.money = 1e6
+  const ship = owned(world)
+  for (let n = 0; n < 2000 && ship.handled < 10; n++) world.run(1)
+  world.save()
+  const { handled } = ship
+  for (let n = 0; n < 200 && ship.handled < handled + 3; n++) world.step()
+  world.game.buy(world.game.port, 'craneSpeed')
+  const again = Game.load()
+  const [{ call, done }] = again.port.accounts
+  expect(again.fleet[0].handled).toBe(ship.handled)
+  expect(Math.round(done * (call.unload + call.load))).toBe(ship.handled)
 })
 
 test('no save has both the order for a ship and the ship, whoever is there as she is launched', () => {

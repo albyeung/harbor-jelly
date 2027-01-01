@@ -4,7 +4,7 @@ import { DRIVES, GANTRIES } from '../models/cranes'
 import { BOOTHS, RIGS, TRACTORS, signalMast } from '../models/vehicles'
 import { C } from '../style'
 import type { Water } from '../water'
-import { byTheBox, callOf, workCall, type Scene } from './quiet'
+import { accountsOf, byTheBox, callOf, workCall, type Moored, type Scene } from './quiet'
 import { outlook, type Outlook } from './outlook'
 import { BoxPool } from './boxes'
 import { Crane, type CraneTask, type Pick } from './crane'
@@ -265,17 +265,18 @@ export class Terminal {
     for (const berth of Object.keys(this.port.keels)) this.nextJob.set(Number(berth), this.game.time)
   }
 
-  // How things stand, for a port that is about to be left. Whoever has let go of the quay is as good as gone.
+  // How things stand, for a port that is about to be left.
   leave(): Scene {
     this.snapshot()
-    return {
-      ships: this.ships.flatMap((ship, berth) => {
-        if (!ship.call || ship.call.work?.own || ship.stage === 'away' || ship.stage === 'cast' || ship.stage === 'depart') return []
-        const hanging = byTheBox(ship.call) ? this.cranes.reduce((sum, crane) => sum + (crane.task?.ship === ship ? crane.landing : 0), 0) : 0
-        return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share(hanging), held: ship.held }]
-      }),
-      queue: [...this.queue], due: [...this.nextCall], imports: this.port.yardImports, exports: this.port.yardExports,
-    }
+    return { ships: this.alongside(), queue: [...this.queue], due: [...this.nextCall], imports: this.port.yardImports, exports: this.port.yardExports }
+  }
+  // Whoever has let go of the quay is as good as gone.
+  private alongside(): Moored[] {
+    return this.ships.flatMap((ship, berth) => {
+      if (!ship.call || ship.call.work?.own || ship.stage === 'away' || ship.stage === 'cast' || ship.stage === 'depart') return []
+      const hanging = byTheBox(ship.call) ? this.cranes.reduce((sum, crane) => sum + (crane.task?.ship === ship ? crane.landing : 0), 0) : 0
+      return [{ berth, call: ship.call, done: ship.call.work ? ship.done : ship.share(hanging), held: ship.held }]
+    })
   }
 
   dispose(): void {
@@ -1200,8 +1201,9 @@ export class Terminal {
     if (amount) this.onPay(crane.hook, amount)
   }
 
-  // Records what is in the yard, so a saved port reopens about as full as it was left.
+  // Writes down on the port what has to outlive this terminal: what is in the yard, and how far the ships are that are settled by themselves.
   snapshot(): void {
+    this.port.accounts = accountsOf(this.alongside(), this.queue, this.game.time)
     this.port.yardImports = this.yard.count('import')
     this.port.yardExports = this.yard.count('export')
     // Work done on a ship of the player's own is kept, so that closing the game does not lose it.
@@ -1814,7 +1816,7 @@ export class Terminal {
     for (const id of port.contracts) wanted += port.contract(id).load * EXPORTS.ahead
     for (const call of this.queue) wanted += call.load
     // The player's own ships that trade here need their exports waiting too.
-    for (const vessel of g.fleet) if (vessel.home === port.def.id || vessel.away === port.def.id) wanted += g.capacity(vessel) * 1.2
+    for (const vessel of g.fleet) if (vessel.home === port.def.id || vessel.away === port.def.id) wanted += g.capacity(vessel) * EXPORTS.own
     wanted = Math.min(wanted, this.yard.capacity * EXPORTS.share)
     const needExport = this.yard.count('export') + this.exportsInbound < wanted
     if (this.traffic.crowded) return

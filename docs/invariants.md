@@ -11,6 +11,7 @@ proof that it is meant: where nobody has decided, section 5 says so. Read this b
 | M2 | A decision costs what its button said, once, at the port it was made at. What cannot be had costs nothing and changes nothing. Buying never puts a port in debt | `books` |
 | M3 | One port's cash never reaches another. The company has its share of what is taken in, and a cost falls on the port alone. One way round it is open (section 5) | `books` |
 | M4 | A box, a stake, a stage of a hull is paid for once, whoever is looking and however often the game is closed | `play`, `save`, `quiet` |
+| M5 | Work that is not done and money that is owed stand on the port and in the save. Work is finished by time under cranes that are not stopped, and by nothing else: no list, picture or `Terminal` that is thrown away finishes work, pays anybody or sends a ship to sea | `quiet`, `save`, `play` |
 | M5 | Nothing is paid by what has been earned so far (no test holds this half), and time away never pays more than a full quay could make | `books`, `sim` |
 | C1 | No box is made or lost between ship, yard and gate, beyond what is on a hook or on wheels at that moment | `play`, `sim` |
 | C2 | A ship of the player's own is in one place: at sea, or with the one port that has her on its lists, from the moment it hails her until she puts to sea. In sight or out of it, a ship in port cannot be sold and finishes there before she changes her trade | `play`, `quiet` |
@@ -66,7 +67,6 @@ A port out of sight lives by averages (`src/sim/outlook.ts`), because the user d
 - **Nor is the extra time that heavy wares take** (marble, bells: `HEFTY`, in `terminal.ts` alone). Out of sight they pay in full and slow no crane, so there looking away pays. Nobody has measured how much. This breaks law P3, and no test notices: the ports made up for `forecast` have no wares.
 - A port opens on a likely picture, not on the ships that were there when the game was closed. So for the ships of its lines closing and opening comes out even on average, not to the box. The player's own ships and rush jobs are exact.
 - The other yards' ships wait offshore and find it full like the rest. Until 2026-12-26 the averages left that out, and a crowded port with docks made up to 2.6 times too much out of sight.
-- Fruit that was waiting to be paid for as a ship left is lost if the game is closed on her.
 - Bonuses are paid as ships leave in sight, and evenly out of sight. Whoever switched to a port for every departure could have the average besides. Switching every 45 seconds for half an hour gave 7% more and every 20 seconds 5% less, which is chance; nobody has tried it on purpose.
 
 **Left as it is on purpose (2026-12-26): no calibration for now.** To work on it, change `outlook.ts`, run `npm run bench:accuracy` before and after, and look at its `typical` ports first (as chance made them up); `hard` alone (those furthest off) is easily bent to fit. The same code gives the same numbers to

@@ -4,7 +4,6 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { COMPANY_SHARE, PAYDAY, PORTS, type Game, type Port } from '../src/sim/game'
 import { TICK } from '../src/sim/clock'
-import type { Quiet } from '../src/sim/quiet'
 import type { Call } from '../src/sim/ship'
 import { founded, moves, patience, quote, setups, tries, type Move, type Setup } from './ports'
 import { faults } from './sound'
@@ -104,13 +103,9 @@ class Tally {
 }
 
 // Where each of the player's own ships is: at sea, or with one port, which has her on its list or at its quay until she has let go of it.
-const listed = (quiet: Quiet): Call[] => {
-  const { log, own } = quiet as unknown as { log: { ships: { call: Call }[]; queue: Call[] } | null; own: { call: Call }[] }
-  return [...own, ...(log?.ships ?? [])].map(({ call }) => call).concat(log?.queue ?? [])
-}
 function astray({ game, terminal, quiet }: World): string[] {
   const alongside = (terminal as unknown as { ships: { stage: string; call: Call | null }[] }).ships.filter(({ stage }) => ['arrive', 'berth', 'work'].includes(stage)).map(({ call }) => call)
-  const calls = [[game.port, [...terminal.queue, ...alongside]] as const, ...[...quiet].map(([port, rest]) => [port, listed(rest)] as const)]
+  const calls = [[game.port, [...terminal.queue, ...alongside]] as const, ...[...quiet.keys()].map((port) => [port, port.accounts.map(({ call }) => call)] as const)]
   return game.fleet.flatMap(({ id, name, calling, at }) => {
     const places = calls.flatMap(([port, list]) => list.filter((call) => call?.own === id).map(() => port.def.id))
     return places.join() === (calling ? at : '') ? [] : [`${name} is ${calling ? `in port at ${at}` : 'at sea'}, and on the lists of: ${places.join() || 'nobody'}`]
@@ -148,9 +143,9 @@ function play(setup: Setup, list: Move[], check = true): World {
       if (current) had.decisions++
       if (current) world.events.choose(Math.min(move.choice, current.choices.length - 1))
     } else if (move.do === 'reopen') {
-      const kept = ({ company, ports, fleet }: Game) => ports.map(({ def: { id }, money, permits, stamps, streak, reliability, stats, urgent, keels }) => ({
-        id, money, permits, stamps, streak, reliability, stats: { ...stats }, urgent: urgent && { ...urgent, arrivedAt: 0 }, keels: JSON.stringify(keels),
-        company, fleet: fleet.map(({ due: _due, calling: _calling, ...ship }) => ship),
+      const kept = ({ company, ports, fleet }: Game) => ports.map(({ def: { id }, money, permits, stamps, streak, reliability, stats, urgent, keels, accounts }) => ({
+        id, money, permits, stamps, streak, reliability, stats: { ...stats }, urgent: urgent && { ...urgent, arrivedAt: 0 }, keels: JSON.stringify(keels), accounts: JSON.stringify(accounts.filter(({ call }) => !call.urgent)),
+        company, fleet: fleet.map(({ due: _due, ...ship }) => ship),
       }))
       world.save()
       const before = kept(game)

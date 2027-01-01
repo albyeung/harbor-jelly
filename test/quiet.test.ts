@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { UPGRADES, type Game, type Port } from '../src/sim/game'
 import { outlook } from '../src/sim/outlook'
-import { callOf, PICTURES, Quiet } from '../src/sim/quiet'
+import { callOf, PICTURES, Quiet, type Scene } from '../src/sim/quiet'
 import { chance, reseed } from '../src/sim/random'
 import { quayLift, riseOf } from '../src/sim/rates'
 import type { Call } from '../src/sim/ship'
@@ -428,6 +428,72 @@ test('a ship off the timetable is paid for every box she brings, however often t
   }
 }, 60000)
 
+// A ship off the timetable at a busy port that the player has left, and when each box of hers was paid for.
+const abandoned = (scene: (call: Call) => Scene) => {
+  const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+  port.urgent = null
+  const call: Call = { ...callOf(port.def.contracts[0], game.time), contract: null, unload: 60, load: 60, window: 1e6, bonus: 0 }
+  const quiet = new Quiet(game, port, scene(call))
+  const paid: number[] = []
+  const { earnBy } = game
+  game.earnBy = (from, amount, at, boxes = 0) => {
+    if (from === call && boxes) paid.push(...Array.from({ length: boxes }, () => game.time))
+    earnBy.call(game, from, amount, at, boxes)
+  }
+  return { game, port, quiet, call, paid }
+}
+
+test('a list of ships running out finishes no work, pays nobody and lets no ship go', () => {
+  // The ships that were there when the player left are remembered for a round of them. Whoever was not done by then was done at once, and paid in full.
+  const { game, port, quiet, call, paid } = abandoned((one) => ({ ships: [], queue: [one], due: [], imports: 0, exports: 400 }))
+  const each = quiet.outlook.each[call.cargo]
+  // A strike that goes on for longer than the list.
+  port.holdUntil = game.time + 1000
+  rest(game, quiet, 999)
+  expect(paid).toEqual([])
+  rest(game, quiet, 30)
+  expect(paid.length).toBeLessThanOrEqual(Math.ceil(30 / each) + 1)
+  rest(game, quiet, 3000)
+  expect(paid.length).toBe(call.unload + call.load)
+  // Box by box, and never more at once than the cranes can move.
+  const most = Math.max(...paid.map((at) => paid.filter((one) => one === at).length))
+  expect(most).toBeLessThanOrEqual(Math.ceil(1 / each) + 1)
+  expect(paid.at(-1)! - paid[0]).toBeGreaterThan(0.95 * (call.unload + call.load - 1) * each)
+})
+
+test('a ship is worked at the pace of the cranes there are, also when they change while she is at it', () => {
+  const { game, port, quiet, call, paid } = abandoned((one) => ({ ships: [{ berth: 0, call: Object.assign(one, { unload: 300, load: 300 }), done: 0 }], queue: [], due: [], imports: 0, exports: 400 }))
+  const pace = () => quiet.outlook.each[call.cargo]
+  const before = pace()
+  while (paid.length < 300) rest(game, quiet, 1)
+  Object.assign(port.levels, { craneSpeed: 0, carrierSpeed: 0 })
+  // The averages are worked out anew once a minute.
+  rest(game, quiet, 61)
+  const [from, done] = [game.time, paid.length]
+  expect(done).toBeLessThan(500)
+  while (paid.length < 600) rest(game, quiet, 1)
+  expect(pace()).toBeGreaterThan(1.3 * before)
+  expect((game.time - from) / (600 - done) / pace()).toBeGreaterThan(0.95)
+  expect((game.time - from) / (600 - done) / pace()).toBeLessThan(1.1)
+})
+
+test('whatever is thrown away as the player comes and goes, a ship that is settled by herself is not', () => {
+  const { game, port, terminal } = working(3, middling)
+  const line = port.contract(port.contracts[0])
+  const call: Call = { ...callOf(line, game.time), contract: null, unload: 24, load: 16, window: 1e6, bonus: 0 }
+  terminal.enqueue(call)
+  for (let n = 0; n < 2000 * 20 && !(terminal as unknown as { ships: { call: Call | null; unloaded: number }[] }).ships.some((ship) => ship.call === call && ship.unloaded > 8); n++) {
+    game.tick(0.05)
+    terminal.update(0.05)
+  }
+  // The scene is only what there is to see. Nobody passes it on, and the port has all that is owing all the same.
+  terminal.leave()
+  const has = (quiet: Quiet) => quiet.scene(0).ships.find((ship) => ship.call.contract === null)
+  const ship = has(new Quiet(game, port))
+  expect(ship?.done).toBeGreaterThan(0.1)
+  expect(has(new Quiet(game, port))).toEqual(ship)
+})
+
 test('a visit gives a ship that waits behind a rush job no time of its own', () => {
   // The seconds in which a port finds its feet before anyone sees it were given back to her too, twenty at every visit.
   const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
@@ -436,6 +502,21 @@ test('a visit gives a ship that waits behind a rush job no time of its own', () 
   const before = call.arrivedAt
   new Terminal(game, port, still(), { ships: [], queue: [port.urgent, call], due: [], imports: 0, exports: 0 }).rehearse(20)
   expect(call.arrivedAt).toBe(before)
+})
+
+test('a ship kept waiting by a rush job is given that time back out of sight as well', () => {
+  const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+  port.contracts = []
+  const job: Call = { ...callOf(port.def.contracts[0], game.time), contract: null, unload: 100, load: 0, fee: 0, window: 1e6, urgent: { times: 3, pay: 100, stake: 50, what: '' } }
+  const call: Call = { ...callOf(port.def.contracts[0], game.time), contract: null, window: 1e6 }
+  const came = call.arrivedAt
+  // One berth, and the rush job has it.
+  port.levels.berth = 0
+  port.urgent = job
+  const quiet = new Quiet(game, port)
+  quiet.enqueue(call)
+  rest(game, quiet, 60)
+  expect(call.arrivedAt - came).toBeCloseTo(60, 0)
 })
 
 test('the cathedral forgives a late ship out of sight as it does in sight', () => {

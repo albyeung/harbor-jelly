@@ -100,8 +100,9 @@ export const MAX_QUEUE = 5
 export const GATE_INTERVAL = 12
 // Seconds from the end of one job of a yard to the next: a slip has only to be cleared, a dock is sent its next ship after a while.
 export const NEXT_JOB = { slip: 25, dock: [40, 100] }
-// Exports are asked for ahead: so many times what the lines load on one round of ships, as long as they take up no more of the yard than this.
-export const EXPORTS = { ahead: 1.5, share: 0.4 }
+// Exports are asked for ahead: so many times what the lines load on one round of ships, and what each of the player's own ships loads, as long
+// as they take up no more of the yard than this.
+export const EXPORTS = { ahead: 1.5, own: 1.2, share: 0.4 }
 // How many times the bonus a ship is paid that the arena puts on a show for.
 export const OVATION = 3
 // Seconds between paydays.
@@ -803,6 +804,7 @@ interface PortSave {
   cranes: number[]
   blocks: number[]
   urgent: Call | null
+  accounts: Account[]
   city: CityState | null
   trade: Dealings
 }
@@ -811,6 +813,18 @@ interface PortSave {
 const FULL_QUAY = 160
 // What a plain box is worth at a port. Its first line pays a third more than that, for a ship that brings so few.
 const plainFee = (def: PortDef): number => Math.round(def.contracts[0].fee * 0.75)
+
+// A ship in port that is settled by herself, because no average has her work or her pay in it: a rush job, one of the player's own, one off
+// the timetable, and any at all that has earned something she is paid only for leaving in time.
+export interface Account {
+  call: Call
+  // Where she lies, or null while she waits offshore, and how many seconds she has waited there for the port to get round to her.
+  berth: number | null
+  waited: number
+  // The share of the work on her that is done, and what she is still owed if she leaves in time (`Ship.held`).
+  done: number
+  held: number
+}
 
 // One terminal the player owns or can buy: what is built there, who calls, and how it has done.
 export class Port {
@@ -859,6 +873,9 @@ export class Port {
   first: number | null = null
   // How each line's last ship did: the share of her window she used, and what she paid on leaving.
   last: Record<string, { used: number; paid: number }> = {}
+  // The ships in port that are settled by themselves. Out of sight this is all there is of them. In sight `Terminal` has the ships, and writes
+  // down here how they stand whenever the game is saved or the player leaves (`Terminal.snapshot`).
+  accounts: Account[] = []
   // The rush job taken on and not yet done. It is saved, so that a game closed half-way loses nobody their stake:
   // she comes in again with her whole time still to run.
   urgent: Call | null = null
@@ -1412,10 +1429,12 @@ export class Port {
     const { owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak } = this
     const { homes, first, last, sailings, yards, gangs, products, keels } = this
     const { money, permits, stamps, rate, urgent, city, trade } = this
+    // A rush job is not among them: she starts over.
+    const accounts = this.accounts.filter(({ call }) => !call.urgent)
     return {
       owned, reliability, levels, contracts, stats, yardImports, yardExports, cranes, blocks, streak,
       homes, first, last, sailings, yards, gangs, products, keels,
-      money, permits, stamps, rate, urgent, city, trade,
+      money, permits, stamps, rate, urgent, city, trade, accounts,
     }
   }
 
@@ -1447,7 +1466,7 @@ export class Port {
     Object.assign(this.stats, data.stats)
     const kept = [
       'owned', 'reliability', 'yardImports', 'yardExports', 'streak', 'homes', 'first', 'last', 'sailings',
-      'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'urgent',
+      'products', 'keels', 'money', 'permits', 'stamps', 'rate', 'urgent', 'accounts',
     ] as const
     // A ware that is no longer dealt in is dropped.
     const known = (list: WareId[] = []) => list.filter((id) => WARES.some((ware) => ware.id === id))
@@ -2051,8 +2070,12 @@ export class Game {
     return true
   }
 
+  // Asks the port in sight how its ships stand, so that no save has the money for work that it does not have as done. Set by `Operations`.
+  onSave: () => void = () => {}
+
   save(): void {
     if (!this.persist) return
+    this.onSave()
     const { company, begun, wageLevel, quiet, sound, wide, god, active, hulls, launched, time } = this
     const ports = Object.fromEntries(this.ports.map((port) => [port.def.id, { ...port.toJSON(), clocks: port.clocks(time) }]))
     // What is due is kept as the time it still has to run.
@@ -2161,13 +2184,18 @@ export class Game {
         open: deciding.open && { ...deciding.open, until: game.time + deciding.open.until },
       }
     }
-    // A ship that was in port when the game was closed comes in again for what is left to do.
+    // One that was in port when the game was closed has her account there, and is in port still. In an older save there is none: she comes in
+    // again for what is left to do.
     game.fleet = ((data.fleet ?? []) as Vessel[]).map((vessel) => ({ ...vessel, due: game.time + vessel.due, handled: vessel.handled ?? 0, calling: false }))
     // Wages were once a cut taken out of every box's fee.
     if (data.wage) game.wageLevel = 1 / data.wage
     // A save from before there were several ports holds the first port's state at the top level.
     if (first) game.ports[0].restore(data)
     else for (const port of game.ports) port.restore(data.ports[port.def.id] ?? {})
+    for (const { accounts } of game.ports) for (const { call } of accounts) {
+      const vessel = game.fleet.find(({ id }) => id === call.own)
+      if (vessel) vessel.calling = true
+    }
     if (!game.owned.length) game.ports[0].owned = true
     game.active = game.ports[data.active]?.owned ? data.active : game.ports.indexOf(game.owned[0])
     // A save from before the player could choose where to start began long ago.

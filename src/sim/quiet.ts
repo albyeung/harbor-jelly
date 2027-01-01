@@ -1,11 +1,15 @@
 // A port nobody is looking at. Nothing in it moves, because there is nothing in it: no cranes, no lorries, no boxes, only numbers. What it
 // earns is the long run of a port like it (`outlook.ts`), a second at a time. The user decided this, so that fifty ports cost what one does.
 //
-// Two things let the player walk back in. For one round of its ships after it is left, a port keeps a list of them (`Log`): who lies
-// where, how many seconds each has to go, and when each line's next is due. So whoever comes straight back finds the same ships further on.
-// After that the list is thrown away, and the port opens on one of a few likely pictures (`picture`), worked out from the same outlook.
+// The few ships that no average has in it have an account each (`Port.accounts`): how far the work on her is, and what she is owed. They are worked
+// at the pace of the same averages, and paid for as it goes on.
+//
+// Two things let the player walk back in, and neither has anything to do with money. For one round of its ships after it is left, a port
+// remembers the others as well (`Log`): who lies where, how far she is, and when each line's next is due. So whoever comes straight back finds
+// the same ships further on. After that the list is thrown away, and the port opens on one of a few likely pictures (`picture`), worked out
+// from the same outlook.
 import { hash } from '../kit'
-import { MAX_QUEUE, WORKS, type Contract, type Game, type Job, type Port, type Works } from './game'
+import { MAX_QUEUE, WORKS, type Account, type Contract, type Game, type Job, type Port, type Works } from './game'
 import { outlook, type Outlook } from './outlook'
 import { seeded } from './random'
 import type { Call } from './ship'
@@ -28,13 +32,9 @@ export interface Scene {
   exports: number
 }
 
-// A ship by the clock alone: seconds until she is done, and how many of them it takes to work her.
-interface Stay extends Pick<Moored, 'call' | 'done' | 'held'> {
-  left: number
-  whole: number
-}
+// Ordinary ships, remembered for whoever comes straight back. What they bring is in the averages, so nothing here is ever paid for.
 interface Log {
-  ships: (Stay & { berth: number })[]
+  ships: Moored[]
   queue: Call[]
   due: Map<string, number>
   until: number
@@ -45,7 +45,7 @@ const BEAT = 1
 const RECKON = 60
 // How many likely pictures a port has.
 export const PICTURES = 4
-// How long a port's own ships are remembered: a round of them, between these.
+// How long the ships that were there are remembered: a round of them, between these.
 const ROUND = { least: 180, most: 900 }
 
 export class Quiet {
@@ -55,8 +55,6 @@ export class Quiet {
   // Imports in the yard. Only where the gate cannot keep up do they matter: they pile up until there is no room to land any more.
   private stock: number
   private owing = 0
-  // The player's own ships that have come in since the player left. Of a berth the averages say how long it is waited for, and not which.
-  private own: Stay[] = []
   // A permit has been earned.
   onPermit: () => void = () => {}
 
@@ -69,16 +67,21 @@ export class Quiet {
     // Not every port in the same breath.
     this.reckoned = game.time - (hash(port.def.id) % RECKON)
     if (left) this.note(left)
-    else if (port.urgent) this.note({ ships: [], queue: [{ ...port.urgent, arrivedAt: game.time }], due: [], imports: 0, exports: 0 })
+    // A rush job the game was closed on starts over, with her whole time to run.
+    if (port.urgent && !port.accounts.some(({ call }) => call.urgent)) this.enqueue({ ...port.urgent, arrivedAt: game.time })
   }
 
   get outlook(): Outlook {
     return this.view
   }
 
-  // Ships offshore, for the flag on the port's button.
+  // Ships offshore, for the flag on the port's button. Without the list only the averages know how many of the ordinary ones there are.
   get waiting(): number {
-    return this.log ? this.log.queue.length : Math.round(this.view.queue)
+    return this.offshore.length + (this.log ? 0 : Math.round(this.view.queue))
+  }
+  // Those that are known one by one, in the order in which they get a berth.
+  private get offshore(): Call[] {
+    return inTurn([...this.port.accounts.filter(({ berth }) => berth === null).map(({ call }) => call), ...(this.log?.queue ?? [])])
   }
 
   // Seconds a ship is alongside, coming and going counted in.
@@ -88,20 +91,18 @@ export class Quiet {
   }
 
   private note({ ships, queue, due }: Scene): void {
-    const round = Math.max(0, ...this.view.trips.map(({ stay }) => stay)) + this.view.queue * this.view.turn
+    const { game, port, view } = this
+    port.accounts = accountsOf(ships, queue, game.time)
+    const round = Math.max(0, ...view.trips.map(({ stay }) => stay)) + view.queue * view.turn
     this.log = {
-      ships: ships.map((ship) => {
-        const whole = this.stay(ship.call)
-        return { ...ship, whole, left: whole * (1 - ship.done) }
-      }),
-      queue: [...queue], due: new Map(due), until: this.game.time + Math.min(ROUND.most, Math.max(ROUND.least, round)),
+      ships: ships.filter(({ call, held }) => !alone(call, held)).map((ship) => ({ ...ship })), queue: queue.filter((call) => !alone(call)),
+      due: new Map(due), until: game.time + Math.min(ROUND.most, Math.max(ROUND.least, round)),
     }
   }
 
   // One more ship for a port that is out of sight.
   enqueue(call: Call): void {
-    if (!this.log) this.note(this.picture(0))
-    this.log!.queue.push(call)
+    this.port.accounts.push({ call, berth: null, waited: 0, done: 0, held: 0 })
   }
 
   tick(dt: number): void {
@@ -119,6 +120,8 @@ export class Quiet {
     }
     port.trade.clock += dt
     if (port.payable(dt)) game.payday(port)
+    // Ships kept waiting while a rush job is in are given the time back, as in sight.
+    if (port.urgent) for (const call of this.offshore) if (!call.urgent) call.arrivedAt += dt
     // A strike or a storm that the player left behind stops the work here too.
     if (game.time < port.holdUntil) return
     const { view } = this
@@ -134,8 +137,9 @@ export class Quiet {
       for (carry[kind] += view[kind] * dt; carry[kind] >= 1; carry[kind]--) this.judged(kind)
     }
     this.build(dt)
-    this.fleet(dt)
+    this.settle(dt)
     if (this.log) this.follow(this.log, dt)
+    this.allot()
   }
 
   private judged(kind: 'prompt' | 'late' | 'diverted'): void {
@@ -157,72 +161,79 @@ export class Quiet {
     }
   }
 
-  // The player's own ships come and go one by one, since each has somewhere to be.
-  private fleet(dt: number): void {
-    const { game, port, view } = this
-    this.work(this.own, dt)
-    for (const vessel of game.fleet) {
-      if (vessel.at !== port.def.id || vessel.calling || game.time < vessel.due) continue
-      const call = game.hail(vessel, port)
-      const whole = this.stay(call)
-      this.own.push({ call, done: 0, whole, left: view.queue * view.turn + whole })
-    }
-  }
-
-  // The ships on a list are so many seconds further, and whoever is done puts to sea.
-  private work(ships: Stay[], dt: number): void {
-    for (let k = ships.length - 1; k >= 0; k--) {
-      const ship = ships[k]
-      ship.left -= dt
-      this.freight(ship, Math.max(0, 1 - Math.max(0, ship.left) / ship.whole))
-      if (ship.left > 0) continue
-      ships.splice(k, 1)
+  // The ships with an account of their own come and go one by one.
+  private settle(dt: number): void {
+    const { game, port } = this
+    const { accounts } = port
+    for (let k = accounts.length - 1; k >= 0; k--) {
+      const ship = accounts[k]
+      if (ship.berth === null) {
+        ship.waited += dt
+        continue
+      }
+      const before = ship.done
+      this.work(ship, dt)
+      this.freight(ship.call, before, ship.done)
+      if (ship.done < 1) continue
+      accounts.splice(k, 1)
       this.leave(ship.call, ship.held)
     }
+    for (const vessel of game.fleet) if (vessel.at === port.def.id && !vessel.calling && game.time >= vessel.due) this.enqueue(game.hail(vessel, port))
   }
 
-  // The ships that were here when the player left, by the clock.
+  // So many seconds more of work on a ship, at the pace the port has now.
+  private work(ship: Pick<Moored, 'call' | 'done'>, dt: number): void {
+    ship.done += dt / this.stay(ship.call)
+    if (ship.done > 1 - 1e-9) ship.done = 1
+  }
+
+  // The ordinary ships that were here when the player left, and those of their lines that have come since.
   private follow(log: Log, dt: number): void {
     const { game, port } = this
+    if (game.time >= log.until) {
+      this.log = null
+      return
+    }
     for (const [id, at] of log.due) {
       if (game.time < at) continue
       const line = port.contract(id)
       log.due.set(id, game.time + port.every(line))
-      if (log.queue.length < MAX_QUEUE) log.queue.push(callOf(line, game.time))
+      if (this.waiting < MAX_QUEUE) log.queue.push(callOf(line, game.time))
     }
-    this.work(log.ships, dt)
-    for (let k = 0; k < log.queue.length; k++) {
-      const call = log.queue[k]
-      const berth = this.room(log.ships, call)
-      if (berth === undefined) continue
-      log.queue.splice(k--, 1)
-      const whole = this.stay(call)
-      log.ships.push({ berth, call, done: 0, whole, left: whole })
-    }
-    if (game.time < log.until || port.urgent) return
-    // Whoever the averages do not count is not forgotten with the rest.
-    for (const ship of [...log.ships, ...log.queue.map((call): Moored => ({ berth: 0, call, done: 0 }))]) {
-      this.freight(ship, 1)
-      this.leave(ship.call, ship.held)
-    }
-    this.log = null
+    for (const ship of log.ships) this.work(ship, dt)
+    log.ships = log.ships.filter(({ done }) => done < 1)
   }
 
-  private room(ships: { berth: number }[], call: Call): number | undefined {
-    const { port } = this
+  // Berths that are free go to those who wait, in their turn. Once nobody remembers who lies where, a berth has come free for a ship when she has
+  // waited as long as ships wait here on average.
+  private allot(): void {
+    const { log, port, view } = this
+    for (const call of this.offshore) {
+      const ship = port.accounts.find((one) => one.call === call)
+      if (ship && !log && !call.urgent && ship.waited < view.queue * view.turn) continue
+      const berth = this.room(call)
+      if (berth === undefined) continue
+      if (ship) ship.berth = berth
+      else {
+        log!.queue.splice(log!.queue.indexOf(call), 1)
+        log!.ships.push({ berth, call, done: 0 })
+      }
+    }
+  }
+
+  private room(call: Call): number | undefined {
+    const { log, port } = this
     const home = port.home(call.contract)
     const open = call.work ? port.works.filter((berth) => port.yards[berth] === call.work!.yard) : home !== null ? [home] : port.quays
-    return open.find((berth) => (call.work || port.cranes[berth] > 0) && !ships.some((ship) => ship.berth === berth))
+    return open.find((berth) => (call.work || port.cranes[berth] > 0) && ![...port.accounts, ...(log?.ships ?? [])].some((ship) => ship.berth === berth))
   }
 
   // Lines and yards are paid for by the average. A rush job and the ships that pay by the box are paid for here:
-  // the last two for their boxes as the work goes on, and all of them for what they bring as they leave. So much of the work on her is `done`
-  // now. Only whole boxes count, the same that she has had handled when a port opens on her (`Ship.moor`).
-  private freight(ship: Pick<Stay, 'call' | 'done'>, done: number): void {
-    const { call } = ship
+  // the last two for their boxes as the work goes on, and all of them for what they bring as they leave. Only whole boxes count, the same that
+  // she has had handled when a port opens on her (`Ship.moor`).
+  private freight(call: Call, before: number, done: number): void {
     const all = call.unload + call.load
-    const boxes = Math.round(done * all) - Math.round(ship.done * all)
-    ship.done = done
+    const boxes = Math.round(done * all) - Math.round(before * all)
     if (!boxes || !byTheBox(call)) return
     this.game.earnBy(call, boxes * call.fee * this.port.rateFor(call.cargo) * this.port.worth, this.port, boxes)
   }
@@ -242,32 +253,30 @@ export class Quiet {
 
   // How the port looks as the player walks in. `visit` picks among its likely pictures, so that it is not the same one every time.
   scene(visit: number): Scene {
-    const { game, port } = this
+    const { port } = this
     // The part of a second since the last look counts too, or every visit would cost the port some of its time.
     if (this.owing) this.beat(this.owing)
     this.owing = 0
     const { log, view } = this
-    const scene: Scene = log ? {
-      ships: log.ships.map(({ berth, call, done, held }) => ({ berth, call, done, held })), queue: [...log.queue], due: [...log.due],
-      imports: port.yardImports, exports: port.stats.boxes ? view.exports : port.yardExports,
-    } : this.picture(visit)
-    for (const { call, done } of this.own) {
-      // She lies at the quay if there is room for her there. If not she is offshore, for what is left to do, and has waited since she came.
-      const berth = done ? this.room(scene.ships, call) : undefined
-      if (berth !== undefined) {
-        scene.ships.push({ berth, call, done })
-        continue
-      }
-      const { unload, load } = game.hail(game.fleet.find(({ id }) => id === call.own)!, port)
-      const next = scene.queue.findIndex(({ urgent, arrivedAt }) => !urgent && arrivedAt > call.arrivedAt)
-      scene.queue.splice(next < 0 ? scene.queue.length : next, 0, { ...call, unload, load })
+    const scene: Scene = log
+      ? { ships: log.ships.map((ship) => ({ ...ship })), queue: [], due: [...log.due], imports: port.yardImports, exports: port.stats.boxes ? view.exports : port.yardExports }
+      : this.picture(visit)
+    const alongside = port.accounts.flatMap(({ berth, call, done, held }) => (berth === null ? [] : [{ berth, call, done, held }]))
+    // The averages know what is kept ready for the lines and for the player's own ships. What a ship off the timetable has still to take on is
+    // ready as well, or she would sail without it.
+    const extra = alongside.filter(({ call }) => !call.contract && call.own === undefined)
+      .reduce((sum, { call: { unload, load }, done }) => sum + Math.min(load, Math.round((1 - done) * (unload + load))), 0)
+    return {
+      ...scene,
+      exports: scene.exports + extra,
+      ships: [...scene.ships, ...alongside],
+      queue: inTurn([...scene.queue, ...this.offshore]),
     }
-    return scene
   }
 
   // One of the likely looks of a port like this one: as many ships as there usually are, of the lines that are usually in, each somewhere
   // in the middle of her stay. Between them the pictures cover the quieter and the busier moments as often as they come up. The same port with
-  // the same upgrades always has the same few; anything bought changes them.
+  // the same upgrades always has the same few; anything bought changes them. A berth where a ship with an account of her own lies is not free for them.
   picture(visit: number): Scene {
     const { game, port, view } = this
     const which = ((visit % PICTURES) + PICTURES) % PICTURES
@@ -278,7 +287,7 @@ export class Quiet {
     Object.assign(scene, { imports: Math.round(this.stock), exports: view.exports })
     let here = 0
     for (let share = (which + roll()) / PICTURES; here < view.crowd.length - 1 && (share -= view.crowd[here]) > 0;) here++
-    const berths = port.quays.filter((berth) => port.cranes[berth] > 0)
+    const berths = port.quays.filter((berth) => port.cranes[berth] > 0 && !port.accounts.some((ship) => ship.berth === berth))
     // Every line is in port as large a share of the time as her stay is of the time between her ships, and has rarely two there at once.
     const seen = new Map<Contract, number>()
     const draw = (weigh: (trip: (typeof view.trips)[number]) => number): (typeof view.trips)[number] | null => {
@@ -325,6 +334,17 @@ export class Quiet {
 
 // One of the player's own ships, or one off the timetable. No average has their boxes in it, so each is paid for once, by whoever has her then.
 export const byTheBox = (call: Call): boolean => !call.contract && !call.work && !call.urgent
+
+// Whether a ship has an account of her own. What is `held` is owed to her whatever ship she is.
+const alone = (call: Call, held = 0): boolean => held > 0 || !(call.contract || call.work)
+export function accountsOf(ships: Moored[], queue: Call[], now: number): Account[] {
+  return [
+    ...ships.filter(({ call, held }) => alone(call, held)).map(({ call, berth, done, held = 0 }) => ({ call, berth, waited: 0, done, held })),
+    ...queue.filter((call) => alone(call)).map((call) => ({ call, berth: null, waited: Math.max(0, now - call.arrivedAt), done: 0, held: 0 })),
+  ]
+}
+// Those who wait for a berth, as they get one: a rush job first, and then whoever came first.
+const inTurn = (queue: Call[]): Call[] => queue.sort((a, b) => Number(!a.urgent) - Number(!b.urgent) || a.arrivedAt - b.arrivedAt)
 
 // A line's ship, come in at `arrivedAt`.
 export function callOf(line: Contract, arrivedAt: number, roll: () => number = () => 0): Call {

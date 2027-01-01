@@ -16,6 +16,7 @@ export function broken(thing: unknown, path = ''): string[] {
 function faultsOf(port: Port): string[] {
   const { levels, cranes, gangs, blocks, yards, contracts, stats, trade } = port
   const open = (berth: number) => berth <= levels.berth
+  const berths = port.accounts.flatMap(({ berth }) => berth ?? [])
   const wrong: [boolean, string][] = [
     [cranes.length !== BERTH_X.length || gangs.length !== BERTH_X.length || yards.length !== BERTH_X.length, 'a berth is missing from a list'],
     [sum(cranes) !== 1 + levels.crane, `${sum(cranes)} cranes stand on the quay and ${1 + levels.crane} are counted`],
@@ -27,6 +28,8 @@ function faultsOf(port: Port): string[] {
     [new Set(contracts).size !== contracts.length || contracts.some((id) => !port.contract(id)), `lines ${contracts}`],
     [Object.values(port.homes).some((berth) => berth < 0 || berth >= BERTH_X.length), 'a line is kept for a berth that is not there'],
     [Object.keys(port.keels).some((berth) => yards[Number(berth)] !== 'shipyard'), 'a ship is on order where there is no shipyard'],
+    [new Set(berths).size !== berths.length || berths.some((berth) => !open(berth)), `ships with an account at berths ${berths}`],
+    [port.accounts.some(({ done, held, waited, berth }) => !(done >= 0 && done <= 1) || held < 0 || waited < 0 || (berth === null && done > 0)), 'a ship further than can be'],
     [port.reliability < 0 || port.reliability > 100, `reliability ${port.reliability}`],
     [port.permits < 0 || !Number.isInteger(port.permits), `${port.permits} permits`],
     [port.stamps < 0 || port.stamps >= STAMPS_PER_PERMIT || !Number.isInteger(port.stamps), `${port.stamps} stamps`],
