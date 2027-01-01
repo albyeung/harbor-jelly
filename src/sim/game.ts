@@ -818,9 +818,9 @@ const plainFee = (def: PortDef): number => Math.round(def.contracts[0].fee * 0.7
 // the timetable, and any at all that has earned something she is paid only for leaving in time.
 export interface Account {
   call: Call
-  // Where she lies, or null while she waits offshore, and how many seconds she has waited there for the port to get round to her.
+  // Where she lies, or null while she waits offshore, and out of sight how many seconds more she has to.
   berth: number | null
-  waited: number
+  wait: number
   // The share of the work on her that is done, and what she is still owed if she leaves in time (`Ship.held`).
   done: number
   held: number

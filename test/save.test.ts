@@ -248,7 +248,7 @@ const owned = (world: World) => {
 
 test('one of the player\'s own ships is paid for each box once, however often the game is closed while she is worked', () => {
   // She came in again with everything she had had aboard, and all of it was landed and paid for a second time.
-  const voyage = (every: number, sight: boolean) => {
+  const voyage = (every: number, sight: boolean, older = false) => {
     const world = new World(start(SCENARIOS.middling))
     // With the quay to herself.
     world.game.port.contracts = []
@@ -263,16 +263,17 @@ test('one of the player\'s own ships is paid for each box once, however often th
       world.run(30)
       if ((n + 1) % every) continue
       if (world.game.fleet[0].handled) halfway++
-      world.reopen(0)
+      // Until 2027 a save did not say which ships were in port, and only how many boxes of hers had been handled.
+      world.reopen(0, ({ ports }) => older && Object.values(ports).forEach((port) => delete port.accounts))
     }
     expect(world.game.fleet[0].voyages, `closed every ${every * 30} seconds`).toBe(1)
     if (every < 100) expect(halfway, 'the game was never closed on her half-way').toBeGreaterThan(0)
     return world.game.fleet[0].earned
   }
   for (const sight of [true, false]) {
-    const [once, often] = [voyage(100, sight), voyage(3, sight)]
+    const once = voyage(100, sight)
     expect(once).toBeGreaterThan(0)
-    expect(Math.abs(often - once), sight ? 'in sight' : 'out of sight').toBeLessThanOrEqual(1)
+    for (const older of [false, true]) expect(Math.abs(voyage(3, sight, older) - once), `${sight ? 'in' : 'out of'} sight, ${older ? 'older' : 'newer'} saves`).toBeLessThanOrEqual(1)
   }
 })
 

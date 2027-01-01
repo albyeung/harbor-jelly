@@ -365,7 +365,8 @@ test('a ship of the player\'s own that is worked out of sight is in port: she is
   ship.due = game.time
   rest(game, quiet, 30)
   expect(ship.voyages).toBe(1)
-  rest(game, quiet, 900)
+  // How long she waits for a berth is not the same each time.
+  for (let t = 0; t < 2000 && ship.voyages < 2; t++) rest(game, quiet, 1)
   expect(ship.voyages).toBe(2)
   expect(ship.earned).toBeCloseTo(2 * once, 6)
 })
@@ -475,6 +476,24 @@ test('a ship is worked at the pace of the cranes there are, also when they chang
   expect(pace()).toBeGreaterThan(1.3 * before)
   expect((game.time - from) / (600 - done) / pace()).toBeGreaterThan(0.95)
   expect((game.time - from) / (600 - done) / pace()).toBeLessThan(1.1)
+})
+
+test('ships that are settled by themselves are as often late out of sight as those of a line, and not all of them or none', () => {
+  const game = start(SCENARIOS.middling), { port } = game
+  // A queue now and then.
+  port.contracts.length = 4
+  const quiet = new Quiet(game, port)
+  const { line, onTime } = quiet.outlook.trips[1]
+  let prompt = 0
+  for (let n = 0; n < 200; n++) {
+    const call: Call = { ...callOf(line, game.time), name: `STRAY ${n}`, contract: null, fee: 0, bonus: 0 }
+    quiet.enqueue(call)
+    while (port.accounts.length) rest(game, quiet, 1)
+    if (game.time - call.arrivedAt <= call.window) prompt++
+  }
+  expect(onTime).toBeGreaterThan(0.2)
+  expect(onTime).toBeLessThan(0.8)
+  expect(Math.abs(prompt / 200 - onTime)).toBeLessThan(0.12)
 })
 
 test('whatever is thrown away as the player comes and goes, a ship that is settled by herself is not', () => {

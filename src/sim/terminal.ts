@@ -1203,7 +1203,7 @@ export class Terminal {
 
   // Writes down on the port what has to outlive this terminal: what is in the yard, and how far the ships are that are settled by themselves.
   snapshot(): void {
-    this.port.accounts = accountsOf(this.alongside(), this.queue, this.game.time)
+    this.port.accounts = accountsOf(this.alongside(), this.queue)
     this.port.yardImports = this.yard.count('import')
     this.port.yardExports = this.yard.count('export')
     // Work done on a ship of the player's own is kept, so that closing the game does not lose it.

@@ -73,9 +73,10 @@ export class World {
     return localStorage.getItem(SAVE)!
   }
 
-  // Closes the game and opens it again so many seconds later.
-  reopen(away = 1): void {
+  // Closes the game and opens it again so many seconds later. `older` makes an older save of it.
+  reopen(away = 1, older: (data: { ports: Record<string, Partial<Port>> }) => void = () => {}): void {
     const data = JSON.parse(this.save())
+    older(data)
     this.terminal.dispose()
     localStorage.setItem(SAVE, JSON.stringify({ ...data, savedAt: Date.now() - away * 1000 }))
     this.game = Game.load()

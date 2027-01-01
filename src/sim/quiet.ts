@@ -10,7 +10,7 @@
 // from the same outlook.
 import { hash } from '../kit'
 import { MAX_QUEUE, WORKS, type Account, type Contract, type Game, type Job, type Port, type Works } from './game'
-import { outlook, type Outlook } from './outlook'
+import { outlook, timeHere, type Outlook } from './outlook'
 import { seeded } from './random'
 import type { Call } from './ship'
 
@@ -92,7 +92,8 @@ export class Quiet {
 
   private note({ ships, queue, due }: Scene): void {
     const { game, port, view } = this
-    port.accounts = accountsOf(ships, queue, game.time)
+    port.accounts = accountsOf(ships, queue)
+    for (const ship of port.accounts) if (ship.berth === null) ship.wait = this.wait(ship.call)
     const round = Math.max(0, ...view.trips.map(({ stay }) => stay)) + view.queue * view.turn
     this.log = {
       ships: ships.filter(({ call, held }) => !alone(call, held)).map((ship) => ({ ...ship })), queue: queue.filter((call) => !alone(call)),
@@ -102,7 +103,15 @@ export class Quiet {
 
   // One more ship for a port that is out of sight.
   enqueue(call: Call): void {
-    this.port.accounts.push({ call, berth: null, waited: 0, done: 0, held: 0 })
+    this.port.accounts.push({ call, berth: null, wait: this.wait(call), done: 0, held: 0 })
+  }
+
+  // How much longer a ship waits for a berth that nobody will see come free. With the same wait for everybody all of them would be late at
+  // one port and none at the next.
+  private wait(call: Call): number {
+    const { game, port, view } = this
+    const stay = this.stay(call)
+    return Math.max(0, call.arrivedAt + timeHere(view, stay, seeded(hash(`${port.def.id} ${call.name} ${call.arrivedAt}`))) - stay - game.time)
   }
 
   tick(dt: number): void {
@@ -168,7 +177,7 @@ export class Quiet {
     for (let k = accounts.length - 1; k >= 0; k--) {
       const ship = accounts[k]
       if (ship.berth === null) {
-        ship.waited += dt
+        ship.wait = Math.max(0, ship.wait - dt)
         continue
       }
       const before = ship.done
@@ -204,13 +213,12 @@ export class Quiet {
     log.ships = log.ships.filter(({ done }) => done < 1)
   }
 
-  // Berths that are free go to those who wait, in their turn. Once nobody remembers who lies where, a berth has come free for a ship when she has
-  // waited as long as ships wait here on average.
+  // Berths that are free go to those who wait, in their turn. Once nobody remembers who lies where, one comes free for a ship when her wait is over.
   private allot(): void {
-    const { log, port, view } = this
+    const { log, port } = this
     for (const call of this.offshore) {
       const ship = port.accounts.find((one) => one.call === call)
-      if (ship && !log && !call.urgent && ship.waited < view.queue * view.turn) continue
+      if (ship?.wait && !log && !call.urgent) continue
       const berth = this.room(call)
       if (berth === undefined) continue
       if (ship) ship.berth = berth
@@ -337,10 +345,10 @@ export const byTheBox = (call: Call): boolean => !call.contract && !call.work &&
 
 // Whether a ship has an account of her own. What is `held` is owed to her whatever ship she is.
 const alone = (call: Call, held = 0): boolean => held > 0 || !(call.contract || call.work)
-export function accountsOf(ships: Moored[], queue: Call[], now: number): Account[] {
+export function accountsOf(ships: Moored[], queue: Call[]): Account[] {
   return [
-    ...ships.filter(({ call, held }) => alone(call, held)).map(({ call, berth, done, held = 0 }) => ({ call, berth, waited: 0, done, held })),
-    ...queue.filter((call) => alone(call)).map((call) => ({ call, berth: null, waited: Math.max(0, now - call.arrivedAt), done: 0, held: 0 })),
+    ...ships.filter(({ call, held }) => alone(call, held)).map(({ call, berth, done, held = 0 }) => ({ call, berth, wait: 0, done, held })),
+    ...queue.filter((call) => alone(call)).map((call) => ({ call, berth: null, wait: 0, done: 0, held: 0 })),
   ]
 }
 // Those who wait for a berth, as they get one: a rush job first, and then whoever came first.

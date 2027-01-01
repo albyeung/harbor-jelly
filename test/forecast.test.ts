@@ -51,12 +51,14 @@ test('the averages are numbers that can be, at any port at all', async () => {
   await fc.assert(fc.property(setups(), fc.integer({ min: 0, max: 400 }), (setup, stock) => {
     const game = founded(setup)
     const view = outlook(game, game.port, stock)
-    const { trips, crowd, yards, each, ...sums } = view
+    const { trips, crowd, yards, each, waits, ...sums } = view
     for (const [name, value] of Object.entries({ ...sums, ...each })) expect(Number.isFinite(value) && (value >= -1e-9 || name === 'pays'), `${name} is ${value}`).toBe(true)
     // Every ship that is due leaves in time, leaves late or finds no room.
     const due = trips.reduce((sum, { often }) => sum + often, 0) + yards.reduce((sum, { often, astray }) => sum + often + astray, 0)
     expect(view.prompt + view.late + view.diverted).toBeCloseTo(due, 9)
     expect(view.busy).toBeLessThanOrEqual(1 + 1e-9)
+    expect(waits.reduce((sum, { odd }) => sum + odd, 0)).toBeCloseTo(1, 9)
+    for (const { wait } of waits) expect(Number.isFinite(wait) && wait >= 0).toBe(true)
     for (const { onTime } of trips) expect(onTime >= -1e-9 && onTime <= 1 + 1e-9).toBe(true)
     if (crowd.length) expect(crowd.reduce((sum, one) => sum + one, 0)).toBeCloseTo(1, 6)
     for (const yard of yards) expect(yard.taken >= 0 && yard.taken <= 1 + 1e-9 && Number.isFinite(yard.pays)).toBe(true)

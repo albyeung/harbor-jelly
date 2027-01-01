@@ -29,7 +29,7 @@ function faultsOf(port: Port): string[] {
     [Object.values(port.homes).some((berth) => berth < 0 || berth >= BERTH_X.length), 'a line is kept for a berth that is not there'],
     [Object.keys(port.keels).some((berth) => yards[Number(berth)] !== 'shipyard'), 'a ship is on order where there is no shipyard'],
     [new Set(berths).size !== berths.length || berths.some((berth) => !open(berth)), `ships with an account at berths ${berths}`],
-    [port.accounts.some(({ done, held, waited, berth }) => !(done >= 0 && done <= 1) || held < 0 || waited < 0 || (berth === null && done > 0)), 'a ship further than can be'],
+    [port.accounts.some(({ done, held, wait, berth }) => !(done >= 0 && done <= 1) || held < 0 || !(wait >= 0) || (berth === null && done > 0)), 'a ship further than can be'],
     [port.reliability < 0 || port.reliability > 100, `reliability ${port.reliability}`],
     [port.permits < 0 || !Number.isInteger(port.permits), `${port.permits} permits`],
     [port.stamps < 0 || port.stamps >= STAMPS_PER_PERMIT || !Number.isInteger(port.stamps), `${port.stamps} stamps`],

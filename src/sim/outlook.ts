@@ -57,6 +57,8 @@ export interface Outlook {
   queue: number
   // Seconds until the next berth comes free, on average, when all are taken.
   turn: number
+  // How long a ship that comes in may have to wait for a berth, and how likely each is.
+  waits: { odd: number; wait: number }[]
   // Seconds to come and go, and for each box of a cargo.
   moor: number
   each: Record<CargoId, number>
@@ -102,6 +104,16 @@ function settle(load: number, berths: number, even: number, orderly: number): nu
 function within(limit: number, usual: number): number {
   const z = Math.log(limit / usual) / FIT.stray
   return 1 / (1 + Math.exp(-1.7 * z))
+}
+// The same the other way round: how long one takes of which this share takes less.
+const lasting = (usual: number, share: number): number => usual * Math.exp((FIT.stray * Math.log(share / (1 - share))) / 1.7)
+
+// From coming in to putting to sea, for one ship that is `stay` at a berth. The lines are paid for by how many of their ships are in time
+// (`within`, over `waits`), and this is one of them, picked by two rolls of the dice: so as many ships that are settled by themselves are late.
+export function timeHere({ waits }: Outlook, stay: number, roll: () => number): number {
+  let which = roll()
+  const { wait } = waits.find(({ odd }) => (which -= odd) < 0) ?? waits.at(-1)!
+  return lasting(stay + wait, Math.min(0.99, Math.max(0.01, roll())))
 }
 
 // `stock` is how many imports lie in the yard now. It matters only where the gate is too slow: until the yard is full nobody notices.
@@ -241,8 +253,8 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
   const seen = sum(met) || 1
   // The chance to be away before a share of the time allowed is up, over every length the queue may have. Who finds no queue has hardly
   // any wait, however busy the berths are: a line's own ships do not run into each other. Who does waits for those ahead and for a berth.
-  const before = (k: number, share: number) =>
-    sum(met.map((odd, n) => (odd / seen) * within(share * lines[k].window, stays[k] + deep[k] + (n > berths ? n - berths + 1 : 0) * turn)))
+  const waits = met.length ? met.map((odd, n) => ({ odd: odd / seen, wait: (n > berths ? n - berths + 1 : 0) * turn })) : [{ odd: 1, wait: 0 }]
+  const before = (k: number, share: number) => sum(waits.map(({ odd, wait }) => odd * within(share * lines[k].window, stays[k] + deep[k] + wait)))
   const onTime = lines.map((_, k) => before(k, 1))
   const kept = lines.length ? sum(onTime.map((share, k) => share * often[k])) / sum(often) : 0
   const row = 1 + STREAK.step * sum(Array.from({ length: STREAK.most }, (_, k) => kept ** (k + 1)))
@@ -287,7 +299,7 @@ export function outlook(game: Game, port: Port, stock = port.yardImports): Outlo
     late: sum(lines.map((_, k) => often[k] * room * (1 - onTime[k]))) + sum(yards.map((yard) => (yard.onTime ? 0 : yard.often))),
     diverted: sum(often) * (1 - room) + sum(yards.map((yard) => yard.astray)),
     trips: lines.map((line, k) => ({ line, often: often[k], stay: stays[k], onTime: onTime[k] })),
-    crowd, queue, turn, moor, yards,
+    crowd, queue, turn, waits, moor, yards,
     berths: Math.min(load, taken(crowd, berths)),
     each: { goods: each('goods'), food: each('food'), machines: each('machines') },
     piling: sum(landed) - Math.min(sum(landed), lorries * lorry), space,
