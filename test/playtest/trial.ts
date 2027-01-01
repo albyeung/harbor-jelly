@@ -4,6 +4,7 @@ import './browser'
 import { reseed } from '../../src/sim/random'
 import { UPGRADES, type Port, type UpgradeId } from '../../src/sim/game'
 import { Play } from '../harness'
+import { company, Singles, type Company } from './company'
 import { wipe } from './browser'
 import { PLAYERS, type Mind } from './players'
 import { Record_ } from './record'
@@ -25,6 +26,8 @@ export interface Trial {
   // Or a run played up to that many seconds and gone on with as it stands, ships in the queue and all. A save has none of them.
   prior?: { player: string; seed: number; until: number }
   setup?: { port?: string; levels?: Partial<Record<UpgradeId, number>>; lines?: string[]; trust?: number; cash?: number }
+  // Or a company with several ports and ships of its own.
+  company?: Company
   changes: Change[]
   // Changed so many seconds after that.
   later?: { at: number; changes: Change[] }
@@ -83,6 +86,7 @@ export function trial(plan: Trial) {
   play = earlier?.play ?? new Play(plan.save ? { ...options, from: { save: plan.save, away: 0 }, ...heard } : {
     ...options, ...heard,
     prepare: (game) => {
+      if (plan.company) return company(game, plan.company)
       if (setup?.port) {
         for (const port of game.ports) port.owned = port.def.id === setup.port
         game.active = game.ports.findIndex((port) => port.owned)
@@ -98,11 +102,13 @@ export function trial(plan: Trial) {
   if (!earlier) record.game(play.game)
   // A save brings its own dice along. Every seed is to have others.
   if (plan.save) reseed(plan.seed * 104729 + 7)
-  play.run(plan.warm)
+  const singles = plan.company && new Singles(play, plan.company)
+  play.run(plan.warm, singles?.second)
+  singles?.begin()
   let cost = 0
   const { save: _, ...rest } = plan
-  last = play.game.owned[0].contracts.at(-1) ?? ''
-  const desk = record.desk(play, play.game.owned[0])
+  last = play.terminal.port.contracts.at(-1) ?? ''
+  const desk = record.desk(play, play.terminal.port)
   const [offer] = desk.signable.sort((a, b) => desk.value(b) - desk.value(a))
   best = offer?.id ?? ''
   const then = offer && desk.then(offer)
@@ -129,6 +135,7 @@ export function trial(plan: Trial) {
   // The advice follower lets ten minutes go by between two lines.
   if (plan.unsigned) mind.signedAt[play.game.port.def.id] = plan.unsigned - 600
   play.run(plan.length, () => {
+    singles?.second()
     const at = play.played - from
     if (player && at >= next) {
       next = at + player.every(mind)
@@ -144,7 +151,7 @@ export function trial(plan: Trial) {
       by: Object.fromEntries(Object.entries(now.by).map(([k, v]) => [k, v - start.by[k as keyof typeof start.by]])) as typeof now.by,
     })
   })
-  return { plan: rest, best, then, said, cost, marks }
+  return { plan: rest, best, then, said, cost, marks, ...(singles && { singles: singles.said() }) }
 }
 
 declare const process: { on: (event: 'message', heard: (plan: Trial) => void) => void; send?: (message: unknown) => void }

@@ -90,6 +90,20 @@ export const EXPERIMENTS: Record<string, (runs: Run[]) => Trial[]> = {
   reopen: () => ['advice', 'careful', 'enthusiast', 'optimizer'].flatMap((player) => seeds(8).flatMap((seed) => [15, 60, 180].flatMap((m) =>
     spread({ name: `${player} ${seed} at ${m} min`, prior: { player, seed, until: m * 60 }, warm: 1, length: 3600, every: 300 }, { nothing: {}, 'closed and reopened': { changes: [{ reopen: true }] } }, 2)))),
 
+  // Whether it matters to a ship that somebody looks. Four ports at work with ships of the company's own, strikes and ships off the timetable:
+  // the player stays at one of them, so that the other three are never seen, or goes from port to port. "Singles" in the results says how each
+  // of those ships fared, port by port (`company.ts`, `singles.mjs`).
+  looking: () => {
+    const ports = ['malaga', 'rotterdam', 'sound', 'amber']
+    return (['room', 'crowded'] as const).flatMap((load) => [0, 600].flatMap((strikes) => {
+      const at = (start: string, rounds = 0) => ({ company: { ports, start, load, fleet: 2, strays: 240, strikes, rounds } })
+      return spread({ name: `${load}${strikes ? ', strikes' : ''}`, warm: 600, length: 7200, every: 3600 }, {
+        ...Object.fromEntries(ports.map((port) => [`stays at ${port}`, at(port)])),
+        ...Object.fromEntries([60, 300, 900].map((rounds) => [`goes on every ${rounds} s`, at('malaga', rounds)])),
+      }, 4)
+    }))
+  },
+
   // Ports that have been below 40% for twenty minutes, with the ships still in the queue: what gets them out?
   collapse: (runs) => {
     const taken: Record<string, number> = {}
