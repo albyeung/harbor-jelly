@@ -1259,7 +1259,7 @@ export class Terminal {
     this.lost.queue += this.queue.length * dt
     // Ships kept waiting while a rush job is in are given the time back: the stake is all that rides on it, and not
     // the run of ships on time as well.
-    if (this.port.urgent) for (const call of this.queue) if (!call.urgent) call.arrivedAt += dt
+    if (this.port.urgent && !this.opening) for (const call of this.queue) if (!call.urgent) call.arrivedAt += dt
     for (const gantry of this.gantries.values()) this.lost.yardCranes += Math.max(0, gantry.pending - 1) * dt
   }
 

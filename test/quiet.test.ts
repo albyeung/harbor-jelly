@@ -428,6 +428,16 @@ test('a ship off the timetable is paid for every box she brings, however often t
   }
 }, 60000)
 
+test('a visit gives a ship that waits behind a rush job no time of its own', () => {
+  // The seconds in which a port finds its feet before anyone sees it were given back to her too, twenty at every visit.
+  const game = start({ ...SCENARIOS.middling, port: 'malaga' }), { port } = game
+  const call = callOf(port.def.contracts[0], game.time)
+  port.urgent = { ...call, contract: null, urgent: { times: 3, pay: 100, stake: 50, what: '' } }
+  const before = call.arrivedAt
+  new Terminal(game, port, still(), { ships: [], queue: [port.urgent, call], due: [], imports: 0, exports: 0 }).rehearse(20)
+  expect(call.arrivedAt).toBe(before)
+})
+
 test('the cathedral forgives a late ship out of sight as it does in sight', () => {
   const reliability = (stage: number) => {
     const { game } = sim()
